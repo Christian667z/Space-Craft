@@ -123,45 +123,58 @@ function creditCreatorEarning(
     );
 }
 
+/** Templates de démonstration (interface en anglais, cohérente partout). */
+const DEMO_SEEDS = [
+  {
+    source: "restaurant",
+    name: "Restaurant Classic",
+    description: "Menu cards, WhatsApp ordering, warm atmosphere.",
+    category: "Restaurant",
+    price: 0,
+    thumbnail: "linear-gradient(135deg, #111114, #F42902)",
+  },
+  {
+    source: "showcase",
+    name: "Agency Showcase",
+    description: "Bold hero, service cards, clean footer.",
+    category: "Agency",
+    price: 19,
+    thumbnail: "linear-gradient(135deg, #F42902, #FF8A5C)",
+  },
+  {
+    source: "portfolio",
+    name: "Developer Portfolio",
+    description: "Intro, projects, gallery and contact.",
+    category: "Portfolio",
+    price: 29,
+    thumbnail: "linear-gradient(135deg, #C6FB00, #111114)",
+  },
+] as const;
+
 /** Remplit le marketplace de quelques templates de démonstration au premier lancement. */
 export function ensureMarketplaceSeeded(): void {
   const database = getDatabase();
   const count = database
     .prepare("SELECT COUNT(*) AS n FROM templates")
     .get() as { n: number };
-  if (Number(count.n) > 0) return;
+  if (Number(count.n) > 0) {
+    // Uniformise la langue des descriptions de démonstration (anglais).
+    for (const seed of DEMO_SEEDS) {
+      database
+        .prepare(
+          "UPDATE templates SET description = ? WHERE id = ? AND creator = 'spacecraft'",
+        )
+        .run(seed.description, `tpl_seed_${seed.source}`);
+    }
+    return;
+  }
 
   const now = new Date().toISOString();
   const insert = database.prepare(
     `INSERT INTO templates (id, creator, name, description, category, price, license, status, thumbnail, document, created_at, updated_at)
      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
   );
-  const seeds = [
-    {
-      source: "restaurant",
-      name: "Restaurant Classic",
-      description: "Menu en cartes, réservation WhatsApp, ambiance chaleureuse.",
-      category: "Restaurant",
-      price: 0,
-      thumbnail: "linear-gradient(135deg, #111114, #F42902)",
-    },
-    {
-      source: "showcase",
-      name: "Agency Showcase",
-      description: "Hero impactant, services en cartes, footer sobre.",
-      category: "Agency",
-      price: 19,
-      thumbnail: "linear-gradient(135deg, #F42902, #FF8A5C)",
-    },
-    {
-      source: "portfolio",
-      name: "Developer Portfolio",
-      description: "Présentation, projets, galerie et contact.",
-      category: "Portfolio",
-      price: 29,
-      thumbnail: "linear-gradient(135deg, #C6FB00, #111114)",
-    },
-  ] as const;
+  const seeds = DEMO_SEEDS;
 
   for (const seed of seeds) {
     const project = createTemplateProject(seed.source);

@@ -19,6 +19,10 @@ export default function ProfileForm({
 
   const save = async () => {
     if (status === "saving") return;
+    if (!displayName.trim()) {
+      setStatus("error");
+      return;
+    }
     setStatus("saving");
     try {
       const response = await fetch("/api/profile", {

@@ -35,12 +35,24 @@ export default function MotionProvider() {
     const reduced = window.matchMedia(
       "(prefers-reduced-motion: reduce)",
     ).matches;
+    const finePointer = window.matchMedia("(pointer: fine)").matches;
     let onMove: ((event: MouseEvent) => void) | undefined;
-    if (hero && !reduced) {
+    let frame = 0;
+
+    if (hero && !reduced && finePointer) {
+      let lastX = 0;
+      let lastY = 0;
+      // Les mises à jour CSS sont groupées dans une frame (pas à chaque mousemove).
       onMove = (event) => {
-        const rect = hero.getBoundingClientRect();
-        hero.style.setProperty("--mx", `${event.clientX - rect.left}px`);
-        hero.style.setProperty("--my", `${event.clientY - rect.top}px`);
+        lastX = event.clientX;
+        lastY = event.clientY;
+        if (frame) return;
+        frame = window.requestAnimationFrame(() => {
+          frame = 0;
+          const rect = hero.getBoundingClientRect();
+          hero.style.setProperty("--mx", `${lastX - rect.left}px`);
+          hero.style.setProperty("--my", `${lastY - rect.top}px`);
+        });
       };
       hero.addEventListener("mousemove", onMove);
     }
@@ -58,6 +70,7 @@ export default function MotionProvider() {
 
     return () => {
       observer?.disconnect();
+      if (frame) window.cancelAnimationFrame(frame);
       if (hero && onMove) hero.removeEventListener("mousemove", onMove);
       window.removeEventListener("scroll", onScroll);
     };

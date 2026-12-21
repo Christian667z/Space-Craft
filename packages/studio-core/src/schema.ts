@@ -6,10 +6,26 @@ export const breakpointSchema = z.enum(["desktop", "tablet", "mobile"]);
 export const animationSchema: z.ZodType<Animation> = z.object({
   id: z.string().min(1),
   trigger: z.enum(["load", "scroll", "hover"]),
-  preset: z.enum(["fade", "slide-up", "slide-left", "zoom", "rotate", "float"]),
+  preset: z.enum([
+    "fade",
+    "slide-up",
+    "slide-left",
+    "zoom",
+    "rotate",
+    "float",
+    "blur",
+    "clip",
+    "scale",
+    "bounce",
+    "stagger",
+  ]),
   duration: z.number().positive(),
   delay: z.number().nonnegative(),
   easing: z.string(),
+  direction: z.enum(["up", "down", "left", "right"]).optional(),
+  distance: z.number().nonnegative().optional(),
+  stagger: z.number().nonnegative().optional(),
+  breakpoints: z.array(breakpointSchema).optional(),
 });
 
 export const elementTypeSchema = z.enum([

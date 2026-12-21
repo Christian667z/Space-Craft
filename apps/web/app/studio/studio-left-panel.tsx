@@ -135,6 +135,10 @@ export function StudioLeftPanel(props: Props) {
           <p className="panel-hint">
             Click to add, or drag an item into the canvas.
           </p>
+          <p className="panel-hint">
+            Shortcuts: Ctrl+Z undo · Ctrl+D duplicate · Ctrl+C/V copy · Del
+            delete
+          </p>
         </div>
       )}
 

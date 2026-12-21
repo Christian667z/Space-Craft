@@ -344,9 +344,9 @@
   display: flex;
   justify-content: center;
   align-items: flex-start;
-  background-color: var(--s-surface);
+  background-color: #e9e9ef;
   background-image: radial-gradient(
-    rgba(255, 255, 255, 0.06) 1px,
+    rgba(17, 17, 20, 0.08) 1px,
     transparent 1px
   );
   background-size: 22px 22px;
@@ -359,9 +359,22 @@
   background: #fff;
   color: #111114;
   border-radius: 6px;
-  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.45);
+  box-shadow: 0 12px 40px rgba(17, 17, 20, 0.18);
   transition: max-width 0.25s ease;
   overflow: hidden;
+}
+
+/* Breakpoints compacts (visibles en mobile, où la topbar centrale est masquée) */
+.pages-breakpoints {
+  display: none;
+  gap: 4px;
+  margin-left: auto;
+}
+
+@media (max-width: 980px) {
+  .pages-breakpoints {
+    display: inline-flex;
+  }
 }
 
 /* ---------- Resize handles ---------- */

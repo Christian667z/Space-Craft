@@ -136,10 +136,14 @@ const STYLE_GROUPS: { label: string; controls: StyleControl[] }[] = [
 
 const ANIMATION_PRESETS: { value: Animation["preset"]; label: string }[] = [
   { value: "fade", label: "Fade in" },
-  { value: "slide-up", label: "Slide up" },
-  { value: "slide-left", label: "Slide from right" },
+  { value: "slide-up", label: "Slide" },
   { value: "zoom", label: "Zoom in" },
+  { value: "scale", label: "Scale in" },
   { value: "rotate", label: "Rotate in" },
+  { value: "blur", label: "Blur reveal" },
+  { value: "clip", label: "Clip reveal" },
+  { value: "bounce", label: "Bounce" },
+  { value: "stagger", label: "Stagger children" },
   { value: "float", label: "Float loop" },
 ];
 
@@ -331,6 +335,15 @@ export function StudioRightPanel(props: Props) {
   const [animTrigger, setAnimTrigger] = useState<Animation["trigger"]>("scroll");
   const [animDuration, setAnimDuration] = useState(600);
   const [animDelay, setAnimDelay] = useState(0);
+  const [animDirection, setAnimDirection] =
+    useState<NonNullable<Animation["direction"]>>("up");
+  const [animDistance, setAnimDistance] = useState(36);
+  const [animStagger, setAnimStagger] = useState(80);
+  const [animBreakpoints, setAnimBreakpoints] = useState<Breakpoint[]>([
+    "desktop",
+    "tablet",
+    "mobile",
+  ]);
   const [search, setSearch] = useState("");
   const [copiedStyle, setCopiedStyle] = useState<StyleProps | null>(null);
 
@@ -511,6 +524,9 @@ export function StudioRightPanel(props: Props) {
               <span>
                 {triggerLabel(animation.trigger)} · {animation.duration}ms
                 {animation.delay ? ` · +${animation.delay}ms` : ""}
+                {animation.breakpoints && animation.breakpoints.length < 3
+                  ? ` · ${animation.breakpoints.join("/")}`
+                  : ""}
               </span>
             </span>
             <button
@@ -579,6 +595,74 @@ export function StudioRightPanel(props: Props) {
               />
             </label>
           </div>
+
+          {animPreset === "slide-up" && (
+            <div className="anim-numbers">
+              <label className="field">
+                <span className="field-label">Direction</span>
+                <select
+                  className="studio-input"
+                  value={animDirection}
+                  onChange={(event) =>
+                    setAnimDirection(
+                      event.target.value as NonNullable<Animation["direction"]>,
+                    )
+                  }
+                >
+                  <option value="up">Up</option>
+                  <option value="down">Down</option>
+                  <option value="left">Left</option>
+                  <option value="right">Right</option>
+                </select>
+              </label>
+              <label className="field">
+                <span className="field-label">Distance (px)</span>
+                <input
+                  className="studio-input"
+                  type="number"
+                  min={4}
+                  step={4}
+                  value={animDistance}
+                  onChange={(event) => setAnimDistance(Number(event.target.value))}
+                />
+              </label>
+            </div>
+          )}
+
+          {animPreset === "stagger" && (
+            <label className="field">
+              <span className="field-label">Stagger between children (ms)</span>
+              <input
+                className="studio-input"
+                type="number"
+                min={20}
+                step={20}
+                value={animStagger}
+                onChange={(event) => setAnimStagger(Number(event.target.value))}
+              />
+            </label>
+          )}
+
+          <div className="anim-breakpoints">
+            <span className="field-label">Play on</span>
+            {(["desktop", "tablet", "mobile"] as const).map((bp) => (
+              <label className="check-row" key={bp}>
+                <input
+                  type="checkbox"
+                  checked={animBreakpoints.includes(bp)}
+                  onChange={(event) =>
+                    setAnimBreakpoints((current) =>
+                      event.target.checked
+                        ? [...current, bp]
+                        : current.filter((item) => item !== bp),
+                    )
+                  }
+                />
+                {bp}
+              </label>
+            ))}
+          </div>
+
           <button
             type="button"
             className="studio-btn studio-btn-ghost"
@@ -589,6 +673,13 @@ export function StudioRightPanel(props: Props) {
                 duration: animDuration,
                 delay: animDelay,
                 easing: "ease",
+                ...(animPreset === "slide-up"
+                  ? { direction: animDirection, distance: animDistance }
+                  : {}),
+                ...(animPreset === "stagger" ? { stagger: animStagger } : {}),
+                ...(animBreakpoints.length < 3
+                  ? { breakpoints: animBreakpoints }
+                  : {}),
               })
             }
           >

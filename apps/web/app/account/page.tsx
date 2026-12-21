@@ -68,7 +68,7 @@ export default async function AccountPage() {
               <p>Updates are visible to collaborators and creators.</p>
             </div>
             <ProfileForm
-              initialName={profile?.displayName ?? ""}
+              initialName={profile?.displayName ?? session.user.name ?? owner}
               initialBio={profile?.bio ?? ""}
               fallbackName={session.user.name ?? owner}
             />

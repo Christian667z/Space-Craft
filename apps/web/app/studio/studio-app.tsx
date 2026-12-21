@@ -414,6 +414,9 @@ export default function StudioApp({
           onPageSelect={(id) => dispatch({ type: "pageSelect", id })}
           onPageAdd={() => dispatch({ type: "pageAdd" })}
           onPageDelete={(id) => dispatch({ type: "pageDelete", id })}
+          onBreakpoint={(breakpoint) =>
+            dispatch({ type: "breakpoint", breakpoint })
+          }
         />
         <StudioRightPanel
           project={state.project}

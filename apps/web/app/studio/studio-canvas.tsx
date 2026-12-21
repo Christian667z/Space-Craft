@@ -49,6 +49,7 @@ type Props = {
   onPageSelect: (id: string) => void;
   onPageAdd: () => void;
   onPageDelete: (id: string) => void;
+  onBreakpoint: (breakpoint: Breakpoint) => void;
 };
 
 type Box = { top: number; left: number; width: number; height: number };
@@ -211,6 +212,19 @@ export function StudioCanvas(props: Props) {
         >
           + Page
         </button>
+        <span className="pages-breakpoints">
+          {(["desktop", "tablet", "mobile"] as const).map((bp) => (
+            <button
+              key={bp}
+              type="button"
+              className={`page-chip${props.breakpoint === bp ? " page-chip-active" : ""}`}
+              onClick={() => props.onBreakpoint(bp)}
+              title={`${bp} view`}
+            >
+              {bp === "desktop" ? "D" : bp === "tablet" ? "T" : "M"}
+            </button>
+          ))}
+        </span>
       </div>
 
       {selected && !props.preview && (

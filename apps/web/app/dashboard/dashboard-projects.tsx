@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { createStarterProject } from "@spacecraft/components";
 
 export type DashboardProject = {
@@ -11,6 +11,24 @@ export type DashboardProject = {
   orgId?: string;
   updatedAt: string;
 };
+
+const GRADIENTS = [
+  "linear-gradient(135deg, #F42902, #FF8A5C)",
+  "linear-gradient(135deg, #111114, #F42902)",
+  "linear-gradient(135deg, #C6FB00, #111114)",
+  "linear-gradient(135deg, #F42902, #C6FB00)",
+  "linear-gradient(135deg, #6B6B76, #111114)",
+];
+
+function gradientFor(id: string): string {
+  let hash = 0;
+  for (const char of id) hash += char.charCodeAt(0);
+  return GRADIENTS[hash % GRADIENTS.length];
+}
+
+function initials(name: string): string {
+  return name.slice(0, 2).toUpperCase();
+}
 
 export default function DashboardProjects({
   initialProjects,
@@ -21,17 +39,26 @@ export default function DashboardProjects({
 }) {
   const [projects, setProjects] = useState(initialProjects);
   const [workspace, setWorkspace] = useState("");
+  const [search, setSearch] = useState("");
+  const [sort, setSort] = useState<"updated" | "name">("updated");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [renameTarget, setRenameTarget] = useState<DashboardProject | null>(null);
+  const [renameValue, setRenameValue] = useState("");
+  const [deleteTarget, setDeleteTarget] = useState<DashboardProject | null>(null);
   const router = useRouter();
 
-  const refresh = async () => {
-    const response = await fetch("/api/projects");
-    if (response.ok) {
-      const data = (await response.json()) as { projects: DashboardProject[] };
-      setProjects(data.projects);
-    }
-  };
+  const visible = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    const list = projects.filter(
+      (project) => !q || project.name.toLowerCase().includes(q),
+    );
+    return [...list].sort((a, b) =>
+      sort === "name"
+        ? a.name.localeCompare(b.name)
+        : b.updatedAt.localeCompare(a.updatedAt),
+    );
+  }, [projects, search, sort]);
 
   const createProject = async () => {
     if (busy) return;
@@ -64,10 +91,30 @@ export default function DashboardProjects({
     }
   };
 
-  const deleteProject = async (id: string, name: string) => {
-    if (!window.confirm(`Delete "${name}"?`)) return;
-    await fetch(`/api/projects/${id}`, { method: "DELETE" });
-    await refresh();
+  const confirmRename = async () => {
+    if (!renameTarget) return;
+    const name = renameValue.trim();
+    if (!name) return;
+    const response = await fetch(`/api/projects/${renameTarget.id}`, {
+      method: "PATCH",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ name }),
+    });
+    if (response.ok) {
+      setProjects((list) =>
+        list.map((project) =>
+          project.id === renameTarget.id ? { ...project, name } : project,
+        ),
+      );
+    }
+    setRenameTarget(null);
+  };
+
+  const confirmDelete = async () => {
+    if (!deleteTarget) return;
+    await fetch(`/api/projects/${deleteTarget.id}`, { method: "DELETE" });
+    setProjects((list) => list.filter((p) => p.id !== deleteTarget.id));
+    setDeleteTarget(null);
   };
 
   return (
@@ -96,26 +143,46 @@ export default function DashboardProjects({
             ))}
           </select>
         )}
+        <input
+          className="dash-search"
+          type="search"
+          placeholder="Search projects…"
+          value={search}
+          onChange={(event) => setSearch(event.target.value)}
+        />
+        <select
+          className="dash-workspace-select"
+          value={sort}
+          onChange={(event) => setSort(event.target.value as "updated" | "name")}
+          aria-label="Sort projects"
+        >
+          <option value="updated">Last updated</option>
+          <option value="name">Name</option>
+        </select>
         <Link className="btn btn-ghost" href="/studio">
           Open studio
         </Link>
       </div>
       {error && <p className="dash-error">{error}</p>}
 
-      {projects.length ? (
+      {visible.length ? (
         <ul className="dash-projects">
-          {projects.map((project) => (
+          {visible.map((project) => (
             <li className="dash-project" key={project.id}>
+              <div
+                className="dash-project-thumb"
+                style={{ background: gradientFor(project.id) }}
+              >
+                <span>{initials(project.name)}</span>
+                {project.orgId && (
+                  <em className="dash-org-badge">
+                    {organizations.find((org) => org.id === project.orgId)
+                      ?.name ?? "Workspace"}
+                  </em>
+                )}
+              </div>
               <div className="dash-project-main">
-                <p className="dash-project-name">
-                  {project.name}
-                  {project.orgId && (
-                    <span className="dash-org-badge">
-                      {organizations.find((org) => org.id === project.orgId)
-                        ?.name ?? "Workspace"}
-                    </span>
-                  )}
-                </p>
+                <p className="dash-project-name">{project.name}</p>
                 <p className="dash-project-date">
                   Updated {new Date(project.updatedAt).toLocaleString()}
                 </p>
@@ -129,8 +196,18 @@ export default function DashboardProjects({
                 </Link>
                 <button
                   type="button"
+                  className="dash-link-btn"
+                  onClick={() => {
+                    setRenameTarget(project);
+                    setRenameValue(project.name);
+                  }}
+                >
+                  Rename
+                </button>
+                <button
+                  type="button"
                   className="dash-delete"
-                  onClick={() => deleteProject(project.id, project.name)}
+                  onClick={() => setDeleteTarget(project)}
                 >
                   Delete
                 </button>
@@ -140,8 +217,92 @@ export default function DashboardProjects({
         </ul>
       ) : (
         <p className="dash-empty">
-          No projects yet. Create your first website to get started.
+          {projects.length
+            ? "No project matches your search."
+            : "No projects yet. Create your first website to get started."}
         </p>
+      )}
+
+      {renameTarget && (
+        <div
+          className="dialog-backdrop"
+          role="presentation"
+          onClick={() => setRenameTarget(null)}
+        >
+          <div
+            className="dialog"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Rename project"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <h3>Rename project</h3>
+            <input
+              className="dialog-input"
+              value={renameValue}
+              maxLength={60}
+              autoFocus
+              onChange={(event) => setRenameValue(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === "Enter") void confirmRename();
+                if (event.key === "Escape") setRenameTarget(null);
+              }}
+            />
+            <div className="dialog-actions">
+              <button
+                type="button"
+                className="btn btn-ghost btn-sm"
+                onClick={() => setRenameTarget(null)}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                className="btn btn-primary btn-sm"
+                onClick={confirmRename}
+              >
+                Rename
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {deleteTarget && (
+        <div
+          className="dialog-backdrop"
+          role="presentation"
+          onClick={() => setDeleteTarget(null)}
+        >
+          <div
+            className="dialog"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Delete project"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <h3>Delete “{deleteTarget.name}”?</h3>
+            <p className="dialog-text">
+              This permanently removes the project and its content.
+            </p>
+            <div className="dialog-actions">
+              <button
+                type="button"
+                className="btn btn-ghost btn-sm"
+                onClick={() => setDeleteTarget(null)}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                className="btn btn-primary btn-sm"
+                onClick={confirmDelete}
+              >
+                Delete
+              </button>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );

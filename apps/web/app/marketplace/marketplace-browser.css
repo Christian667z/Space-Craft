@@ -1,0 +1,181 @@
+/* Barre d'outils du marketplace (recherche live, chips, compteur). */
+
+.mkt-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.mkt-toolbar .mkt-search {
+  flex: 1;
+  min-width: 220px;
+  padding: 11px 16px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: #fff;
+  font: inherit;
+  font-size: 0.88rem;
+}
+
+.mkt-select {
+  padding: 10px 14px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: #fff;
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.mkt-search:focus,
+.mkt-select:focus {
+  outline: 2px solid var(--red);
+  outline-offset: 1px;
+  border-color: transparent;
+}
+
+.mkt-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 16px;
+}
+
+.mkt-chip {
+  padding: 7px 14px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--muted);
+  font-family: var(--font-body);
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.mkt-chip:hover {
+  color: var(--ink);
+  border-color: var(--ink);
+}
+
+.mkt-chip-active {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--paper);
+}
+
+.mkt-chip-sep {
+  width: 1px;
+  height: 18px;
+  margin: 0 6px;
+  background: var(--border);
+}
+
+.mkt-count {
+  margin: 0 0 18px;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+/* Carte "Become a Creator" dans la grille */
+.mkt-card-cta {
+  justify-content: center;
+  gap: 8px;
+  padding: 28px;
+  border-style: dashed;
+  background:
+    radial-gradient(320px circle at 100% 0%, rgba(198, 251, 0, 0.18), transparent 60%),
+    #fff;
+}
+
+.mkt-card-cta:hover {
+  border-color: var(--ink);
+}
+
+.mkt-cta-glyph {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  background: var(--yellow);
+  color: var(--ink);
+  font-size: 1.2rem;
+}
+
+.mkt-card-cta h3 {
+  margin: 4px 0 0;
+  font-size: 1.05rem;
+}
+
+.mkt-card-cta p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.mkt-cta-link {
+  margin-top: 8px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--red);
+}
+
+/* ---------- Tilt 3D léger + révélation des miniatures ---------- */
+.mkt-grid .mkt-card {
+  transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+  transition: transform 0.15s ease, box-shadow 0.2s ease;
+  will-change: transform;
+}
+
+.mkt-grid .mkt-card:hover {
+  transform: translateY(-4px) perspective(900px) rotateX(var(--rx, 0deg))
+    rotateY(var(--ry, 0deg));
+  box-shadow: 0 22px 50px rgba(17, 17, 20, 0.12);
+}
+
+.mkt-grid .mkt-thumb {
+  animation: thumb-reveal 0.6s cubic-bezier(0.2, 0.6, 0.2, 1) both;
+}
+
+.mkt-grid li:nth-child(2) .mkt-thumb {
+  animation-delay: 0.07s;
+}
+
+.mkt-grid li:nth-child(3) .mkt-thumb {
+  animation-delay: 0.14s;
+}
+
+.mkt-grid li:nth-child(4) .mkt-thumb {
+  animation-delay: 0.21s;
+}
+
+.mkt-grid li:nth-child(5) .mkt-thumb {
+  animation-delay: 0.28s;
+}
+
+@keyframes thumb-reveal {
+  from {
+    clip-path: inset(0 0 100% 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mkt-grid .mkt-thumb {
+    animation: none;
+  }
+
+  .mkt-grid .mkt-card {
+    transform: none;
+    transition: none;
+  }
+}

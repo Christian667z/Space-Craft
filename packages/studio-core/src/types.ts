@@ -93,7 +93,14 @@ export type AnimationPreset =
   | "slide-left"
   | "zoom"
   | "rotate"
-  | "float";
+  | "float"
+  | "blur"
+  | "clip"
+  | "scale"
+  | "bounce"
+  | "stagger";
+
+export type AnimationDirection = "up" | "down" | "left" | "right";
 
 export type Animation = {
   id: string;
@@ -102,6 +109,14 @@ export type Animation = {
   duration: number;
   delay: number;
   easing: string;
+  /** Direction du mouvement (presets slide-*). */
+  direction?: AnimationDirection;
+  /** Distance en px (presets slide-*). */
+  distance?: number;
+  /** Délai entre enfants (preset stagger), en ms. */
+  stagger?: number;
+  /** Breakpoints où l'animation joue (défaut : tous). */
+  breakpoints?: Breakpoint[];
 };
 
 export type Element = {
