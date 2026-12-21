@@ -2,6 +2,7 @@ import { auth } from "@/auth";
 import { getEffectivePlanId } from "@/lib/billing";
 import { getOrganization, memberRole } from "@/lib/organizations";
 import { limitsFor } from "@/lib/plans";
+import { renderProjectPreview } from "@/lib/preview";
 import {
   countOrgProjects,
   countOwnedProjects,
@@ -86,6 +87,7 @@ export async function POST(request: Request) {
     name: body.name,
     document: body.document,
     orgId: body.orgId,
+    previewHtml: renderProjectPreview(body.document),
   });
   return Response.json({ project: summary(stored) });
 }

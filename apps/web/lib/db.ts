@@ -157,6 +157,11 @@ export function getDatabase(): DatabaseSync {
       created_at TEXT NOT NULL,
       PRIMARY KEY (owner, template_id)
     );
+
+    CREATE TABLE IF NOT EXISTS users (
+      email TEXT PRIMARY KEY,
+      created_at TEXT NOT NULL
+    );
   `);
   // Migrations légères : ajout de colonnes si absentes.
   const projectColumns = database
@@ -164,6 +169,9 @@ export function getDatabase(): DatabaseSync {
     .all() as Array<{ name: string }>;
   if (!projectColumns.some((column) => column.name === "org_id")) {
     database.exec("ALTER TABLE projects ADD COLUMN org_id TEXT");
+  }
+  if (!projectColumns.some((column) => column.name === "preview_html")) {
+    database.exec("ALTER TABLE projects ADD COLUMN preview_html TEXT");
   }
 
   const profileColumns = database

@@ -1,15 +1,15 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { exportPageToHtml } from "@spacecraft/components";
-import type { Project } from "@spacecraft/studio-core";
 import { auth, signOut } from "@/auth";
 import { isAdmin } from "@/lib/admin";
 import { getActiveSubscription, getEffectivePlanId } from "@/lib/billing";
 import { listOrganizations } from "@/lib/organizations";
 import { getPlan } from "@/lib/plans";
+import { ensureProjectPreviews } from "@/lib/preview";
 import { listProjects, listPublishedSites, summary } from "@/lib/projects";
 import { getProfile } from "@/lib/profiles";
+import { ensureUser, getUserCreatedAt } from "@/lib/users";
 import DashboardProjects from "./dashboard-projects";
 import PublishedSites from "./published-sites";
 import "./dashboard.css";
@@ -22,28 +22,25 @@ export default async function DashboardPage() {
   const owner = session?.user?.email;
   if (!owner) redirect("/signin");
 
+  ensureUser(owner);
   const profile = getProfile(owner);
   const subscription = getActiveSubscription(owner);
   const plan = getPlan(getEffectivePlanId(owner));
   const organizations = listOrganizations(owner);
   const sites = await listPublishedSites(owner);
+  // Les miniatures manquantes (anciens projets) sont générées une seule fois puis en base.
+  await ensureProjectPreviews(owner);
   const storedProjects = await listProjects(owner);
 
   const name = profile?.displayName || session.user?.name || owner;
   const initials = name.slice(0, 2).toUpperCase();
   const handle = owner.split("@")[0];
 
-  // Vraies miniatures : première page de chaque projet rendue en HTML.
-  const projects = storedProjects.map((project) => {
-    let previewHtml = "";
-    try {
-      const document = project.document as Project;
-      previewHtml = exportPageToHtml(document, document.pages[0].id);
-    } catch {
-      previewHtml = "";
-    }
-    return { ...summary(project), previewHtml };
-  });
+  // Miniatures mises en cache à la sauvegarde (pas de régénération à chaque visite).
+  const projects = storedProjects.map((project) => ({
+    ...summary(project),
+    previewHtml: project.previewHtml,
+  }));
 
   const activity = [
     ...storedProjects.slice(0, 6).map((project) => ({
@@ -58,13 +55,10 @@ export default async function DashboardPage() {
     .sort((a, b) => b.at.localeCompare(a.at))
     .slice(0, 8);
 
-  const timestamps = [
-    ...storedProjects.map((project) => project.createdAt),
-    ...sites.map((site) => site.publishedAt),
-    ...(subscription ? [subscription.createdAt] : []),
-  ].sort();
-  const joinedAt = timestamps[0]
-    ? new Date(timestamps[0]).toLocaleDateString(undefined, {
+  // Vraie date de création du compte (table users), pas une approximation.
+  const createdAt = getUserCreatedAt(owner);
+  const joinedAt = createdAt
+    ? new Date(createdAt).toLocaleDateString(undefined, {
         year: "numeric",
         month: "long",
       })
@@ -186,7 +180,7 @@ export default async function DashboardPage() {
               {organizations.map((organization) => (
                 <Link
                   className="workspace-folder"
-                  href="/team"
+                  href={`/workspace/${organization.id}`}
                   key={organization.id}
                 >
                   <span className="workspace-folder-icon">▤</span>

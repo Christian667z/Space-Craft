@@ -6,6 +6,7 @@ import {
   updateProjectMeta,
   upsertProject,
 } from "@/lib/projects";
+import { renderProjectPreview } from "@/lib/preview";
 import { projectSchema } from "@spacecraft/studio-core";
 
 type Context = { params: Promise<{ id: string }> };
@@ -48,6 +49,7 @@ export async function PUT(request: Request, context: Context) {
     id,
     name: body.name,
     document: body.document,
+    previewHtml: renderProjectPreview(body.document),
   });
   return Response.json({ project: summary(stored) });
 }

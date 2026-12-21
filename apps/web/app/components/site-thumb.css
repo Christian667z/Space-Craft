@@ -12,3 +12,22 @@
   transform-origin: top left;
   pointer-events: none;
 }
+
+.tt-placeholder {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(135deg, #f4f4f7, #e3e3e8);
+  animation: tt-pulse 1.4s ease-in-out infinite;
+}
+
+@keyframes tt-pulse {
+  50% {
+    opacity: 0.5;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tt-placeholder {
+    animation: none;
+  }
+}

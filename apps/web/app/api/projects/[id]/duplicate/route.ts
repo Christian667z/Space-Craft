@@ -2,6 +2,7 @@ import { auth } from "@/auth";
 import { getEffectivePlanId } from "@/lib/billing";
 import { getOrganization } from "@/lib/organizations";
 import { limitsFor } from "@/lib/plans";
+import { renderProjectPreview } from "@/lib/preview";
 import {
   countOrgProjects,
   countOwnedProjects,
@@ -56,6 +57,7 @@ export async function POST(_request: Request, context: Context) {
     name: copy.name,
     document: copy,
     orgId: stored.orgId,
+    previewHtml: renderProjectPreview(copy),
   });
   return Response.json({ project: summary(duplicated) }, { status: 201 });
 }

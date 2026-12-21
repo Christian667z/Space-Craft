@@ -42,6 +42,7 @@ export default function DashboardProjects({
 }) {
   const [projects, setProjects] = useState(initialProjects);
   const [workspace, setWorkspace] = useState("");
+  const [filterWorkspace, setFilterWorkspace] = useState("all");
   const [search, setSearch] = useState("");
   const [sort, setSort] = useState<"updated" | "name">("updated");
   const [view, setView] = useState<"grid" | "list">("grid");
@@ -77,15 +78,21 @@ export default function DashboardProjects({
 
   const visible = useMemo(() => {
     const q = search.trim().toLowerCase();
-    const list = projects.filter(
-      (project) => !q || project.name.toLowerCase().includes(q),
-    );
+    const list = projects.filter((project) => {
+      if (q && !project.name.toLowerCase().includes(q)) return false;
+      if (filterWorkspace !== "all") {
+        const target =
+          filterWorkspace === "personal" ? undefined : filterWorkspace;
+        if ((project.orgId ?? undefined) !== target) return false;
+      }
+      return true;
+    });
     return [...list].sort((a, b) =>
       sort === "name"
         ? a.name.localeCompare(b.name)
         : b.updatedAt.localeCompare(a.updatedAt),
     );
-  }, [projects, search, sort]);
+  }, [projects, search, sort, filterWorkspace]);
 
   const createProject = async () => {
     if (busy) return;
@@ -165,19 +172,21 @@ export default function DashboardProjects({
           {busy ? "Creating…" : "+ Create website"}
         </button>
         {organizations.length > 0 && (
-          <select
-            className="dash-workspace-select"
-            value={workspace}
-            onChange={(event) => setWorkspace(event.target.value)}
-            aria-label="Workspace"
-          >
-            <option value="">Personal workspace</option>
-            {organizations.map((organization) => (
-              <option key={organization.id} value={organization.id}>
-                {organization.name}
-              </option>
-            ))}
-          </select>
+          <label className="dash-create-workspace">
+            Create in
+            <select
+              className="dash-workspace-select"
+              value={workspace}
+              onChange={(event) => setWorkspace(event.target.value)}
+            >
+              <option value="">Personal</option>
+              {organizations.map((organization) => (
+                <option key={organization.id} value={organization.id}>
+                  {organization.name}
+                </option>
+              ))}
+            </select>
+          </label>
         )}
         <input
           className="dash-search"
@@ -218,6 +227,25 @@ export default function DashboardProjects({
         </Link>
       </div>
       {error && <p className="dash-error">{error}</p>}
+
+      {organizations.length > 0 && (
+        <div className="dash-filter-row">
+          {[
+            { id: "all", name: "All" },
+            { id: "personal", name: "Personal" },
+            ...organizations,
+          ].map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              className={`dash-filter-chip${filterWorkspace === item.id ? " dash-filter-chip-active" : ""}`}
+              onClick={() => setFilterWorkspace(item.id)}
+            >
+              {item.name}
+            </button>
+          ))}
+        </div>
+      )}
 
       {visible.length ? (
         <ul className={`dash-projects${view === "list" ? " dash-projects-list" : ""}`}>

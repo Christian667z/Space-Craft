@@ -89,9 +89,19 @@ export function StudioCanvas(props: Props) {
     };
     measure();
     const scroller = frameRef.current?.parentElement;
+    const target = frameRef.current?.querySelector<HTMLElement>(
+      `[data-el-id="${props.selectedId}"]`,
+    );
     window.addEventListener("resize", measure);
     scroller?.addEventListener("scroll", measure, { passive: true });
+    // Le moindre changement de dimension (image chargée, police, retour à la ligne…)
+    // repositionne l'overlay.
+    const observer =
+      typeof ResizeObserver !== "undefined" ? new ResizeObserver(measure) : null;
+    if (observer && frameRef.current) observer.observe(frameRef.current);
+    if (observer && target) observer.observe(target);
     return () => {
+      observer?.disconnect();
       window.removeEventListener("resize", measure);
       scroller?.removeEventListener("scroll", measure);
     };
@@ -117,28 +127,66 @@ export function StudioCanvas(props: Props) {
     const startHeight = rect.height;
     const changes: { width?: string; height?: string } = {};
     const id = props.selectedId;
+    const originalWidth = target.style.width;
+    const originalHeight = target.style.height;
+
+    // Contraintes min/max réellement calculées par le navigateur.
+    const computed = window.getComputedStyle(target);
+    const toPx = (value: string, fallback: number) => {
+      const parsed = Number.parseFloat(value);
+      return Number.isFinite(parsed) && value.endsWith("px") ? parsed : fallback;
+    };
+    const minWidth = toPx(computed.minWidth, 40);
+    const maxWidth = toPx(computed.maxWidth, Number.POSITIVE_INFINITY);
+    const minHeight = toPx(computed.minHeight, 20);
+    const maxHeight = toPx(computed.maxHeight, Number.POSITIVE_INFINITY);
+
+    const clamp = (value: number, min: number, max: number) =>
+      Math.round(Math.min(Math.max(value, min), max));
 
     const move = (moveEvent: PointerEvent) => {
       if (direction !== "height") {
-        const width = Math.max(40, Math.round(startWidth + moveEvent.clientX - startX));
+        const width = clamp(
+          startWidth + moveEvent.clientX - startX,
+          minWidth,
+          maxWidth,
+        );
         changes.width = `${width}px`;
         target.style.width = changes.width;
         overlay.style.width = changes.width;
       }
       if (direction !== "width") {
-        const height = Math.max(20, Math.round(startHeight + moveEvent.clientY - startY));
+        const height = clamp(
+          startHeight + moveEvent.clientY - startY,
+          minHeight,
+          maxHeight,
+        );
         changes.height = `${height}px`;
         target.style.height = changes.height;
         overlay.style.height = changes.height;
       }
     };
-    const end = () => {
+    const cleanup = () => {
       window.removeEventListener("pointermove", move);
       window.removeEventListener("pointerup", end);
+      window.removeEventListener("pointercancel", cancel);
+    };
+    const end = () => {
+      cleanup();
       if (changes.width || changes.height) props.onResize(id, changes);
+    };
+    const cancel = () => {
+      cleanup();
+      target.style.width = originalWidth;
+      target.style.height = originalHeight;
+      if (overlay) {
+        overlay.style.width = `${rect.width}px`;
+        overlay.style.height = `${rect.height}px`;
+      }
     };
     window.addEventListener("pointermove", move);
     window.addEventListener("pointerup", end);
+    window.addEventListener("pointercancel", cancel);
   };
 
   // En aperçu : déclenche les animations "on scroll" dans le canvas.

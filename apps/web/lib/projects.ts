@@ -11,6 +11,8 @@ export type StoredProject = {
   orgId?: string;
   name: string;
   document: unknown;
+  /** Miniature HTML de la première page, générée à la sauvegarde. */
+  previewHtml?: string;
   createdAt: string;
   updatedAt: string;
 };
@@ -36,6 +38,7 @@ type ProjectRow = {
   org_id: string | null;
   name: string;
   document: string;
+  preview_html: string | null;
   created_at: string;
   updated_at: string;
 };
@@ -54,6 +57,7 @@ function rowToProject(row: ProjectRow): StoredProject {
     orgId: row.org_id ?? undefined,
     name: row.name,
     document: JSON.parse(row.document) as unknown,
+    previewHtml: row.preview_html ?? undefined,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };
@@ -113,7 +117,13 @@ export async function countOrgProjects(orgId: string): Promise<number> {
 
 export async function upsertProject(
   owner: string,
-  input: { id: string; name: string; document: unknown; orgId?: string },
+  input: {
+    id: string;
+    name: string;
+    document: unknown;
+    orgId?: string;
+    previewHtml?: string;
+  },
 ): Promise<StoredProject> {
   const database = getDatabase();
   const now = new Date().toISOString();
@@ -130,9 +140,15 @@ export async function upsertProject(
   if (existing) {
     database
       .prepare(
-        "UPDATE projects SET name = ?, document = ?, updated_at = ? WHERE id = ?",
+        "UPDATE projects SET name = ?, document = ?, preview_html = COALESCE(?, preview_html), updated_at = ? WHERE id = ?",
       )
-      .run(input.name, JSON.stringify(input.document), now, input.id);
+      .run(
+        input.name,
+        JSON.stringify(input.document),
+        input.previewHtml ?? null,
+        now,
+        input.id,
+      );
   } else {
     const conflict = database
       .prepare("SELECT id FROM projects WHERE id = ?")
@@ -144,7 +160,7 @@ export async function upsertProject(
     }
     database
       .prepare(
-        "INSERT INTO projects (id, owner, org_id, name, document, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+        "INSERT INTO projects (id, owner, org_id, name, document, preview_html, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
       )
       .run(
         input.id,
@@ -152,6 +168,7 @@ export async function upsertProject(
         input.orgId ?? null,
         input.name,
         JSON.stringify(input.document),
+        input.previewHtml ?? null,
         now,
         now,
       );
