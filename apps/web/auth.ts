@@ -2,6 +2,7 @@ import NextAuth from "next-auth";
 import Credentials from "next-auth/providers/credentials";
 import Google from "next-auth/providers/google";
 import Resend from "next-auth/providers/resend";
+import { ensureUser } from "@/lib/users";
 
 // Connexion de test locale : activée uniquement par variable d'environnement,
 // jamais par défaut (à ne jamais définir en production).
@@ -44,4 +45,10 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
   pages: { signIn: "/signin" },
   session: { strategy: "jwt" },
   trustHost: true,
+  events: {
+    // La vraie date de création du compte est enregistrée à la première connexion.
+    signIn({ user }) {
+      if (user.email) ensureUser(user.email);
+    },
+  },
 });

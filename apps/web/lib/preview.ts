@@ -15,6 +15,22 @@ export function renderProjectPreview(document: unknown): string | undefined {
   }
 }
 
+/** Génère les miniatures manquantes des templates du marketplace (une seule fois). */
+export function ensureTemplatePreviews(): void {
+  const database = getDatabase();
+  const rows = database
+    .prepare("SELECT id, document FROM templates WHERE preview_html IS NULL")
+    .all() as Array<{ id: string; document: string }>;
+  for (const row of rows) {
+    const preview = renderProjectPreview(JSON.parse(row.document) as unknown);
+    if (preview) {
+      database
+        .prepare("UPDATE templates SET preview_html = ? WHERE id = ?")
+        .run(preview, row.id);
+    }
+  }
+}
+
 /**
  * Remplit les miniatures manquantes (anciens projets) une seule fois.
  * Les projets sauvegardés ensuite ont leur miniature mise à jour à la sauvegarde.

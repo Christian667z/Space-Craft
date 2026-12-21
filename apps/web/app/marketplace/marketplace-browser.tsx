@@ -51,19 +51,40 @@ export default function MarketplaceBrowser({
     );
   };
 
+  const applyFavorite = (id: string, favorited: boolean) => {
+    setFavorites((current) =>
+      favorited
+        ? current.includes(id)
+          ? current
+          : [...current, id]
+        : current.filter((item) => item !== id),
+    );
+  };
+
   const toggleFavorite = async (id: string) => {
     if (!signedIn) {
       window.location.href = "/signin";
       return;
     }
-    setFavorites((current) =>
-      current.includes(id)
-        ? current.filter((item) => item !== id)
-        : [...current, id],
-    );
-    await fetch(`/api/marketplace/templates/${id}/favorite`, {
-      method: "POST",
-    });
+    const wasFavorited = favorites.includes(id);
+    const next = !wasFavorited;
+    applyFavorite(id, next); // mise à jour optimiste
+    try {
+      const response = await fetch(
+        `/api/marketplace/templates/${id}/favorite`,
+        {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          // État désiré (idempotent) plutôt qu'une bascule.
+          body: JSON.stringify({ favorited: next }),
+        },
+      );
+      if (!response.ok) throw new Error("favorite failed");
+      const data = (await response.json()) as { favorited: boolean };
+      applyFavorite(id, data.favorited);
+    } catch {
+      applyFavorite(id, wasFavorited); // restaure l'état réel en cas d'échec
+    }
   };
 
   const filtered = useMemo(() => {

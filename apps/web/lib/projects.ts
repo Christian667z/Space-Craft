@@ -206,7 +206,10 @@ export async function deleteProject(
   return Number(result.changes) > 0;
 }
 
-/** Met à jour le nom et/ou l'espace de travail (organisation) d'un projet. */
+/**
+ * Met à jour le nom et/ou l'espace de travail (organisation) d'un projet.
+ * Déplacer un projet exige des droits sur l'espace d'ORIGINE et d'ARRIVÉE.
+ */
 export async function updateProjectMeta(
   owner: string,
   id: string,
@@ -222,20 +225,35 @@ export async function updateProjectMeta(
     database
       .prepare("UPDATE projects SET name = ?, updated_at = ? WHERE id = ?")
       .run(name, now, id);
-  } else if (patch.orgId === null) {
-    if (stored.owner !== owner) return undefined;
-    database
-      .prepare("UPDATE projects SET name = ?, org_id = NULL, updated_at = ? WHERE id = ?")
-      .run(name, now, id);
-  } else {
-    const membership = database
-      .prepare("SELECT role FROM organization_members WHERE org_id = ? AND member = ?")
-      .get(patch.orgId, owner);
-    if (!membership) return undefined;
-    database
-      .prepare("UPDATE projects SET name = ?, org_id = ?, updated_at = ? WHERE id = ?")
-      .run(name, patch.orgId, now, id);
+    return getProject(owner, id);
   }
+
+  // Droits sur l'espace d'origine : propriétaire, ou owner/admin de l'org.
+  let canManageSource = stored.owner === owner;
+  if (!canManageSource && stored.orgId) {
+    const sourceRole = database
+      .prepare(
+        "SELECT role FROM organization_members WHERE org_id = ? AND member = ?",
+      )
+      .get(stored.orgId, owner) as { role: string } | undefined;
+    canManageSource =
+      sourceRole?.role === "owner" || sourceRole?.role === "admin";
+  }
+  if (!canManageSource) return undefined;
+
+  // Droits sur l'espace d'arrivée : au moins membre.
+  if (patch.orgId !== null) {
+    const destination = database
+      .prepare(
+        "SELECT role FROM organization_members WHERE org_id = ? AND member = ?",
+      )
+      .get(patch.orgId, owner);
+    if (!destination) return undefined;
+  }
+
+  database
+    .prepare("UPDATE projects SET name = ?, org_id = ?, updated_at = ? WHERE id = ?")
+    .run(name, patch.orgId, now, id);
   return getProject(owner, id);
 }
 

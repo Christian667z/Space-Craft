@@ -6,6 +6,7 @@ import {
 } from "@spacecraft/components";
 import { createProject, type Element, type Project } from "@spacecraft/studio-core";
 import { getDatabase } from "./db";
+import { getProfile } from "./profiles";
 
 export { TEMPLATE_CATEGORIES } from "./marketplace-constants";
 export type { TemplateCategory } from "./marketplace-constants";
@@ -26,7 +27,11 @@ export type MarketplaceTemplate = {
   updatedAt: string;
 };
 
-export type TemplateWithDocument = MarketplaceTemplate & { document: unknown };
+export type TemplateWithDocument = MarketplaceTemplate & {
+  document: unknown;
+  /** Miniature HTML mise en cache (première page rendue). */
+  previewHtml?: string;
+};
 
 export type Purchase = {
   id: string;
@@ -57,6 +62,7 @@ type TemplateRow = {
   status: TemplateStatus;
   thumbnail: string;
   document: string;
+  preview_html: string | null;
   created_at: string;
   updated_at: string;
 };
@@ -348,6 +354,7 @@ export function ensureMarketplaceSeeded(): void {
        price = excluded.price,
        thumbnail = excluded.thumbnail,
        document = excluded.document,
+       preview_html = NULL,
        updated_at = excluded.updated_at`,
   );
   const now = new Date().toISOString();
@@ -422,6 +429,7 @@ export function listTemplatesWithDocuments(
   return rows.map((row) => ({
     ...rowToTemplate(row),
     document: JSON.parse(row.document) as unknown,
+    previewHtml: row.preview_html ?? undefined,
   }));
 }
 
@@ -433,6 +441,7 @@ export function getTemplate(id: string): TemplateWithDocument | undefined {
   return {
     ...rowToTemplate(row),
     document: JSON.parse(row.document) as unknown,
+    previewHtml: row.preview_html ?? undefined,
   };
 }
 
@@ -565,6 +574,27 @@ export function listFavoriteIds(owner: string): string[] {
   return rows.map((row) => row.template_id);
 }
 
+/** Définit l'état d'un favori (idempotent). Retourne l'état final. */
+export function setFavorite(
+  owner: string,
+  templateId: string,
+  favorited: boolean,
+): boolean {
+  const database = getDatabase();
+  if (favorited) {
+    database
+      .prepare(
+        "INSERT OR IGNORE INTO favorites (owner, template_id, created_at) VALUES (?, ?, ?)",
+      )
+      .run(owner, templateId, new Date().toISOString());
+  } else {
+    database
+      .prepare("DELETE FROM favorites WHERE owner = ? AND template_id = ?")
+      .run(owner, templateId);
+  }
+  return favorited;
+}
+
 /** Ajoute ou retire un favori. Retourne l'état final. */
 export function toggleFavorite(owner: string, templateId: string): boolean {
   const database = getDatabase();
@@ -583,9 +613,10 @@ export function toggleFavorite(owner: string, templateId: string): boolean {
   return true;
 }
 
-/** Handle public d'un créateur (ex. "space" pour le compte de démo). */
+/** Handle public d'un créateur : le handle réel du profil, sinon l'email local. */
 export function creatorHandle(creator: string): string {
-  if (creator === SEED_CREATOR_EMAIL) return "space";
+  const profile = getProfile(creator);
+  if (profile?.handle) return profile.handle;
   return creator.split("@")[0].toLowerCase();
 }
 

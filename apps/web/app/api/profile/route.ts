@@ -100,14 +100,27 @@ export async function PUT(request: Request) {
     preferences.emailNotifications = body.preferences.emailNotifications;
   }
 
-  return Response.json({
-    profile: upsertProfile(owner, {
-      displayName,
-      bio,
-      avatarUrl: body?.avatarUrl,
-      bannerUrl: body?.bannerUrl,
-      handle,
-      preferences,
-    }),
-  });
+  try {
+    return Response.json({
+      profile: upsertProfile(owner, {
+        displayName,
+        bio,
+        avatarUrl: body?.avatarUrl,
+        bannerUrl: body?.bannerUrl,
+        handle,
+        preferences,
+      }),
+    });
+  } catch (error) {
+    const message =
+      error instanceof Error ? error.message : "Could not save profile";
+    return Response.json(
+      {
+        error: message.includes("UNIQUE")
+          ? "This handle is already taken"
+          : message,
+      },
+      { status: 400 },
+    );
+  }
 }

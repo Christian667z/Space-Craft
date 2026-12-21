@@ -98,7 +98,14 @@ export function StudioCanvas(props: Props) {
     // repositionne l'overlay.
     const observer =
       typeof ResizeObserver !== "undefined" ? new ResizeObserver(measure) : null;
-    if (observer && frameRef.current) observer.observe(frameRef.current);
+    if (observer && frameRef.current) {
+      observer.observe(frameRef.current);
+      // Tout changement de dimension n'importe où dans la page peut décaler
+      // l'élément sélectionné : on observe chaque élément.
+      frameRef.current
+        .querySelectorAll<HTMLElement>("[data-el-id]")
+        .forEach((element) => observer?.observe(element));
+    }
     if (observer && target) observer.observe(target);
     return () => {
       observer?.disconnect();
@@ -170,6 +177,7 @@ export function StudioCanvas(props: Props) {
       window.removeEventListener("pointermove", move);
       window.removeEventListener("pointerup", end);
       window.removeEventListener("pointercancel", cancel);
+      window.removeEventListener("lostpointercapture", cancel);
     };
     const end = () => {
       cleanup();
@@ -187,6 +195,7 @@ export function StudioCanvas(props: Props) {
     window.addEventListener("pointermove", move);
     window.addEventListener("pointerup", end);
     window.addEventListener("pointercancel", cancel);
+    window.addEventListener("lostpointercapture", cancel);
   };
 
   // En aperçu : déclenche les animations "on scroll" dans le canvas.

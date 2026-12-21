@@ -9,6 +9,7 @@ import {
   listFavoriteIds,
   listTemplatesWithDocuments,
 } from "@/lib/marketplace";
+import { ensureTemplatePreviews } from "@/lib/preview";
 import "./marketplace-browser.css";
 import MarketplaceBrowser from "./marketplace-browser";
 
@@ -16,6 +17,7 @@ export const metadata: Metadata = { title: "Marketplace - Space Craft" };
 
 export default async function MarketplacePage() {
   ensureMarketplaceSeeded();
+  ensureTemplatePreviews(); // miniatures mises en cache, générées une seule fois
   const templates = listTemplatesWithDocuments({ sort: "newest" });
   const session = await auth();
   const owner = session?.user?.email ?? null;
@@ -49,7 +51,9 @@ export default async function MarketplacePage() {
       creator: creatorDisplayName(template.creator),
       pages: project.pages.length,
       features,
-      previewHtml: exportPageToHtml(project, project.pages[0].id),
+      previewHtml:
+        template.previewHtml ??
+        exportPageToHtml(project, project.pages[0].id),
     };
   });
 

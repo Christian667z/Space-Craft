@@ -1,10 +1,14 @@
 import { auth } from "@/auth";
-import { getTemplate, toggleFavorite } from "@/lib/marketplace";
+import { getTemplate, setFavorite, toggleFavorite } from "@/lib/marketplace";
 
 type Context = { params: Promise<{ id: string }> };
 
-/** Ajoute/retire un template des favoris. */
-export async function POST(_request: Request, context: Context) {
+/**
+ * Ajoute/retire un template des favoris.
+ * Body optionnel `{ favorited: boolean }` pour une opération IDEMPOTENTE
+ * (recommandé) ; sans body, bascule l'état.
+ */
+export async function POST(request: Request, context: Context) {
   const session = await auth();
   const owner = session?.user?.email;
   if (!owner) {
@@ -14,5 +18,12 @@ export async function POST(_request: Request, context: Context) {
   if (!getTemplate(id)) {
     return Response.json({ error: "Not found" }, { status: 404 });
   }
-  return Response.json({ favorited: toggleFavorite(owner, id) });
+  const body = (await request.json().catch(() => null)) as {
+    favorited?: boolean;
+  } | null;
+  const favorited =
+    typeof body?.favorited === "boolean"
+      ? setFavorite(owner, id, body.favorited)
+      : toggleFavorite(owner, id);
+  return Response.json({ favorited });
 }

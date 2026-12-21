@@ -9,6 +9,7 @@ import {
   ensureMarketplaceSeeded,
   listTemplatesWithDocuments,
 } from "@/lib/marketplace";
+import { ensureTemplatePreviews } from "@/lib/preview";
 import "../../marketplace-browser.css";
 import SiteThumb from "../../../components/site-thumb";
 
@@ -21,6 +22,7 @@ export default async function CreatorProfilePage({
 }) {
   const { handle } = await params;
   ensureMarketplaceSeeded();
+  ensureTemplatePreviews();
   const templates = listTemplatesWithDocuments({ sort: "newest" }).filter(
     (template) => creatorHandle(template.creator) === handle.toLowerCase(),
   );
@@ -59,7 +61,10 @@ export default async function CreatorProfilePage({
               <Link className="mkt-tile" href={`/marketplace/${template.id}`}>
                 <div className="mkt-tile-preview">
                   <SiteThumb
-                    html={exportPageToHtml(project, project.pages[0].id)}
+                    html={
+                      template.previewHtml ??
+                      exportPageToHtml(project, project.pages[0].id)
+                    }
                     title={template.name}
                   />
                   <span

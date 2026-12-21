@@ -186,6 +186,17 @@ export function getDatabase(): DatabaseSync {
   addProfileColumn("banner_url", "TEXT");
   addProfileColumn("handle", "TEXT");
   addProfileColumn("preferences", "TEXT");
+  // Un handle public = une seule personne (contrainte au niveau de la base).
+  database.exec(
+    "CREATE UNIQUE INDEX IF NOT EXISTS profiles_handle_idx ON profiles(handle) WHERE handle IS NOT NULL",
+  );
+
+  const templateColumns = database
+    .prepare("PRAGMA table_info(templates)")
+    .all() as Array<{ name: string }>;
+  if (!templateColumns.some((column) => column.name === "preview_html")) {
+    database.exec("ALTER TABLE templates ADD COLUMN preview_html TEXT");
+  }
 
   globalForDb.spacecraftDb = database;
   return database;
