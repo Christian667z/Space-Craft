@@ -6,6 +6,7 @@ import { isAdmin } from "@/lib/admin";
 import { getActiveSubscription, getEffectivePlanId } from "@/lib/billing";
 import { listOrganizations } from "@/lib/organizations";
 import { getPlan } from "@/lib/plans";
+import { enqueue } from "@/lib/jobs";
 import { ensureProjectPreviews } from "@/lib/preview";
 import { listProjects, listPublishedSites, summary } from "@/lib/projects";
 import { getProfile } from "@/lib/profiles";
@@ -28,8 +29,9 @@ export default async function DashboardPage() {
   const plan = getPlan(getEffectivePlanId(owner));
   const organizations = listOrganizations(owner);
   const sites = await listPublishedSites(owner);
-  // Les miniatures manquantes (anciens projets) sont générées une seule fois puis en base.
-  await ensureProjectPreviews(owner);
+  // Les miniatures manquantes sont générées en arrière-plan (par lots),
+  // sans bloquer la réponse HTTP.
+  enqueue(() => ensureProjectPreviews(owner));
   const storedProjects = await listProjects(owner);
 
   const name = profile?.displayName || session.user?.name || owner;

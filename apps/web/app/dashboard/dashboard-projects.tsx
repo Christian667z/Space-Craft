@@ -48,6 +48,7 @@ export default function DashboardProjects({
   const [view, setView] = useState<"grid" | "list">("grid");
   const [busy, setBusy] = useState(false);
   const [dialogBusy, setDialogBusy] = useState(false);
+  const [previewBusyId, setPreviewBusyId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [renameTarget, setRenameTarget] = useState<DashboardProject | null>(null);
   const [renameValue, setRenameValue] = useState("");
@@ -56,6 +57,9 @@ export default function DashboardProjects({
   const router = useRouter();
 
   const refreshPreview = async (id: string) => {
+    if (previewBusyId) return; // protège du double clic
+    setPreviewBusyId(id);
+    setError(null);
     try {
       const response = await fetch(`/api/projects/${id}/preview`, {
         method: "POST",
@@ -73,6 +77,8 @@ export default function DashboardProjects({
           ? previewError.message
           : "Could not refresh the preview.",
       );
+    } finally {
+      setPreviewBusyId(null);
     }
   };
 
@@ -351,9 +357,10 @@ export default function DashboardProjects({
                   type="button"
                   className="dash-link-btn"
                   title="Regenerate the preview"
+                  disabled={previewBusyId !== null}
                   onClick={() => refreshPreview(project.id)}
                 >
-                  ⟳
+                  {previewBusyId === project.id ? "…" : "⟳"}
                 </button>
                 <button
                   type="button"
