@@ -29,6 +29,7 @@ export default async function TemplateDetailPage({
 
   // Specs réelles calculées depuis le document (pas de chiffres inventés).
   let elements = 0;
+  let responsiveOverrides = 0;
   const flags = { form: false, gallery: false, animations: false, nav: false, footer: false };
   const walk = (element: Element) => {
     elements++;
@@ -37,6 +38,8 @@ export default async function TemplateDetailPage({
     if (element.type === "nav") flags.nav = true;
     if (element.type === "footer") flags.footer = true;
     if ((element.animations ?? []).length) flags.animations = true;
+    // Responsive réel : styles tablette/mobile effectivement configurés.
+    if (element.styles.tablet || element.styles.mobile) responsiveOverrides++;
     for (const child of element.children ?? []) walk(child);
   };
   for (const page of project.pages) walk(page.root);
@@ -110,7 +113,11 @@ export default async function TemplateDetailPage({
                 </div>
                 <div>
                   <dt>Responsive</dt>
-                  <dd>Desktop · Tablet · Mobile</dd>
+                  <dd>
+                    {responsiveOverrides > 0
+                      ? `Desktop · Tablet · Mobile (${responsiveOverrides} overrides)`
+                      : "Adaptive layout · no breakpoint overrides"}
+                  </dd>
                 </div>
                 <div>
                   <dt>Navigation</dt>
@@ -164,7 +171,10 @@ export default async function TemplateDetailPage({
                 {template.price === 0 ? "Free" : `$${template.price}`}
               </p>
               <p className="prod-license">
-                Commercial license included · one site per license
+                {template.license === "commercial"
+                  ? "Commercial license"
+                  : "Personal license"}{" "}
+                · one site per license
               </p>
               <PurchaseActions
                 templateId={template.id}

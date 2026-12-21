@@ -61,27 +61,39 @@ export function StudioCanvas(props: Props) {
   const [box, setBox] = useState<Box | null>(null);
 
   // Position de l'overlay de redimensionnement sur l'élément sélectionné.
+  // Recalculée au scroll, au resize et à chaque changement du document.
   useEffect(() => {
-    if (props.preview || !props.selectedId || !frameRef.current) {
+    if (props.preview || !props.selectedId) {
       setBox(null);
       return;
     }
-    const frame = frameRef.current;
-    const target = frame.querySelector<HTMLElement>(
-      `[data-el-id="${props.selectedId}"]`,
-    );
-    if (!target) {
-      setBox(null);
-      return;
-    }
-    const frameRect = frame.getBoundingClientRect();
-    const rect = target.getBoundingClientRect();
-    setBox({
-      top: rect.top - frameRect.top,
-      left: rect.left - frameRect.left,
-      width: rect.width,
-      height: rect.height,
-    });
+    const measure = () => {
+      const frame = frameRef.current;
+      if (!frame) return;
+      const target = frame.querySelector<HTMLElement>(
+        `[data-el-id="${props.selectedId}"]`,
+      );
+      if (!target) {
+        setBox(null);
+        return;
+      }
+      const frameRect = frame.getBoundingClientRect();
+      const rect = target.getBoundingClientRect();
+      setBox({
+        top: rect.top - frameRect.top,
+        left: rect.left - frameRect.left,
+        width: rect.width,
+        height: rect.height,
+      });
+    };
+    measure();
+    const scroller = frameRef.current?.parentElement;
+    window.addEventListener("resize", measure);
+    scroller?.addEventListener("scroll", measure, { passive: true });
+    return () => {
+      window.removeEventListener("resize", measure);
+      scroller?.removeEventListener("scroll", measure);
+    };
   }, [props.selectedId, props.preview, props.page, props.breakpoint]);
 
   const startResize = (

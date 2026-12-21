@@ -1,0 +1,14 @@
+.tt {
+  position: relative;
+  aspect-ratio: 16 / 10;
+  overflow: hidden;
+  background: #fff;
+}
+
+.tt-frame {
+  width: 1200px;
+  height: 750px;
+  border: 0;
+  transform-origin: top left;
+  pointer-events: none;
+}

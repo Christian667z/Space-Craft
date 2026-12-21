@@ -1,109 +1,200 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { exportPageToHtml } from "@spacecraft/components";
+import type { Project } from "@spacecraft/studio-core";
 import { auth, signOut } from "@/auth";
 import { isAdmin } from "@/lib/admin";
 import { getActiveSubscription, getEffectivePlanId } from "@/lib/billing";
-import { getPlan } from "@/lib/plans";
 import { listOrganizations } from "@/lib/organizations";
+import { getPlan } from "@/lib/plans";
 import { listProjects, listPublishedSites, summary } from "@/lib/projects";
-import PublishedSites from "./published-sites";
 import { getProfile } from "@/lib/profiles";
 import DashboardProjects from "./dashboard-projects";
+import PublishedSites from "./published-sites";
 import "./dashboard.css";
+import "./workspace.css";
 
-export const metadata: Metadata = { title: "Dashboard - Space Craft" };
+export const metadata: Metadata = { title: "Workspace - Space Craft" };
 
 export default async function DashboardPage() {
   const session = await auth();
   const owner = session?.user?.email;
   if (!owner) redirect("/signin");
 
-  const projects = await listProjects(owner);
-  const sites = await listPublishedSites(owner);
   const profile = getProfile(owner);
   const subscription = getActiveSubscription(owner);
   const plan = getPlan(getEffectivePlanId(owner));
   const organizations = listOrganizations(owner);
+  const sites = await listPublishedSites(owner);
+  const storedProjects = await listProjects(owner);
+
+  const name = profile?.displayName || session.user?.name || owner;
+  const initials = name.slice(0, 2).toUpperCase();
+  const handle = owner.split("@")[0];
+
+  // Vraies miniatures : première page de chaque projet rendue en HTML.
+  const projects = storedProjects.map((project) => {
+    let previewHtml = "";
+    try {
+      const document = project.document as Project;
+      previewHtml = exportPageToHtml(document, document.pages[0].id);
+    } catch {
+      previewHtml = "";
+    }
+    return { ...summary(project), previewHtml };
+  });
+
+  const timestamps = [
+    ...storedProjects.map((project) => project.createdAt),
+    ...sites.map((site) => site.publishedAt),
+    ...(subscription ? [subscription.createdAt] : []),
+  ].sort();
+  const joinedAt = timestamps[0]
+    ? new Date(timestamps[0]).toLocaleDateString(undefined, {
+        year: "numeric",
+        month: "long",
+      })
+    : null;
 
   return (
-    <main className="dash">
-      <header className="dash-header">
-        <div className="dash-header-inner">
-          <Link className="dash-logo" href="/">
-            Space<span>Craft</span>
+    <main className="workspace">
+      <header className="workspace-header">
+        <Link className="workspace-logo" href="/">
+          <img src="/logo-spacecraft.webp" alt="" width={26} height={26} />
+          Space<span>Craft</span>
+        </Link>
+        <nav className="workspace-nav">
+          <Link className="workspace-nav-link workspace-nav-active" href="/dashboard">
+            Dashboard
           </Link>
-          <nav className="dash-nav">
-            <span className="dash-user">{profile?.displayName || owner}</span>
-            <Link className="dash-plan" href="/billing">
-              {plan?.name ?? "Free"} plan
-            </Link>
-            <Link className="btn btn-ghost btn-sm" href="/account">
-              Account
-            </Link>
-            <form
-              action={async () => {
-                "use server";
-                await signOut({ redirectTo: "/" });
-              }}
-            >
-              <button className="btn btn-primary btn-sm" type="submit">
-                Sign out
-              </button>
-            </form>
-          </nav>
+          <Link className="workspace-nav-link" href="/marketplace">
+            Marketplace
+          </Link>
+          <Link className="workspace-nav-link" href="/studio">
+            Studio
+          </Link>
+          <Link className="workspace-nav-link" href="/creator">
+            Creator Studio
+          </Link>
+        </nav>
+        <div className="workspace-user">
+          <span className="workspace-user-name">{name}</span>
+          <form
+            action={async () => {
+              "use server";
+              await signOut({ redirectTo: "/" });
+            }}
+          >
+            <button className="workspace-signout" type="submit">
+              Sign out
+            </button>
+          </form>
         </div>
       </header>
 
-      <div className="dash-body">
-        <div className="dash-toolbar">
-          <Link className="btn btn-ghost" href="/marketplace">
-            Marketplace
-          </Link>
-          <Link className="btn btn-ghost" href="/creator">
-            Creator Studio
-          </Link>
-          <Link className="btn btn-ghost" href="/team">
-            Team
-          </Link>
-          {isAdmin(owner) && (
-            <Link className="btn btn-ghost" href="/admin/marketplace">
-              Admin
+      <div className="workspace-banner" aria-hidden="true" />
+
+      <div className="workspace-body">
+        <aside className="workspace-side">
+          <div className="workspace-avatar">{initials}</div>
+          <h1>{name}&rsquo;s Workspace</h1>
+          <p className="workspace-handle">@{handle}</p>
+          <p className="workspace-bio">
+            {profile?.bio ||
+              "Building websites with Space Craft - templates, code and creative work."}
+          </p>
+
+          <ul className="workspace-meta">
+            {joinedAt && <li>Joined {joinedAt}</li>}
+            <li>{owner}</li>
+            <li>
+              {plan?.name ?? "Free"} plan
+              {isAdmin(owner) ? " (admin)" : ""}
+            </li>
+          </ul>
+
+          <nav className="workspace-side-links">
+            <Link href="/account">Account settings</Link>
+            <Link href="/billing">Billing &amp; plan</Link>
+            <Link href="/team">Team &amp; workspaces</Link>
+            {isAdmin(owner) && <Link href="/admin">Admin</Link>}
+          </nav>
+
+          <div className="workspace-upgrade">
+            <p>Unlock unlimited projects</p>
+            <Link className="workspace-upgrade-btn" href="/pricing">
+              View plans →
             </Link>
-          )}
+          </div>
+        </aside>
+
+        <div className="workspace-main">
+          <section className="workspace-section">
+            <div className="workspace-section-head">
+              <h2>Workspaces</h2>
+              <Link className="workspace-link" href="/team">
+                Manage →
+              </Link>
+            </div>
+            <div className="workspace-folders">
+              {organizations.map((organization) => (
+                <Link
+                  className="workspace-folder"
+                  href="/team"
+                  key={organization.id}
+                >
+                  <span className="workspace-folder-icon">▤</span>
+                  <span className="workspace-folder-name">
+                    {organization.name}
+                  </span>
+                  <span className="workspace-folder-meta">
+                    {organization.memberCount} member
+                    {organization.memberCount > 1 ? "s" : ""} · {organization.role}
+                  </span>
+                </Link>
+              ))}
+              {!organizations.length && (
+                <p className="workspace-empty">
+                  No shared workspace yet. Create one from the Team page.
+                </p>
+              )}
+            </div>
+          </section>
+
+          <section className="workspace-section">
+            <div className="workspace-section-head">
+              <h2>Files</h2>
+              <p className="workspace-count">
+                {projects.length} project{projects.length === 1 ? "" : "s"} ·{" "}
+                {sites.length} published
+              </p>
+            </div>
+            <DashboardProjects
+              initialProjects={projects}
+              organizations={organizations.map((organization) => ({
+                id: organization.id,
+                name: organization.name,
+              }))}
+            />
+          </section>
+
+          <section className="workspace-section">
+            <div className="workspace-section-head">
+              <h2>Published sites</h2>
+              <Link className="workspace-link" href="/studio">
+                Open studio →
+              </Link>
+            </div>
+            {sites.length ? (
+              <PublishedSites sites={sites} />
+            ) : (
+              <p className="workspace-empty">
+                Publish a site from the studio and it will appear here.
+              </p>
+            )}
+          </section>
         </div>
-
-        <section className="dash-section">
-          <div className="dash-section-head">
-            <h1>My projects</h1>
-            <p>
-              {projects.length} saved project{projects.length === 1 ? "" : "s"}
-            </p>
-          </div>
-          <DashboardProjects
-            initialProjects={projects.map(summary)}
-            organizations={organizations.map((organization) => ({
-              id: organization.id,
-              name: organization.name,
-            }))}
-          />
-        </section>
-
-        <section className="dash-section">
-          <div className="dash-section-head">
-            <h2>Published sites</h2>
-            <p>
-              {sites.length ? `${sites.length} live` : "Nothing published yet"}
-            </p>
-          </div>
-          {sites.length ? (
-            <PublishedSites sites={sites} />
-          ) : (
-            <p className="dash-empty">
-              Publish a site from the studio and it will appear here.
-            </p>
-          )}
-        </section>
       </div>
     </main>
   );

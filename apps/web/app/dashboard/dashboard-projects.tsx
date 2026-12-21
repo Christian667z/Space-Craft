@@ -4,12 +4,15 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { createStarterProject } from "@spacecraft/components";
+import SiteThumb from "../components/site-thumb";
 
 export type DashboardProject = {
   id: string;
   name: string;
   orgId?: string;
   updatedAt: string;
+  /** Aperçu réel de la première page (HTML rendu). */
+  previewHtml?: string;
 };
 
 const GRADIENTS = [
@@ -169,11 +172,20 @@ export default function DashboardProjects({
         <ul className="dash-projects">
           {visible.map((project) => (
             <li className="dash-project" key={project.id}>
-              <div
-                className="dash-project-thumb"
-                style={{ background: gradientFor(project.id) }}
-              >
-                <span>{initials(project.name)}</span>
+              <div className="dash-project-thumb">
+                {project.previewHtml ? (
+                  <SiteThumb
+                    html={project.previewHtml}
+                    title={project.name}
+                  />
+                ) : (
+                  <span
+                    className="dash-project-thumb-fallback"
+                    style={{ background: gradientFor(project.id) }}
+                  >
+                    {initials(project.name)}
+                  </span>
+                )}
                 {project.orgId && (
                   <em className="dash-org-badge">
                     {organizations.find((org) => org.id === project.orgId)

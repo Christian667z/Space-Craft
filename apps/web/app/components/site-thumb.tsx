@@ -1,14 +1,15 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import "./site-thumb.css";
 
 const BASE_WIDTH = 1200;
 
 /**
- * Miniature réelle d'un template : la page rendue est affichée dans une
- * iframe sandboxée, mise à l'échelle de la carte.
+ * Miniature réelle d'un site : HTML rendu dans une iframe sandboxée,
+ * mise à l'échelle de son conteneur.
  */
-export default function TemplateThumb({
+export default function SiteThumb({
   html,
   title,
 }: {

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import TemplateThumb from "./template-thumb";
+import SiteThumb from "../components/site-thumb";
 
 export type BrowserTemplate = {
   id: string;
@@ -137,10 +137,7 @@ export default function MarketplaceBrowser({
           <li key={template.id}>
             <Link className="mkt-tile" href={`/marketplace/${template.id}`}>
               <div className="mkt-tile-preview">
-                <TemplateThumb
-                  html={template.previewHtml}
-                  title={template.name}
-                />
+                <SiteThumb html={template.previewHtml} title={template.name} />
                 <span
                   className={`mkt-tile-price${template.price === 0 ? " mkt-tile-price-free" : ""}`}
                 >
