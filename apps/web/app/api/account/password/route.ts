@@ -1,0 +1,30 @@
+import { auth } from "@/auth";
+import { rateLimit } from "@/lib/rate-limit";
+import { setUserPassword } from "@/lib/users";
+
+/** Définit / change le mot de passe du compte connecté. */
+export async function POST(request: Request) {
+  const session = await auth();
+  const owner = session?.user?.email;
+  if (!owner) {
+    return Response.json({ error: "Unauthorized" }, { status: 401 });
+  }
+  if (!rateLimit(`password:${owner}`, 5, 10 * 60 * 1000).allowed) {
+    return Response.json(
+      { error: "Too many attempts. Try again later." },
+      { status: 429 },
+    );
+  }
+  const body = (await request.json().catch(() => null)) as {
+    password?: string;
+  } | null;
+  const password = body?.password ?? "";
+  if (password.length < 8) {
+    return Response.json(
+      { error: "Password must be at least 8 characters." },
+      { status: 400 },
+    );
+  }
+  await setUserPassword(owner, password);
+  return Response.json({ ok: true });
+}

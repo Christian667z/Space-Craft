@@ -2,7 +2,8 @@ import NextAuth from "next-auth";
 import Credentials from "next-auth/providers/credentials";
 import Google from "next-auth/providers/google";
 import Resend from "next-auth/providers/resend";
-import { ensureUser } from "@/lib/users";
+import { ensureUser, verifyPassword } from "@/lib/users";
+import { rateLimit, resetRateLimit } from "@/lib/rate-limit";
 
 // Connexion de test locale : activée uniquement par variable d'environnement,
 // jamais par défaut (à ne jamais définir en production).
@@ -23,6 +24,34 @@ const providers = [
         }),
       ]
     : []),
+  // Connexion email + mot de passe (hash bcrypt en base).
+  Credentials({
+    id: "password",
+    name: "Email and password",
+    credentials: {
+      email: { label: "Email", type: "email" },
+      password: { label: "Password", type: "password" },
+    },
+    async authorize(credentials) {
+      const email =
+        typeof credentials?.email === "string"
+          ? credentials.email.trim().toLowerCase()
+          : "";
+      const password =
+        typeof credentials?.password === "string" ? credentials.password : "";
+      if (!email || !password) return null;
+
+      // Anti-bruteforce : 10 tentatives par email et par 10 minutes.
+      const attemptKey = `login:${email}`;
+      if (!rateLimit(attemptKey, 10, 10 * 60 * 1000).allowed) return null;
+
+      const valid = await verifyPassword(email, password);
+      if (!valid) return null;
+
+      resetRateLimit(attemptKey);
+      return { id: email, email };
+    },
+  }),
   // Connexion de test locale, sans envoi d'email. Refusée en production.
   Credentials({
     id: "dev-email",

@@ -1,6 +1,5 @@
 import Link from "next/link";
-import { redirect } from "next/navigation";
-import { auth, signIn } from "@/auth";
+import { auth, signIn, signOut } from "@/auth";
 
 export const metadata = { title: "Sign in - Space Craft" };
 
@@ -10,14 +9,20 @@ const googleEnabled = Boolean(
 const resendEnabled = Boolean(process.env.AUTH_RESEND_KEY);
 const devEnabled = process.env.AUTH_DEV_EMAIL === "1";
 
+const ERROR_MESSAGES: Record<string, string> = {
+  CredentialsSignin: "Wrong email or password.",
+  AccessDenied: "Access denied.",
+  Configuration: "Sign-in is not configured correctly.",
+};
+
 export default async function SignInPage({
   searchParams,
 }: {
-  searchParams: Promise<{ error?: string }>;
+  searchParams: Promise<{ error?: string; registered?: string; reset?: string }>;
 }) {
   const session = await auth();
-  if (session?.user) redirect("/dashboard");
-  const { error } = await searchParams;
+  const { error, registered, reset } = await searchParams;
+  const signedInEmail = session?.user?.email;
 
   return (
     <main className="auth-page">
@@ -25,100 +30,164 @@ export default async function SignInPage({
         <Link href="/" className="auth-back">
           ← Back to Space Craft
         </Link>
-        <h1>Welcome back.</h1>
-        <p className="auth-sub">
-          Sign in to keep your purchases, re-download your files and manage your
-          licenses.
-        </p>
+        <h1>{signedInEmail ? "You're signed in." : "Welcome to Space Craft."}</h1>
 
-        {error && (
-          <p className="auth-error">
-            {error === "CredentialsSignin"
-              ? "That email could not be used to sign in."
-              : "Sign-in failed. Please try again."}
-          </p>
-        )}
-
-        {googleEnabled && (
-          <form
-            action={async () => {
-              "use server";
-              await signIn("google", { redirectTo: "/dashboard" });
-            }}
-          >
-            <button
-              className="btn btn-ghost btn-block auth-google"
-              type="submit"
+        {signedInEmail ? (
+          <>
+            <p className="auth-sub">
+              Signed in as <strong>{signedInEmail}</strong>
+            </p>
+            <Link className="btn btn-primary btn-block" href="/dashboard">
+              Continue to dashboard
+            </Link>
+            <form
+              action={async () => {
+                "use server";
+                await signOut({ redirectTo: "/signin" });
+              }}
             >
-              Continue with Google
-            </button>
-          </form>
-        )}
+              <button className="btn btn-ghost btn-block" type="submit">
+                Sign out
+              </button>
+            </form>
+            <p className="auth-note">
+              Sign out to use another account, or to create a new one.
+            </p>
+          </>
+        ) : (
+          <>
+            {registered && (
+              <p className="auth-success">
+                Account created. Sign in with your email and password.
+              </p>
+            )}
+            {reset && (
+              <p className="auth-success">
+                Password updated. Sign in with your new password.
+              </p>
+            )}
+            {error && (
+              <p className="auth-error">
+                {ERROR_MESSAGES[error] ?? "Sign-in failed. Please try again."}
+              </p>
+            )}
 
-        {googleEnabled && resendEnabled && (
-          <div className="auth-divider">
-            <span>or</span>
-          </div>
-        )}
-
-        {resendEnabled && (
-          <form
-            action={async (formData: FormData) => {
-              "use server";
-              const email = String(formData.get("email") ?? "").trim();
-              await signIn("resend", { email, redirectTo: "/dashboard" });
-            }}
-          >
-            <label className="auth-label" htmlFor="email">
-              Email
-            </label>
-            <input
-              id="email"
-              name="email"
-              type="email"
-              required
-              placeholder="you@example.com"
-              className="auth-input"
-            />
-            <button className="btn btn-primary btn-block" type="submit">
-              Send me a magic link
-            </button>
-          </form>
-        )}
-
-        {devEnabled && (
-          <div className="auth-dev">
-            <p className="auth-dev-title">Dev mode · no email needed</p>
             <form
               action={async (formData: FormData) => {
                 "use server";
-                const email = String(formData.get("devEmail") ?? "").trim();
-                await signIn("dev-email", { email, redirectTo: "/dashboard" });
+                await signIn("password", {
+                  email: String(formData.get("email") ?? "").trim(),
+                  password: String(formData.get("password") ?? ""),
+                  redirectTo: "/dashboard",
+                });
               }}
             >
-              <label className="auth-label" htmlFor="devEmail">
+              <label className="auth-label" htmlFor="login-email">
                 Email
               </label>
               <input
-                id="devEmail"
-                name="devEmail"
+                id="login-email"
+                name="email"
                 type="email"
                 required
+                autoComplete="email"
                 placeholder="you@example.com"
                 className="auth-input"
               />
-              <button className="btn btn-dark btn-block" type="submit">
-                Sign in (dev)
+              <label className="auth-label" htmlFor="login-password">
+                Password
+              </label>
+              <input
+                id="login-password"
+                name="password"
+                type="password"
+                required
+                minLength={8}
+                autoComplete="current-password"
+                placeholder="••••••••"
+                className="auth-input"
+              />
+              <button className="btn btn-primary btn-block" type="submit">
+                Sign in
               </button>
             </form>
-          </div>
-        )}
 
-        {!googleEnabled && !resendEnabled && !devEnabled && (
-          <p className="auth-note">
-            Sign-in is not configured yet. Set AUTH_GOOGLE_ID /
-            AUTH_GOOGLE_SECRET or AUTH_RESEND_KEY in your environment.
-          </p>
+            <div className="auth-links-row">
+              <Link href="/forgot-password">Forgot password?</Link>
+              <Link href="/signup">Create account</Link>
+            </div>
+
+            {googleEnabled && (
+              <>
+                <div className="auth-divider">
+                  <span>or</span>
+                </div>
+                <form
+                  action={async () => {
+                    "use server";
+                    await signIn("google", { redirectTo: "/dashboard" });
+                  }}
+                >
+                  <button className="btn btn-ghost btn-block" type="submit">
+                    Continue with Google
+                  </button>
+                </form>
+              </>
+            )}
+
+            {resendEnabled && (
+              <form
+                action={async (formData: FormData) => {
+                  "use server";
+                  const email = String(formData.get("magicEmail") ?? "").trim();
+                  await signIn("resend", { email, redirectTo: "/dashboard" });
+                }}
+              >
+                <label className="auth-label" htmlFor="magicEmail">
+                  Or get a magic link by email
+                </label>
+                <input
+                  id="magicEmail"
+                  name="magicEmail"
+                  type="email"
+                  required
+                  placeholder="you@example.com"
+                  className="auth-input"
+                />
+                <button className="btn btn-ghost btn-block" type="submit">
+                  Send me a magic link
+                </button>
+              </form>
+            )}
+
+            {devEnabled && (
+              <div className="auth-dev">
+                <p className="auth-dev-title">Dev mode · no email needed</p>
+                <form
+                  action={async (formData: FormData) => {
+                    "use server";
+                    const email = String(formData.get("devEmail") ?? "").trim();
+                    await signIn("dev-email", { email, redirectTo: "/dashboard" });
+                  }}
+                >
+                  <label className="auth-label" htmlFor="devEmail">
+                    Email
+                  </label>
+                  <input
+                    id="devEmail"
+                    name="devEmail"
+                    type="email"
+                    required
+                    placeholder="you@example.com"
+                    className="auth-input"
+                  />
+                  <button className="btn btn-dark btn-block" type="submit">
+                    Sign in (dev)
+                  </button>
+                </form>
+              </div>
+            )}
+          </>
         )}
 
         <p className="auth-note">

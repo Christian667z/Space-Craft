@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { auth, signOut } from "@/auth";
 import { listPurchases } from "@/lib/marketplace";
 import { getProfile } from "@/lib/profiles";
+import PasswordForm from "./password-form";
 import ProfileForm from "./profile-form";
 import "../dashboard/dashboard.css";
 import "./account.css";
@@ -58,6 +59,7 @@ export default async function AccountPage() {
             <a className="account-nav-active" href="#profile">
               Profile
             </a>
+            <a href="#security">Password &amp; security</a>
             <Link href="/billing">Billing & plan</Link>
             <Link href="/dashboard">Projects</Link>
           </nav>
@@ -86,6 +88,16 @@ export default async function AccountPage() {
               initialPreferences={profile?.preferences ?? {}}
               fallbackName={session.user.name ?? owner}
             />
+          </div>
+
+          <div className="account-card" id="security">
+            <div className="account-card-head">
+              <h2>Password &amp; security</h2>
+              <p>
+                Sign in with email + password, alongside Google or magic links.
+              </p>
+            </div>
+            <PasswordForm />
           </div>
 
           <div className="account-card" id="purchases">

@@ -164,6 +164,14 @@ export function getDatabase(): DatabaseSync {
       email TEXT PRIMARY KEY,
       created_at TEXT NOT NULL
     );
+
+    CREATE TABLE IF NOT EXISTS password_reset_tokens (
+      token TEXT PRIMARY KEY,
+      owner TEXT NOT NULL,
+      expires_at TEXT NOT NULL,
+      used_at TEXT,
+      created_at TEXT NOT NULL
+    );
   `);
   // Migrations légères : ajout de colonnes si absentes.
   const projectColumns = database
@@ -194,6 +202,13 @@ export function getDatabase(): DatabaseSync {
   database.exec(
     "UPDATE projects SET preview_html = NULL, preview_status = 'failed' WHERE preview_html IS NOT NULL AND preview_at IS NULL",
   );
+
+  const userColumns = database
+    .prepare("PRAGMA table_info(users)")
+    .all() as Array<{ name: string }>;
+  if (!userColumns.some((column) => column.name === "password_hash")) {
+    database.exec("ALTER TABLE users ADD COLUMN password_hash TEXT");
+  }
 
   const profileColumns = database
     .prepare("PRAGMA table_info(profiles)")
