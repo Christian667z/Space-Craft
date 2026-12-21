@@ -42,6 +42,8 @@ export type CanvasElementProps = {
     position: DropPosition,
   ) => void;
   onResize?: (id: string, patch: { width?: string; height?: string }) => void;
+  /** Hérité : un ancêtre est verrouillé (sous-arbre non interactif). */
+  ancestorLocked?: boolean;
 };
 
 /**
@@ -67,7 +69,16 @@ const inputStyle: CSSProperties = {
   background: "#fff",
 };
 
-function navLinks(element: Element): { label: string; href: string }[] {
+/** Liens de navigation : nouvelle liste dynamique, avec compatibilité ancien format. */
+export function navLinks(element: Element): { label: string; href: string }[] {
+  if (Array.isArray(element.props.links)) {
+    return (element.props.links as Record<string, unknown>[])
+      .map((link) => ({
+        label: String(link.label ?? ""),
+        href: String(link.href ?? "#"),
+      }))
+      .filter((link) => link.label);
+  }
   return [
     {
       label: String(element.props.link1Label ?? ""),
@@ -101,6 +112,8 @@ function ElementViewInner(props: CanvasElementProps): ReactElement | null {
   if (element.hidden?.[breakpoint]) return null;
 
   const preview = props.preview ?? false;
+  const locked = Boolean(props.ancestorLocked || element.locked);
+  const interactive = !preview && !locked;
   const container = isContainer(element.type);
   const resolved = resolveStyles(element.styles, breakpoint);
   const style: CSSProperties = { ...(resolved as CSSProperties) };
@@ -134,34 +147,34 @@ function ElementViewInner(props: CanvasElementProps): ReactElement | null {
   const common = {
     className: animationClasses.length ? animationClasses.join(" ") : undefined,
     "data-el-id": element.id,
-    tabIndex: preview ? undefined : 0,
+    tabIndex: interactive ? 0 : undefined,
     onKeyDown: (event: KeyboardEvent<HTMLElement>) => {
-      if (preview) return;
+      if (!interactive) return;
       if (event.key === "Enter" || event.key === " ") {
         event.preventDefault();
         event.stopPropagation();
         props.onSelect(element.id);
       }
     },
-    draggable: !preview,
+    draggable: interactive,
     onDragStart: (event: DragEvent<HTMLElement>) => {
-      if (preview) return;
+      if (!interactive) return;
       event.stopPropagation();
       event.dataTransfer.setData(DND_ELEMENT_MIME, element.id);
       event.dataTransfer.effectAllowed = "move";
     },
     onClick: (event: MouseEvent) => {
-      if (preview) return;
+      if (!interactive) return;
       event.stopPropagation();
       props.onSelect(element.id);
     },
     onMouseEnter: (event: MouseEvent) => {
-      if (preview) return;
+      if (!interactive) return;
       event.stopPropagation();
       props.onHover(element.id);
     },
     onMouseLeave: () => {
-      if (!preview) props.onHover(null);
+      if (interactive) props.onHover(null);
     },
     onDragOver: (event: DragEvent<HTMLElement>) => {
       if (preview) return;
@@ -207,7 +220,7 @@ function ElementViewInner(props: CanvasElementProps): ReactElement | null {
   };
 
   const children = element.children?.map((child) => (
-    <ElementView key={child.id} {...props} element={child} />
+    <ElementView key={child.id} {...props} ancestorLocked={locked} element={child} />
   ));
 
   switch (element.type) {
@@ -410,6 +423,11 @@ function ElementViewInner(props: CanvasElementProps): ReactElement | null {
           >
             {String(element.props.buttonLabel ?? "Send")}
           </button>
+          <span style={{ fontSize: "12px", color: "#6B6B76" }}>
+            {String(element.props.actionUrl ?? "").trim()
+              ? `Posts to ${String(element.props.actionUrl)}`
+              : "No action URL - submissions have nowhere to go"}
+          </span>
         </form>
       );
 

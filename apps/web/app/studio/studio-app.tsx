@@ -10,6 +10,8 @@ import {
 } from "react";
 import {
   animationsCss,
+  checkProjectQuality,
+  createPreset,
   createStarterProject,
   exportPageToHtml,
   studioTemplates,
@@ -56,6 +58,7 @@ export default function StudioApp({
     position: "before" | "after" | "inside";
   } | null>(null);
   const [preview, setPreview] = useState(false);
+  const [qualityOpen, setQualityOpen] = useState(false);
   const [mobilePanel, setMobilePanel] = useState<"left" | "right" | null>(null);
   const clipboard = useRef<Element | null>(null);
   const canExport = limitsFor(planId).exportCode;
@@ -162,6 +165,11 @@ export default function StudioApp({
   const animationCss = useMemo(
     () => (preview ? animationsCss(state.project) : ""),
     [preview, state.project],
+  );
+
+  const qualityIssues = useMemo(
+    () => (qualityOpen ? checkProjectQuality(state.project) : []),
+    [qualityOpen, state.project],
   );
 
   const handleDropComponent = useCallback(
@@ -355,6 +363,7 @@ export default function StudioApp({
         canExport={canExport}
         preview={preview}
         onPreview={() => setPreview((value) => !value)}
+        onCheck={() => setQualityOpen(true)}
         user={user}
         busy={cloudBusy}
         onSave={handleSaveCloud}
@@ -371,11 +380,23 @@ export default function StudioApp({
         <StudioLeftPanel
           root={page.root}
           selectedId={state.selectedId}
+          breakpoint={state.breakpoint}
+          onRename={(id, name) => dispatch({ type: "rename", id, name })}
+          onToggleLock={(id) => dispatch({ type: "toggleLock", id })}
+          onToggleHidden={(id, breakpoint) =>
+            dispatch({ type: "toggleHidden", id, breakpoint })
+          }
           onAdd={(elementType) => {
             const target = findInsertTarget(page.root, state.selectedId);
             dispatch({ type: "add", ...target, elementType });
           }}
           onSelect={(id) => dispatch({ type: "select", id })}
+          onAddPreset={(presetId) => {
+            const element = createPreset(presetId);
+            if (!element) return;
+            const target = findInsertTarget(page.root, state.selectedId);
+            dispatch({ type: "insertElement", ...target, element });
+          }}
           onLoadTemplate={handleLoadTemplate}
           open={mobilePanel === "left"}
           user={user}
@@ -434,6 +455,17 @@ export default function StudioApp({
           }
           open={mobilePanel === "right"}
           onResetStyles={(id) => dispatch({ type: "resetStyles", id })}
+          onSettings={(patch) => dispatch({ type: "settings", patch })}
+          onThemeColor={(key, value) =>
+            dispatch({ type: "themeColor", key, value })
+          }
+          onThemeFont={(key, value) => dispatch({ type: "themeFont", key, value })}
+          onAssetRename={(assetId, name) =>
+            dispatch({ type: "assetRename", assetId, name })
+          }
+          onAssetDelete={(assetId) =>
+            dispatch({ type: "assetDelete", assetId })
+          }
           onAnimationAdd={(id, animation) =>
             dispatch({ type: "animationAdd", id, animation })
           }
@@ -445,6 +477,70 @@ export default function StudioApp({
           }
         />
       </div>
+      {qualityOpen && (
+        <div
+          className="quality-backdrop"
+          onClick={() => setQualityOpen(false)}
+        >
+          <div
+            className="quality-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Quality check"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div className="quality-head">
+              <h3>Quality check</h3>
+              <button
+                type="button"
+                className="studio-clear"
+                onClick={() => setQualityOpen(false)}
+              >
+                ×
+              </button>
+            </div>
+            <p className="quality-summary">
+              {qualityIssues.length === 0
+                ? "No issues found - ready to publish!"
+                : `${qualityIssues.filter((issue) => issue.level === "error").length} errors · ${qualityIssues.filter((issue) => issue.level === "warning").length} warnings · ${qualityIssues.filter((issue) => issue.level === "info").length} infos`}
+            </p>
+            <ul className="quality-list">
+              {qualityIssues.map((issue) => {
+                const issuePage = state.project.pages.find(
+                  (candidate) => candidate.id === issue.pageId,
+                );
+                return (
+                  <li key={issue.id}>
+                    <button
+                      type="button"
+                      className={`quality-item quality-${issue.level}`}
+                      onClick={() => {
+                        dispatch({
+                          type: "reveal",
+                          pageId: issue.pageId,
+                          elementId: issue.elementId,
+                        });
+                        setQualityOpen(false);
+                      }}
+                    >
+                      <span className="quality-level">
+                        {issue.level === "error"
+                          ? "!"
+                          : issue.level === "warning"
+                            ? "▲"
+                            : "ⓘ"}
+                      </span>
+                      <span className="quality-message">{issue.message}</span>
+                      {issuePage && <em>{issuePage.name}</em>}
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        </div>
+      )}
+
       {toast && (
         <div className="studio-toast" role="status">
           <span>{toast.message}</span>

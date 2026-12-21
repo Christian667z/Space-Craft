@@ -1,4 +1,4 @@
-import { mkdir, rm, writeFile } from "node:fs/promises";
+import { cp, mkdir, readdir, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { auth } from "@/auth";
 import { getEffectivePlanId } from "@/lib/billing";
@@ -38,8 +38,31 @@ export async function POST(_request: Request, context: Context) {
 
   const slug = `${slugify(project.name)}-${project.id.slice(-4)}`;
   const directory = path.join(process.cwd(), "data", "published", slug);
-  await rm(directory, { recursive: true, force: true });
   await mkdir(directory, { recursive: true });
+
+  // Archive la version courante avant de publier la nouvelle (rollback possible).
+  const versionsRoot = path.join(directory, "versions");
+  const existingEntries = (await readdir(directory)).filter(
+    (entry) => entry !== "versions",
+  );
+  if (existingEntries.length) {
+    const stamp = new Date().toISOString().replace(/[:.]/g, "-");
+    const archive = path.join(versionsRoot, stamp);
+    await mkdir(archive, { recursive: true });
+    for (const entry of existingEntries) {
+      await cp(path.join(directory, entry), path.join(archive, entry), {
+        recursive: true,
+      });
+    }
+    // Conserve les 10 dernières versions.
+    const versions = (await readdir(versionsRoot)).sort();
+    for (const old of versions.slice(0, Math.max(0, versions.length - 10))) {
+      await rm(path.join(versionsRoot, old), { recursive: true, force: true });
+    }
+    for (const entry of existingEntries) {
+      await rm(path.join(directory, entry), { recursive: true, force: true });
+    }
+  }
 
   // Bandeau de marque sur les sites publiés des plans gratuits.
   const limits = limitsFor(getEffectivePlanId(stored.owner));

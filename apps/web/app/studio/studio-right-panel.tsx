@@ -10,6 +10,7 @@ import {
   type Element,
   type Page,
   type Project,
+  type ProjectSettings,
   type StyleProps,
 } from "@spacecraft/studio-core";
 
@@ -38,6 +39,11 @@ type Props = {
     hidden: boolean,
   ) => void;
   onResetStyles: (id: string) => void;
+  onSettings: (patch: Partial<ProjectSettings>) => void;
+  onThemeColor: (key: string, value: string) => void;
+  onThemeFont: (key: string, value: string) => void;
+  onAssetRename: (assetId: string, name: string) => void;
+  onAssetDelete: (assetId: string) => void;
   open?: boolean;
 };
 
@@ -155,6 +161,16 @@ const ANIMATION_TRIGGERS: { value: Animation["trigger"]; label: string }[] = [
 
 const BREAKPOINTS: Breakpoint[] = ["desktop", "tablet", "mobile"];
 
+type PanelTab = "content" | "design" | "responsive" | "animations" | "advanced";
+
+const PANEL_TAB_LABELS: Record<PanelTab, string> = {
+  content: "Content",
+  design: "Design",
+  responsive: "Responsive",
+  animations: "Anim",
+  advanced: "Advanced",
+};
+
 function presetLabel(preset: Animation["preset"]): string {
   return ANIMATION_PRESETS.find((item) => item.value === preset)?.label ?? preset;
 }
@@ -204,6 +220,80 @@ function PropFieldInput(props: {
           onChange={(event) => props.onChange(Number(event.target.value))}
         />
       );
+    case "list": {
+      const items = Array.isArray(value) ? (value as Record<string, string>[]) : [];
+      const update = (index: number, key: string, next: string) => {
+        props.onChange(
+          items.map((item, position) =>
+            position === index ? { ...item, [key]: next } : item,
+          ),
+        );
+      };
+      const move = (index: number, delta: number) => {
+        const target = index + delta;
+        if (target < 0 || target >= items.length) return;
+        const copy = [...items];
+        [copy[index], copy[target]] = [copy[target], copy[index]];
+        props.onChange(copy);
+      };
+      return (
+        <div className="prop-list">
+          {items.map((item, index) => (
+            <div className="prop-list-item" key={index}>
+              {field.itemFields.map((sub) => (
+                <input
+                  key={sub.key}
+                  className="studio-input"
+                  placeholder={sub.label}
+                  value={item[sub.key] ?? ""}
+                  onChange={(event) => update(index, sub.key, event.target.value)}
+                />
+              ))}
+              <div className="prop-list-actions">
+                <button
+                  type="button"
+                  className="studio-clear"
+                  title="Move up"
+                  onClick={() => move(index, -1)}
+                >
+                  ↑
+                </button>
+                <button
+                  type="button"
+                  className="studio-clear"
+                  title="Move down"
+                  onClick={() => move(index, 1)}
+                >
+                  ↓
+                </button>
+                <button
+                  type="button"
+                  className="studio-clear"
+                  title="Remove"
+                  onClick={() =>
+                    props.onChange(items.filter((_, position) => position !== index))
+                  }
+                >
+                  ×
+                </button>
+              </div>
+            </div>
+          ))}
+          <button
+            type="button"
+            className="studio-btn studio-btn-ghost"
+            onClick={() =>
+              props.onChange([
+                ...items,
+                Object.fromEntries(field.itemFields.map((sub) => [sub.key, ""])),
+              ])
+            }
+          >
+            + Add item
+          </button>
+        </div>
+      );
+    }
     default:
       return (
         <input
@@ -346,6 +436,39 @@ export function StudioRightPanel(props: Props) {
   ]);
   const [search, setSearch] = useState("");
   const [copiedStyle, setCopiedStyle] = useState<StyleProps | null>(null);
+  const [panelTab, setPanelTab] = useState<PanelTab>("content");
+  const [cropRatio, setCropRatio] = useState("16:9");
+
+  // Recadrage centré par ratio (uniquement les images déjà uploadées en data URL).
+  const cropImage = (target: Element, ratio: string) => {
+    const src = String(target.props.src ?? "");
+    if (!src.startsWith("data:")) return;
+    const [rw, rh] = ratio.split(":").map(Number);
+    const image = new Image();
+    image.onload = () => {
+      const targetRatio = rw / rh;
+      let cropWidth = image.width;
+      let cropHeight = image.width / targetRatio;
+      if (cropHeight > image.height) {
+        cropHeight = image.height;
+        cropWidth = image.height * targetRatio;
+      }
+      const x = (image.width - cropWidth) / 2;
+      const y = (image.height - cropHeight) / 2;
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.round(cropWidth);
+      canvas.height = Math.round(cropHeight);
+      canvas
+        .getContext("2d")
+        ?.drawImage(image, x, y, cropWidth, cropHeight, 0, 0, cropWidth, cropHeight);
+      props.onAsset(target.id, {
+        name: `cropped-${ratio.replace(":", "x")}.png`,
+        url: canvas.toDataURL("image/png"),
+        mimeType: "image/png",
+      });
+    };
+    image.src = src;
+  };
 
   const element = props.selectedId
     ? findElement(props.page.root, props.selectedId)
@@ -353,7 +476,9 @@ export function StudioRightPanel(props: Props) {
 
   if (!element) {
     return (
-      <aside className="studio-panel studio-panel-right">
+      <aside
+        className={`studio-panel studio-panel-right${props.open ? " studio-panel-open" : ""}`}
+      >
         <div className="panel-section">
           <p className="panel-title">Page settings</p>
           <label className="field">
@@ -401,6 +526,117 @@ export function StudioRightPanel(props: Props) {
             animations and responsive visibility.
           </p>
         </div>
+
+        <div className="panel-section">
+          <p className="panel-title">Site settings</p>
+          <label className="field">
+            <span className="field-label">Favicon URL</span>
+            <input
+              className="studio-input"
+              value={props.project.settings.favicon ?? ""}
+              placeholder="https://…/favicon.png"
+              onChange={(event) =>
+                props.onSettings({ favicon: event.target.value })
+              }
+            />
+          </label>
+          <label className="field">
+            <span className="field-label">Social preview image</span>
+            <input
+              className="studio-input"
+              value={props.project.settings.socialImage ?? ""}
+              placeholder="https://…/og-image.png"
+              onChange={(event) =>
+                props.onSettings({ socialImage: event.target.value })
+              }
+            />
+          </label>
+          <label className="field">
+            <span className="field-label">Language</span>
+            <select
+              className="studio-input"
+              value={props.project.settings.language}
+              onChange={(event) =>
+                props.onSettings({ language: event.target.value })
+              }
+            >
+              <option value="en">English</option>
+              <option value="fr">Français</option>
+              <option value="ht">Kreyòl</option>
+              <option value="es">Español</option>
+            </select>
+          </label>
+        </div>
+
+        <div className="panel-section">
+          <p className="panel-title">Theme</p>
+          {Object.entries(props.project.theme.colors).map(([key, value]) => (
+            <label className="field" key={key}>
+              <span className="field-label">{key}</span>
+              <span className="field-input-row">
+                <input
+                  className="studio-color"
+                  type="color"
+                  value={value.startsWith("#") ? value : "#111114"}
+                  onChange={(event) =>
+                    props.onThemeColor(key, event.target.value)
+                  }
+                />
+                <span className="field-value">{value}</span>
+              </span>
+            </label>
+          ))}
+          {(["display", "body"] as const).map((key) => (
+            <label className="field" key={key}>
+              <span className="field-label">{key} font</span>
+              <select
+                className="studio-input"
+                value={props.project.theme.fonts[key] ?? "Inter"}
+                onChange={(event) => props.onThemeFont(key, event.target.value)}
+              >
+                {["Space Grotesk", "Inter", "JetBrains Mono", "Georgia", "system-ui"].map(
+                  (font) => (
+                    <option key={font} value={font}>
+                      {font}
+                    </option>
+                  ),
+                )}
+              </select>
+            </label>
+          ))}
+          <p className="panel-hint">
+            Changing a theme value updates every element that uses it.
+          </p>
+        </div>
+
+        <div className="panel-section">
+          <p className="panel-title">Project assets</p>
+          {props.project.assets.map((asset) => (
+            <div className="asset-row" key={asset.id}>
+              <img className="asset-row-thumb" src={asset.url} alt="" />
+              <input
+                className="studio-input"
+                value={asset.name}
+                onChange={(event) =>
+                  props.onAssetRename(asset.id, event.target.value)
+                }
+              />
+              <button
+                type="button"
+                className="studio-clear"
+                title="Delete asset"
+                onClick={() => props.onAssetDelete(asset.id)}
+              >
+                ×
+              </button>
+            </div>
+          ))}
+          {!props.project.assets.length && (
+            <p className="panel-hint">
+              No assets yet. Upload an image from an Image element.
+            </p>
+          )}
+        </div>
       </aside>
     );
   }
@@ -413,6 +649,20 @@ export function StudioRightPanel(props: Props) {
     <aside
       className={`studio-panel studio-panel-right${props.open ? " studio-panel-open" : ""}`}
     >
+      <div className="inspector-tabs">
+        {(Object.keys(PANEL_TAB_LABELS) as PanelTab[]).map((tabName) => (
+          <button
+            key={tabName}
+            type="button"
+            className={`inspector-tab${panelTab === tabName ? " inspector-tab-active" : ""}`}
+            onClick={() => setPanelTab(tabName)}
+          >
+            {PANEL_TAB_LABELS[tabName]}
+          </button>
+        ))}
+      </div>
+
+      {panelTab === "content" && (
       <div className="panel-section">
         <p className="panel-title">
           {definition?.name ?? element.type}
@@ -435,6 +685,31 @@ export function StudioRightPanel(props: Props) {
                   props.onProps(element.id, { [field.key]: value })
                 }
               />
+              {element.type === "image" &&
+                field.key === "src" &&
+                String(element.props.src ?? "").startsWith("data:") && (
+                  <div className="crop-control">
+                    <select
+                      className="studio-input"
+                      value={cropRatio}
+                      onChange={(event) => setCropRatio(event.target.value)}
+                      aria-label="Crop ratio"
+                    >
+                      {["16:9", "4:3", "1:1", "3:2", "9:16"].map((ratio) => (
+                        <option key={ratio} value={ratio}>
+                          {ratio}
+                        </option>
+                      ))}
+                    </select>
+                    <button
+                      type="button"
+                      className="studio-btn studio-btn-ghost"
+                      onClick={() => cropImage(element, cropRatio)}
+                    >
+                      Crop
+                    </button>
+                  </div>
+                )}
               {element.type === "image" && field.key === "src" && (
                 <>
                   <label className="upload-field">
@@ -482,7 +757,10 @@ export function StudioRightPanel(props: Props) {
           <p className="panel-hint">No content options for this element.</p>
         )}
       </div>
+      )}
 
+      {panelTab === "design" && (
+      <>
       <div className="panel-section">
         <input
           className="studio-input"
@@ -514,7 +792,10 @@ export function StudioRightPanel(props: Props) {
           </details>
         );
       })}
+      </>
+      )}
 
+      {panelTab === "animations" && (
       <div className="panel-section">
         <p className="panel-title">Animations</p>
         {(element.animations ?? []).map((animation) => (
@@ -691,7 +972,9 @@ export function StudioRightPanel(props: Props) {
           </p>
         </div>
       </div>
+      )}
 
+      {panelTab === "responsive" && (
       <div className="panel-section">
         <p className="panel-title">Responsive · visibility</p>
         {BREAKPOINTS.map((breakpoint) => (
@@ -711,7 +994,9 @@ export function StudioRightPanel(props: Props) {
           </label>
         ))}
       </div>
+      )}
 
+      {panelTab === "advanced" && (
       <div className="panel-section">
         <p className="panel-title">Actions</p>
         <div className="actions-row">
@@ -771,6 +1056,7 @@ export function StudioRightPanel(props: Props) {
           </button>
         </div>
       </div>
+      )}
     </aside>
   );
 }

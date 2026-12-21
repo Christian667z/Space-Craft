@@ -46,6 +46,15 @@ export type StyleProps = {
   borderWidth?: string;
   borderStyle?: "none" | "solid" | "dashed" | "dotted";
   borderColor?: string;
+  borderTopWidth?: string;
+  borderRightWidth?: string;
+  borderBottomWidth?: string;
+  borderLeftWidth?: string;
+  borderTopColor?: string;
+  borderRightColor?: string;
+  borderBottomColor?: string;
+  borderLeftColor?: string;
+  borderBottomStyle?: "none" | "solid" | "dashed" | "dotted";
   borderRadius?: string;
   boxShadow?: string;
   opacity?: number;
@@ -160,6 +169,7 @@ export type Asset = {
 export type ProjectSettings = {
   language: string;
   favicon?: string;
+  socialImage?: string;
   seo?: { titleTemplate?: string };
 };
 

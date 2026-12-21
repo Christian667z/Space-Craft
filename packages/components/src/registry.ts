@@ -24,6 +24,12 @@ export type PropField =
       kind: "number";
       min?: number;
       max?: number;
+    }
+  | {
+      key: string;
+      label: string;
+      kind: "list";
+      itemFields: { key: string; label: string; kind: "text" | "url" }[];
     };
 
 export type ComponentDefinition = {
@@ -174,21 +180,23 @@ export const registry: Partial<Record<ElementType, ComponentDefinition>> = {
     glyph: "☰",
     fields: [
       { key: "brand", label: "Brand", kind: "text" },
-      { key: "link1Label", label: "Link 1", kind: "text" },
-      { key: "link1Href", label: "Link 1 URL", kind: "url" },
-      { key: "link2Label", label: "Link 2", kind: "text" },
-      { key: "link2Href", label: "Link 2 URL", kind: "url" },
-      { key: "link3Label", label: "Link 3", kind: "text" },
-      { key: "link3Href", label: "Link 3 URL", kind: "url" },
+      {
+        key: "links",
+        label: "Links",
+        kind: "list",
+        itemFields: [
+          { key: "label", label: "Label", kind: "text" },
+          { key: "href", label: "URL", kind: "url" },
+        ],
+      },
     ],
     defaultProps: {
       brand: "Brand",
-      link1Label: "Home",
-      link1Href: "#",
-      link2Label: "About",
-      link2Href: "#",
-      link3Label: "Contact",
-      link3Href: "#",
+      links: [
+        { label: "Home", href: "#" },
+        { label: "About", href: "#" },
+        { label: "Contact", href: "#" },
+      ],
     },
     defaultStyles: {
       base: {
@@ -254,12 +262,16 @@ export const registry: Partial<Record<ElementType, ComponentDefinition>> = {
     category: "component",
     glyph: "✉",
     fields: [
+      { key: "actionUrl", label: "Action URL (form endpoint)", kind: "url" },
+      { key: "successMessage", label: "Success message", kind: "text" },
       { key: "namePlaceholder", label: "Name placeholder", kind: "text" },
       { key: "emailPlaceholder", label: "Email placeholder", kind: "text" },
       { key: "messagePlaceholder", label: "Message placeholder", kind: "text" },
       { key: "buttonLabel", label: "Button label", kind: "text" },
     ],
     defaultProps: {
+      actionUrl: "",
+      successMessage: "Thanks! We'll get back to you soon.",
       namePlaceholder: "Your name",
       emailPlaceholder: "you@email.com",
       messagePlaceholder: "Your message",

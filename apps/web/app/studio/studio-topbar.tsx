@@ -14,6 +14,7 @@ type Props = {
   canExport: boolean;
   preview: boolean;
   onPreview: () => void;
+  onCheck: () => void;
   user: string | null;
   busy: boolean;
   onSave: () => void;
@@ -88,6 +89,14 @@ export function StudioTopbar(props: Props) {
           title="Redo (Ctrl+Y)"
         >
           ↷
+        </button>
+        <button
+          type="button"
+          className="studio-btn studio-btn-ghost"
+          onClick={props.onCheck}
+          title="Check quality before publishing"
+        >
+          Check
         </button>
         <button
           type="button"

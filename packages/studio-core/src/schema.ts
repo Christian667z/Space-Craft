@@ -119,6 +119,7 @@ export const projectSchema = z.object({
   settings: z.object({
     language: z.string(),
     favicon: z.string().optional(),
+    socialImage: z.string().optional(),
     seo: z.object({ titleTemplate: z.string().optional() }).optional(),
   }),
 });

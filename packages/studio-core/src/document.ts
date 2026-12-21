@@ -1,4 +1,4 @@
-import type { Element } from "./types.js";
+import type { Element, ResponsiveStyles, StyleProps } from "./types.js";
 
 /** Clone JSON profond. */
 export function clone<T>(value: T): T {
@@ -172,6 +172,47 @@ export function duplicateElement(
   return {
     root: insertElement(root, parent?.id ?? root.id, index, copy),
     newElementId: copy.id,
+  };
+}
+
+function replaceInStyles(
+  styles: StyleProps,
+  from: string,
+  to: string,
+): StyleProps {
+  const next: StyleProps = { ...styles };
+  for (const [key, value] of Object.entries(next)) {
+    if (value === from) {
+      (next as Record<string, unknown>)[key] = to;
+    }
+  }
+  return next;
+}
+
+/**
+ * Remplace une valeur de style exacte dans tout un arbre (et sur les 3 breakpoints).
+ * Utilisé par le thème global : changer --primary met à jour tous les éléments liés.
+ */
+export function replaceStyleValue(
+  element: Element,
+  from: string,
+  to: string,
+): Element {
+  const styles: ResponsiveStyles = {
+    base: replaceInStyles(element.styles.base, from, to),
+    tablet: element.styles.tablet
+      ? replaceInStyles(element.styles.tablet, from, to)
+      : undefined,
+    mobile: element.styles.mobile
+      ? replaceInStyles(element.styles.mobile, from, to)
+      : undefined,
+  };
+  return {
+    ...element,
+    styles,
+    children: element.children?.map((child) =>
+      replaceStyleValue(child, from, to),
+    ),
   };
 }
 

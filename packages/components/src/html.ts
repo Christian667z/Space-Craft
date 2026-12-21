@@ -40,20 +40,27 @@ function elementToHtml(element: Element): string {
     case "card":
       return `<div class="${className}">\n${children}\n</div>`;
     case "nav": {
-      const links = [
-        {
-          label: String(element.props.link1Label ?? ""),
-          href: String(element.props.link1Href ?? "#"),
-        },
-        {
-          label: String(element.props.link2Label ?? ""),
-          href: String(element.props.link2Href ?? "#"),
-        },
-        {
-          label: String(element.props.link3Label ?? ""),
-          href: String(element.props.link3Href ?? "#"),
-        },
-      ].filter((link) => link.label);
+      const links = Array.isArray(element.props.links)
+        ? (element.props.links as Record<string, unknown>[])
+            .map((link) => ({
+              label: String(link.label ?? ""),
+              href: String(link.href ?? "#"),
+            }))
+            .filter((link) => link.label)
+        : [
+            {
+              label: String(element.props.link1Label ?? ""),
+              href: String(element.props.link1Href ?? "#"),
+            },
+            {
+              label: String(element.props.link2Label ?? ""),
+              href: String(element.props.link2Href ?? "#"),
+            },
+            {
+              label: String(element.props.link3Label ?? ""),
+              href: String(element.props.link3Href ?? "#"),
+            },
+          ].filter((link) => link.label);
       return `<header class="${className}">
   <span style="font-weight: 800">${escapeHtml(String(element.props.brand ?? "Brand"))}</span>
   <nav style="display: flex; gap: 18px; font-size: 14px">
@@ -109,13 +116,23 @@ ${images
   .join("\n")}
 </div>`;
     }
-    case "form":
-      return `<form class="${className}" action="#" method="post">
+    case "form": {
+      const actionUrl = String(element.props.actionUrl ?? "").trim();
+      const success = escapeHtml(
+        String(element.props.successMessage ?? "Thanks! We'll get back to you soon."),
+      );
+      const onSubmit = actionUrl
+        ? ""
+        : ` onsubmit="event.preventDefault(); this.querySelector('.form-success').hidden = false;"`;
+      return `<form class="${className}" action="${escapeHtml(actionUrl || "#")}" method="post"${onSubmit}>
   <input type="text" name="name" placeholder="${escapeHtml(String(element.props.namePlaceholder ?? "Your name"))}" required />
   <input type="email" name="email" placeholder="${escapeHtml(String(element.props.emailPlaceholder ?? "you@email.com"))}" required />
   <textarea name="message" rows="4" placeholder="${escapeHtml(String(element.props.messagePlaceholder ?? "Your message"))}"></textarea>
+  <input type="text" name="_gotcha" style="display: none" tabindex="-1" autocomplete="off" />
   <button type="submit">${escapeHtml(String(element.props.buttonLabel ?? "Send"))}</button>
+  <p class="form-success" hidden style="color: #0a7d43; font-weight: 600">${success}</p>
 </form>`;
+    }
     case "divider":
       return `<hr class="${className}" />`;
     case "spacer":
@@ -184,6 +201,9 @@ export function exportPageToHtml(project: Project, pageId: string): string {
     ? `<script>\n${SCROLL_ANIM_SCRIPT}\n</script>\n`
     : "";
 
+  const favicon = project.settings.favicon?.trim();
+  const socialImage = project.settings.socialImage?.trim();
+
   return `<!doctype html>
 <html lang="${escapeHtml(project.settings.language)}">
 <head>
@@ -191,6 +211,11 @@ export function exportPageToHtml(project: Project, pageId: string): string {
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>${escapeHtml(page.title)}</title>
   <meta name="description" content="${escapeHtml(page.description)}" />
+  ${favicon ? `<link rel="icon" href="${escapeHtml(favicon)}" />` : ""}
+  <meta property="og:title" content="${escapeHtml(page.title)}" />
+  <meta property="og:description" content="${escapeHtml(page.description)}" />
+  <meta property="og:type" content="website" />
+  ${socialImage ? `<meta property="og:image" content="${escapeHtml(socialImage)}" />\n  <meta name="twitter:card" content="summary_large_image" />` : ""}
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link

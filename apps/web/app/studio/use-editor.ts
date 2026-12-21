@@ -16,6 +16,7 @@ import {
   newId,
   redo as redoHistory,
   removeElement,
+  replaceStyleValue,
   undo as undoHistory,
   type Animation,
   type Breakpoint,
@@ -23,6 +24,7 @@ import {
   type ElementType,
   type Page,
   type Project,
+  type ProjectSettings,
   type StyleProps,
 } from "@spacecraft/studio-core";
 
@@ -83,6 +85,15 @@ export type EditorAction =
       mimeType: string;
     }
   | { type: "resetStyles"; id: string }
+  | { type: "settings"; patch: Partial<ProjectSettings> }
+  | { type: "themeColor"; key: string; value: string }
+  | { type: "themeFont"; key: string; value: string }
+  | { type: "assetRename"; assetId: string; name: string }
+  | { type: "assetDelete"; assetId: string }
+  | { type: "rename"; id: string; name: string }
+  | { type: "toggleLock"; id: string }
+  | { type: "toggleHidden"; id: string; breakpoint: Breakpoint }
+  | { type: "reveal"; pageId: string; elementId?: string }
   | { type: "markSaved" }
   | { type: "undo" }
   | { type: "redo" }
@@ -447,6 +458,121 @@ export function editorReducer(
         updatePage(state.project, page.id, (current) => ({ ...current, root })),
       );
     }
+
+    case "settings":
+      return commit(state, {
+        ...state.project,
+        updatedAt: new Date().toISOString(),
+        settings: { ...state.project.settings, ...action.patch },
+      });
+
+    case "themeColor": {
+      const previous = state.project.theme.colors[action.key];
+      const project = {
+        ...state.project,
+        updatedAt: new Date().toISOString(),
+        theme: {
+          ...state.project.theme,
+          colors: {
+            ...state.project.theme.colors,
+            [action.key]: action.value,
+          },
+        },
+        pages: state.project.pages.map((page) => ({
+          ...page,
+          root: previous
+            ? replaceStyleValue(page.root, previous, action.value)
+            : page.root,
+        })),
+      };
+      return commit(state, project);
+    }
+
+    case "themeFont": {
+      const previous = state.project.theme.fonts[action.key];
+      const project = {
+        ...state.project,
+        updatedAt: new Date().toISOString(),
+        theme: {
+          ...state.project.theme,
+          fonts: { ...state.project.theme.fonts, [action.key]: action.value },
+        },
+        pages: state.project.pages.map((page) => ({
+          ...page,
+          root: previous
+            ? replaceStyleValue(page.root, previous, action.value)
+            : page.root,
+        })),
+      };
+      return commit(state, project);
+    }
+
+    case "assetRename":
+      return commit(state, {
+        ...state.project,
+        updatedAt: new Date().toISOString(),
+        assets: state.project.assets.map((asset) =>
+          asset.id === action.assetId ? { ...asset, name: action.name } : asset,
+        ),
+      });
+
+    case "assetDelete":
+      return commit(state, {
+        ...state.project,
+        updatedAt: new Date().toISOString(),
+        assets: state.project.assets.filter(
+          (asset) => asset.id !== action.assetId,
+        ),
+      });
+
+    case "rename": {
+      const page = activePage(state);
+      const root = mapElement(page.root, action.id, (element) => ({
+        ...element,
+        name: action.name || undefined,
+      }));
+      return commit(
+        state,
+        updatePage(state.project, page.id, (current) => ({ ...current, root })),
+      );
+    }
+
+    case "toggleLock": {
+      const page = activePage(state);
+      const root = mapElement(page.root, action.id, (element) => ({
+        ...element,
+        locked: !element.locked,
+      }));
+      return commit(
+        state,
+        updatePage(state.project, page.id, (current) => ({ ...current, root })),
+      );
+    }
+
+    case "toggleHidden": {
+      const page = activePage(state);
+      const root = mapElement(page.root, action.id, (element) => {
+        const hidden = { ...(element.hidden ?? {}) };
+        if (hidden[action.breakpoint]) delete hidden[action.breakpoint];
+        else hidden[action.breakpoint] = true;
+        return {
+          ...element,
+          hidden: Object.keys(hidden).length ? hidden : undefined,
+        };
+      });
+      return commit(
+        state,
+        updatePage(state.project, page.id, (current) => ({ ...current, root })),
+      );
+    }
+
+    case "reveal":
+      return {
+        ...state,
+        activePageId: action.pageId,
+        selectedId: action.elementId ?? null,
+        hoveredId: null,
+      };
 
     case "markSaved":
       return { ...state, dirty: false };

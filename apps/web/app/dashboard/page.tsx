@@ -7,6 +7,7 @@ import { getActiveSubscription } from "@/lib/billing";
 import { getPlan } from "@/lib/plans";
 import { listOrganizations } from "@/lib/organizations";
 import { listProjects, listPublishedSites, summary } from "@/lib/projects";
+import PublishedSites from "./published-sites";
 import { getProfile } from "@/lib/profiles";
 import DashboardProjects from "./dashboard-projects";
 import "./dashboard.css";
@@ -96,16 +97,7 @@ export default async function DashboardPage() {
             </p>
           </div>
           {sites.length ? (
-            <ul className="dash-sites">
-              {sites.map((site) => (
-                <li key={site.slug}>
-                  <a href={site.url} target="_blank" rel="noopener">
-                    {site.url}
-                  </a>
-                  <span>{new Date(site.publishedAt).toLocaleString()}</span>
-                </li>
-              ))}
-            </ul>
+            <PublishedSites sites={sites} />
           ) : (
             <p className="dash-empty">
               Publish a site from the studio and it will appear here.
