@@ -1,0 +1,164 @@
+import { mkdirSync } from "node:fs";
+import path from "node:path";
+import { DatabaseSync } from "node:sqlite";
+
+/**
+ * Base de données locale du dev (SQLite via node:sqlite).
+ * En production : remplacer par PostgreSQL derrière les mêmes repositories.
+ */
+const DATA_DIR = path.join(process.cwd(), "data");
+const DB_FILE = path.join(DATA_DIR, "spacecraft.db");
+
+const globalForDb = globalThis as unknown as {
+  spacecraftDb?: DatabaseSync;
+};
+
+export function getDatabase(): DatabaseSync {
+  if (globalForDb.spacecraftDb) return globalForDb.spacecraftDb;
+  mkdirSync(DATA_DIR, { recursive: true });
+  const database = new DatabaseSync(DB_FILE);
+  database.exec(`
+    PRAGMA journal_mode = WAL;
+
+    CREATE TABLE IF NOT EXISTS projects (
+      id TEXT PRIMARY KEY,
+      owner TEXT NOT NULL,
+      name TEXT NOT NULL,
+      document TEXT NOT NULL,
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS projects_owner_idx ON projects(owner);
+
+    CREATE TABLE IF NOT EXISTS published_sites (
+      slug TEXT PRIMARY KEY,
+      project_id TEXT NOT NULL,
+      owner TEXT NOT NULL,
+      url TEXT NOT NULL,
+      published_at TEXT NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS published_sites_owner_idx ON published_sites(owner);
+
+    CREATE TABLE IF NOT EXISTS profiles (
+      owner TEXT PRIMARY KEY,
+      display_name TEXT NOT NULL,
+      bio TEXT NOT NULL DEFAULT '',
+      updated_at TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS templates (
+      id TEXT PRIMARY KEY,
+      creator TEXT NOT NULL,
+      name TEXT NOT NULL,
+      description TEXT NOT NULL,
+      category TEXT NOT NULL,
+      price REAL NOT NULL DEFAULT 0,
+      license TEXT NOT NULL DEFAULT 'commercial',
+      status TEXT NOT NULL DEFAULT 'pending',
+      thumbnail TEXT NOT NULL DEFAULT '',
+      document TEXT NOT NULL,
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS templates_status_idx ON templates(status);
+
+    CREATE TABLE IF NOT EXISTS purchases (
+      id TEXT PRIMARY KEY,
+      owner TEXT NOT NULL,
+      template_id TEXT NOT NULL,
+      price REAL NOT NULL,
+      status TEXT NOT NULL,
+      created_at TEXT NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS purchases_owner_idx ON purchases(owner);
+
+    CREATE TABLE IF NOT EXISTS subscriptions (
+      id TEXT PRIMARY KEY,
+      owner TEXT NOT NULL,
+      plan_id TEXT NOT NULL,
+      status TEXT NOT NULL,
+      provider TEXT NOT NULL,
+      provider_ref TEXT,
+      current_period_end TEXT,
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS subscriptions_owner_idx ON subscriptions(owner);
+
+    CREATE TABLE IF NOT EXISTS transactions (
+      id TEXT PRIMARY KEY,
+      owner TEXT NOT NULL,
+      plan_id TEXT NOT NULL,
+      amount REAL NOT NULL,
+      currency TEXT NOT NULL DEFAULT 'USD',
+      provider TEXT NOT NULL,
+      status TEXT NOT NULL,
+      provider_ref TEXT,
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS transactions_owner_idx ON transactions(owner);
+
+    CREATE TABLE IF NOT EXISTS creator_earnings (
+      id TEXT PRIMARY KEY,
+      creator TEXT NOT NULL,
+      purchase_id TEXT NOT NULL UNIQUE,
+      amount REAL NOT NULL,
+      status TEXT NOT NULL DEFAULT 'available',
+      payout_id TEXT,
+      created_at TEXT NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS creator_earnings_creator_idx ON creator_earnings(creator);
+
+    CREATE TABLE IF NOT EXISTS payouts (
+      id TEXT PRIMARY KEY,
+      creator TEXT NOT NULL,
+      amount REAL NOT NULL,
+      status TEXT NOT NULL DEFAULT 'requested',
+      provider_ref TEXT,
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS payouts_creator_idx ON payouts(creator);
+
+    CREATE TABLE IF NOT EXISTS organizations (
+      id TEXT PRIMARY KEY,
+      name TEXT NOT NULL,
+      owner TEXT NOT NULL,
+      created_at TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS organization_members (
+      org_id TEXT NOT NULL,
+      member TEXT NOT NULL,
+      role TEXT NOT NULL DEFAULT 'member',
+      created_at TEXT NOT NULL,
+      PRIMARY KEY (org_id, member)
+    );
+
+    CREATE TABLE IF NOT EXISTS admin_roles (
+      owner TEXT PRIMARY KEY,
+      role TEXT NOT NULL,
+      created_at TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS admin_audit_logs (
+      id TEXT PRIMARY KEY,
+      admin TEXT NOT NULL,
+      action TEXT NOT NULL,
+      target TEXT,
+      details TEXT,
+      created_at TEXT NOT NULL
+    );
+  `);
+  // Migrations légères : ajout de colonnes si absentes.
+  const projectColumns = database
+    .prepare("PRAGMA table_info(projects)")
+    .all() as Array<{ name: string }>;
+  if (!projectColumns.some((column) => column.name === "org_id")) {
+    database.exec("ALTER TABLE projects ADD COLUMN org_id TEXT");
+  }
+
+  globalForDb.spacecraftDb = database;
+  return database;
+}

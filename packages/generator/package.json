@@ -1,0 +1,26 @@
+{
+  "name": "@spacecraft/generator",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "bin": {
+    "spacecraft": "./dist/cli.js"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "demo": "pnpm build && node dist/cli.js build --template restaurant-classic --config ../../examples/restaurant-config.json --out ../../dist"
+  },
+  "dependencies": {
+    "@spacecraft/shared": "workspace:*",
+    "fflate": "^0.8.2",
+    "handlebars": "^4.7.8"
+  },
+  "devDependencies": {
+    "@types/handlebars": "^4.1.0",
+    "@types/node": "^22.10.2",
+    "typescript": "^5.7.2"
+  }
+}

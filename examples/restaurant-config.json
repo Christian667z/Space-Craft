@@ -1,0 +1,37 @@
+{
+  "template": "restaurant-classic",
+  "language": "fr",
+  "license": "personal",
+  "buyer": "Space",
+  "variables": {
+    "siteName": "Chez Marie",
+    "tagline": "Cuisine haïtienne authentique",
+    "primaryColor": "#F42902",
+    "aboutText": "Depuis 2015, Chez Marie sert des plats faits maison préparés avec des produits frais du marché. Griot, poul ak nwa, soup joumou : la tradition haïtienne dans votre assiette, dans une ambiance familiale.",
+    "address": "12, Rue du Marché, Port-au-Prince",
+    "phone": "+509 3700 0000",
+    "whatsapp": "+509 3700 0000",
+    "email": "contact@chezmarie.ht",
+    "menuItems": [
+      {
+        "name": "Griot",
+        "price": "700 HTG",
+        "description": "Porc mariné et frit, servi avec pikliz et diri ak pwa."
+      },
+      {
+        "name": "Poul ak nwa",
+        "price": "800 HTG",
+        "description": "Poulet mijoté à la noix de cajou, riz parfumé."
+      },
+      {
+        "name": "Soup Joumou",
+        "price": "500 HTG",
+        "description": "La soupe de giraumon traditionnelle du dimanche."
+      }
+    ]
+  },
+  "sections": {
+    "menu": true,
+    "about": true
+  }
+}

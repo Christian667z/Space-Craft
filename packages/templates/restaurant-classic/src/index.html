@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="{{lang}}">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>{{siteName}} – {{tagline}}</title>
+  <meta name="description" content="{{tagline}}" />
+  <link rel="stylesheet" href="assets/css/style.css" />
+  <style>
+    :root { --brand: {{primaryColor}}; }
+  </style>
+</head>
+<body>
+  <header class="site-header">
+    <a class="logo" href="#top">{{siteName}}</a>
+    <nav class="nav">
+      {{#if sections.menu}}<a href="#menu">{{t.navMenu}}</a>{{/if}}
+      {{#if sections.about}}<a href="#about">{{t.navAbout}}</a>{{/if}}
+      <a href="#contact">{{t.navContact}}</a>
+    </nav>
+  </header>
+
+  <main id="top">
+    <section class="hero"{{#if heroImage}} style="--hero-image: url('{{heroImage}}')"{{/if}}>
+      <div class="hero-content">
+        <p class="eyebrow">{{tagline}}</p>
+        <h1>{{siteName}}</h1>
+        {{#if whatsapp}}
+        <a class="btn" href="https://wa.me/{{digits whatsapp}}">{{t.order}}</a>
+        {{/if}}
+      </div>
+    </section>
+
+    {{#if sections.menu}}
+    <section id="menu" class="section">
+      <div class="container">
+        <h2>{{t.menuTitle}}</h2>
+        <div class="menu-grid">
+          {{#each menuItems}}
+          <article class="dish">
+            <header class="dish-head">
+              <h3>{{name}}</h3>
+              {{#if price}}<span class="price">{{price}}</span>{{/if}}
+            </header>
+            {{#if description}}<p>{{description}}</p>{{/if}}
+          </article>
+          {{/each}}
+        </div>
+      </div>
+    </section>
+    {{/if}}
+
+    {{#if sections.about}}
+    <section id="about" class="section about">
+      <div class="container">
+        <h2>{{t.aboutTitle}}</h2>
+        <p class="about-text">{{aboutText}}</p>
+      </div>
+    </section>
+    {{/if}}
+
+    <section id="contact" class="section contact">
+      <div class="container">
+        <h2>{{t.contactTitle}}</h2>
+        <ul class="contact-list">
+          {{#if address}}<li><strong>{{t.address}}</strong> <span>{{address}}</span></li>{{/if}}
+          {{#if phone}}<li><strong>{{t.phone}}</strong> <a href="tel:+{{digits phone}}">{{phone}}</a></li>{{/if}}
+          {{#if email}}<li><strong>{{t.email}}</strong> <a href="mailto:{{email}}">{{email}}</a></li>{{/if}}
+          {{#if instagram}}<li><strong>Instagram</strong> <a href="{{instagram}}" target="_blank" rel="noopener">@</a></li>{{/if}}
+        </ul>
+        {{#if whatsapp}}
+        <a class="btn" href="https://wa.me/{{digits whatsapp}}">{{t.order}}</a>
+        {{/if}}
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <p>© {{year}} {{siteName}}. {{t.rights}}</p>
+  </footer>
+
+  <script src="assets/js/main.js"></script>
+</body>
+</html>

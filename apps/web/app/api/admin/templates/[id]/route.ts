@@ -1,0 +1,27 @@
+import { auth } from "@/auth";
+import { canModerate, logAdminAction } from "@/lib/admin";
+import { setTemplateStatus } from "@/lib/marketplace";
+
+type Context = { params: Promise<{ id: string }> };
+
+export async function POST(request: Request, context: Context) {
+  const session = await auth();
+  const owner = session?.user?.email;
+  if (!canModerate(owner)) {
+    return Response.json({ error: "Forbidden" }, { status: 403 });
+  }
+  const { id } = await context.params;
+  const body = (await request.json().catch(() => null)) as {
+    action?: "approve" | "reject";
+  } | null;
+  if (body?.action !== "approve" && body?.action !== "reject") {
+    return Response.json({ error: "Invalid action" }, { status: 400 });
+  }
+  const status = body.action === "approve" ? "approved" : "rejected";
+  const updated = setTemplateStatus(id, status);
+  if (!updated) {
+    return Response.json({ error: "Not found" }, { status: 404 });
+  }
+  logAdminAction(owner as string, `template.${status}`, id);
+  return Response.json({ ok: true, status });
+}

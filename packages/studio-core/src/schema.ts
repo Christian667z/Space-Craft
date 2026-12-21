@@ -1,0 +1,108 @@
+import { z } from "zod";
+import type { Animation } from "./types.js";
+
+export const breakpointSchema = z.enum(["desktop", "tablet", "mobile"]);
+
+export const animationSchema: z.ZodType<Animation> = z.object({
+  id: z.string().min(1),
+  trigger: z.enum(["load", "scroll", "hover"]),
+  preset: z.enum(["fade", "slide-up", "slide-left", "zoom", "rotate", "float"]),
+  duration: z.number().positive(),
+  delay: z.number().nonnegative(),
+  easing: z.string(),
+});
+
+export const elementTypeSchema = z.enum([
+  "page",
+  "section",
+  "container",
+  "card",
+  "nav",
+  "footer",
+  "heading",
+  "text",
+  "button",
+  "image",
+  "gallery",
+  "form",
+  "html",
+  "divider",
+  "spacer",
+]);
+
+const styleValueSchema = z.union([z.string(), z.number()]);
+export const stylePropsSchema = z.record(z.string(), styleValueSchema);
+
+export const responsiveStylesSchema = z.object({
+  base: stylePropsSchema,
+  tablet: stylePropsSchema.optional(),
+  mobile: stylePropsSchema.optional(),
+});
+
+export type ElementShape = {
+  id: string;
+  type: z.infer<typeof elementTypeSchema>;
+  name?: string;
+  props: Record<string, unknown>;
+  styles: z.infer<typeof responsiveStylesSchema>;
+  animations?: Animation[];
+  children?: ElementShape[];
+  locked?: boolean;
+  hidden?: Record<string, boolean>;
+};
+
+export const elementSchema: z.ZodType<ElementShape> = z.lazy(() =>
+  z.object({
+    id: z.string().min(1),
+    type: elementTypeSchema,
+    name: z.string().optional(),
+    props: z.record(z.string(), z.unknown()),
+    styles: responsiveStylesSchema,
+    animations: z.array(animationSchema).optional(),
+    children: z.array(elementSchema).optional(),
+    locked: z.boolean().optional(),
+    hidden: z.record(z.string(), z.boolean()).optional(),
+  }),
+);
+
+export const pageSchema = z.object({
+  id: z.string().min(1),
+  name: z.string().min(1),
+  path: z.string().startsWith("/"),
+  title: z.string(),
+  description: z.string(),
+  root: elementSchema,
+});
+
+export const themeSchema = z.object({
+  colors: z.record(z.string(), z.string()),
+  fonts: z.record(z.string(), z.string()),
+  spacing: z.record(z.string(), z.string()),
+  radius: z.record(z.string(), z.string()),
+});
+
+export const assetSchema = z.object({
+  id: z.string().min(1),
+  name: z.string(),
+  url: z.string(),
+  mimeType: z.string(),
+  width: z.number().optional(),
+  height: z.number().optional(),
+  size: z.number().optional(),
+});
+
+export const projectSchema = z.object({
+  version: z.literal(1),
+  id: z.string().min(1),
+  name: z.string().min(1),
+  createdAt: z.string(),
+  updatedAt: z.string(),
+  pages: z.array(pageSchema).min(1),
+  theme: themeSchema,
+  assets: z.array(assetSchema),
+  settings: z.object({
+    language: z.string(),
+    favicon: z.string().optional(),
+    seo: z.object({ titleTemplate: z.string().optional() }).optional(),
+  }),
+});

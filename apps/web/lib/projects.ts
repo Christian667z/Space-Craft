@@ -1,0 +1,207 @@
+import { getDatabase } from "./db";
+
+/**
+ * Persistance des projets et des sites publiés.
+ * Un projet appartient soit à un utilisateur, soit à une organisation
+ * (partagé entre ses membres).
+ */
+export type StoredProject = {
+  id: string;
+  owner: string;
+  orgId?: string;
+  name: string;
+  document: unknown;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type ProjectSummary = {
+  id: string;
+  name: string;
+  orgId?: string;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type PublishedSite = {
+  slug: string;
+  projectId: string;
+  url: string;
+  publishedAt: string;
+};
+
+type ProjectRow = {
+  id: string;
+  owner: string;
+  org_id: string | null;
+  name: string;
+  document: string;
+  created_at: string;
+  updated_at: string;
+};
+
+type SiteRow = {
+  slug: string;
+  project_id: string;
+  url: string;
+  published_at: string;
+};
+
+function rowToProject(row: ProjectRow): StoredProject {
+  return {
+    id: row.id,
+    owner: row.owner,
+    orgId: row.org_id ?? undefined,
+    name: row.name,
+    document: JSON.parse(row.document) as unknown,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+  };
+}
+
+export function summary(project: StoredProject): ProjectSummary {
+  return {
+    id: project.id,
+    name: project.name,
+    orgId: project.orgId,
+    createdAt: project.createdAt,
+    updatedAt: project.updatedAt,
+  };
+}
+
+/** ACCÈS : propriétaire ou membre de l'organisation du projet. */
+export async function listProjects(owner: string): Promise<StoredProject[]> {
+  const rows = getDatabase()
+    .prepare(
+      `SELECT * FROM projects
+       WHERE owner = ?
+          OR org_id IN (SELECT org_id FROM organization_members WHERE member = ?)
+       ORDER BY updated_at DESC`,
+    )
+    .all(owner, owner) as ProjectRow[];
+  return rows.map(rowToProject);
+}
+
+export async function getProject(
+  owner: string,
+  id: string,
+): Promise<StoredProject | undefined> {
+  const row = getDatabase()
+    .prepare(
+      `SELECT * FROM projects
+       WHERE id = ?
+         AND (owner = ?
+           OR org_id IN (SELECT org_id FROM organization_members WHERE member = ?))`,
+    )
+    .get(id, owner, owner) as ProjectRow | undefined;
+  return row ? rowToProject(row) : undefined;
+}
+
+export async function countOwnedProjects(owner: string): Promise<number> {
+  const row = getDatabase()
+    .prepare("SELECT COUNT(*) AS n FROM projects WHERE owner = ?")
+    .get(owner) as { n: number };
+  return Number(row.n);
+}
+
+export async function countOrgProjects(orgId: string): Promise<number> {
+  const row = getDatabase()
+    .prepare("SELECT COUNT(*) AS n FROM projects WHERE org_id = ?")
+    .get(orgId) as { n: number };
+  return Number(row.n);
+}
+
+export async function upsertProject(
+  owner: string,
+  input: { id: string; name: string; document: unknown; orgId?: string },
+): Promise<StoredProject> {
+  const database = getDatabase();
+  const now = new Date().toISOString();
+  const existing = database
+    .prepare("SELECT id FROM projects WHERE id = ?")
+    .get(input.id);
+  if (existing) {
+    database
+      .prepare(
+        "UPDATE projects SET name = ?, document = ?, updated_at = ? WHERE id = ?",
+      )
+      .run(input.name, JSON.stringify(input.document), now, input.id);
+  } else {
+    database
+      .prepare(
+        "INSERT INTO projects (id, owner, org_id, name, document, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+      )
+      .run(
+        input.id,
+        owner,
+        input.orgId ?? null,
+        input.name,
+        JSON.stringify(input.document),
+        now,
+        now,
+      );
+  }
+  const stored = await getProject(owner, input.id);
+  if (!stored) throw new Error("Project not found after upsert");
+  return stored;
+}
+
+/**
+ * SUPPRESSION : propriétaire, ou owner/admin de l'organisation du projet.
+ */
+export async function deleteProject(
+  owner: string,
+  id: string,
+): Promise<boolean> {
+  const database = getDatabase();
+  const row = database
+    .prepare("SELECT owner, org_id FROM projects WHERE id = ?")
+    .get(id) as { owner: string; org_id: string | null } | undefined;
+  if (!row) return false;
+
+  let allowed = row.owner === owner;
+  if (!allowed && row.org_id) {
+    const membership = database
+      .prepare(
+        "SELECT role FROM organization_members WHERE org_id = ? AND member = ?",
+      )
+      .get(row.org_id, owner) as { role: string } | undefined;
+    allowed = membership?.role === "owner" || membership?.role === "admin";
+  }
+  if (!allowed) return false;
+
+  const result = database.prepare("DELETE FROM projects WHERE id = ?").run(id);
+  return Number(result.changes) > 0;
+}
+
+export async function recordPublishedSite(
+  owner: string,
+  projectId: string,
+  slug: string,
+  url: string,
+): Promise<void> {
+  getDatabase()
+    .prepare(
+      "INSERT OR REPLACE INTO published_sites (slug, project_id, owner, url, published_at) VALUES (?, ?, ?, ?, ?)",
+    )
+    .run(slug, projectId, owner, url, new Date().toISOString());
+}
+
+export async function listPublishedSites(
+  owner: string,
+): Promise<PublishedSite[]> {
+  const rows = getDatabase()
+    .prepare(
+      `SELECT slug, project_id, url, published_at FROM published_sites
+       WHERE owner = ?
+          OR project_id IN (SELECT id FROM projects WHERE org_id IN (SELECT org_id FROM organization_members WHERE member = ?))
+       ORDER BY published_at DESC`,
+    )
+    .all(owner, owner) as SiteRow[];
+  return rows.map((row) => ({
+    slug: row.slug,
+    projectId: row.project_id,
+    url: row.url,
+    publishedAt: row.published_at,
+  }));
+}

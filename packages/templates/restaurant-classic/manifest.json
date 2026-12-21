@@ -1,0 +1,128 @@
+{
+  "schemaVersion": 1,
+  "id": "restaurant-classic",
+  "version": "1.0.0",
+  "name": "Restaurant Classic",
+  "description": "Template complet pour restaurant : bannière, menu, à propos, contact et réservation WhatsApp.",
+  "category": "restaurant",
+  "tags": ["food", "menu", "reservation", "whatsapp"],
+  "languages": ["fr", "ht", "en"],
+  "defaultLanguage": "fr",
+  "price": { "personal": 39, "commercial": 99 },
+  "pages": ["index"],
+  "variables": [
+    {
+      "key": "siteName",
+      "type": "text",
+      "label": { "fr": "Nom du restaurant", "ht": "Non restoran an", "en": "Restaurant name" },
+      "group": "identity",
+      "default": "Chez Marie",
+      "required": true,
+      "maxLength": 40
+    },
+    {
+      "key": "tagline",
+      "type": "text",
+      "label": { "fr": "Slogan", "ht": "Slogan", "en": "Tagline" },
+      "group": "identity",
+      "default": "Cuisine haïtienne authentique",
+      "maxLength": 80
+    },
+    {
+      "key": "heroImage",
+      "type": "image",
+      "label": { "fr": "Photo principale", "ht": "Foto prensipal", "en": "Hero image" },
+      "group": "identity",
+      "required": false,
+      "aspectRatio": "16:9",
+      "maxSizeMb": 5
+    },
+    {
+      "key": "primaryColor",
+      "type": "color",
+      "label": { "fr": "Couleur principale", "ht": "Koulè prensipal", "en": "Primary color" },
+      "group": "design",
+      "default": "#F42902"
+    },
+    {
+      "key": "aboutText",
+      "type": "textarea",
+      "label": { "fr": "Texte à propos", "ht": "Tèks sou nou", "en": "About text" },
+      "group": "content",
+      "default": "Depuis 2015, nous servons des plats faits maison préparés avec des produits frais du marché. La tradition haïtienne dans votre assiette, dans une ambiance familiale.",
+      "maxLength": 400
+    },
+    {
+      "key": "menuItems",
+      "type": "list",
+      "label": { "fr": "Plats du menu", "ht": "Manje nan meni an", "en": "Menu items" },
+      "group": "content",
+      "maxItems": 20,
+      "item": {
+        "fields": [
+          {
+            "key": "name",
+            "type": "text",
+            "label": { "fr": "Nom du plat", "ht": "Non manje a", "en": "Dish name" },
+            "maxLength": 60
+          },
+          {
+            "key": "price",
+            "type": "text",
+            "label": { "fr": "Prix", "ht": "Pri", "en": "Price" },
+            "maxLength": 20
+          },
+          {
+            "key": "description",
+            "type": "textarea",
+            "label": { "fr": "Description", "ht": "Deskripsyon", "en": "Description" },
+            "maxLength": 160
+          }
+        ]
+      }
+    },
+    {
+      "key": "address",
+      "type": "text",
+      "label": { "fr": "Adresse", "ht": "Adrès", "en": "Address" },
+      "group": "contact",
+      "default": "12, Rue du Marché, Port-au-Prince",
+      "maxLength": 120
+    },
+    {
+      "key": "phone",
+      "type": "phone",
+      "label": { "fr": "Téléphone", "ht": "Telefòn", "en": "Phone" },
+      "group": "contact",
+      "default": "+509 3700 0000"
+    },
+    {
+      "key": "whatsapp",
+      "type": "phone",
+      "label": { "fr": "Numéro WhatsApp", "ht": "Nimewo WhatsApp", "en": "WhatsApp number" },
+      "group": "contact",
+      "default": "+509 3700 0000"
+    },
+    {
+      "key": "email",
+      "type": "email",
+      "label": { "fr": "Email", "ht": "Imèl", "en": "Email" },
+      "group": "contact",
+      "default": "contact@chezmarie.ht"
+    },
+    {
+      "key": "instagram",
+      "type": "url",
+      "label": { "fr": "Instagram", "ht": "Instagram", "en": "Instagram" },
+      "group": "contact",
+      "required": false,
+      "default": ""
+    }
+  ],
+  "sections": [
+    { "id": "hero", "label": { "fr": "Bannière", "ht": "Banyè", "en": "Hero" }, "locked": true },
+    { "id": "menu", "label": { "fr": "Menu", "ht": "Meni", "en": "Menu" }, "optional": true, "defaultEnabled": true },
+    { "id": "about", "label": { "fr": "À propos", "ht": "Sou nou", "en": "About" }, "optional": true, "defaultEnabled": true },
+    { "id": "contact", "label": { "fr": "Contact", "ht": "Kontak", "en": "Contact" }, "locked": true }
+  ]
+}
