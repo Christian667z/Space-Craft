@@ -953,6 +953,63 @@
   font-size: 0.7rem;
 }
 
+/* ---------- Context menu ---------- */
+.context-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 180;
+}
+
+.context-menu {
+  position: fixed;
+  z-index: 181;
+  display: flex;
+  flex-direction: column;
+  min-width: 190px;
+  padding: 6px;
+  border: 1px solid var(--s-border);
+  border-radius: 10px;
+  background: #1a1a20;
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.55);
+  animation: context-in 0.12s ease;
+}
+
+.context-menu button {
+  padding: 8px 12px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--s-text);
+  font-family: var(--font-body);
+  font-size: 0.8rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.context-menu button:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.context-menu button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.context-menu .context-danger {
+  color: #ff6a4d;
+}
+
+.context-menu .context-danger:hover {
+  background: rgba(244, 41, 2, 0.14);
+}
+
+@keyframes context-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
 /* ---------- Toast ---------- */
 .studio-toast {
   position: fixed;

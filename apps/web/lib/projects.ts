@@ -117,9 +117,16 @@ export async function upsertProject(
 ): Promise<StoredProject> {
   const database = getDatabase();
   const now = new Date().toISOString();
+  // L'existence est vérifiée uniquement parmi les projets ACCESSIBLES à l'utilisateur :
+  // impossible de modifier le projet d'un autre compte.
   const existing = database
-    .prepare("SELECT id FROM projects WHERE id = ?")
-    .get(input.id);
+    .prepare(
+      `SELECT id FROM projects
+       WHERE id = ?
+         AND (owner = ?
+           OR org_id IN (SELECT org_id FROM organization_members WHERE member = ?))`,
+    )
+    .get(input.id, owner, owner);
   if (existing) {
     database
       .prepare(
@@ -127,6 +134,14 @@ export async function upsertProject(
       )
       .run(input.name, JSON.stringify(input.document), now, input.id);
   } else {
+    const conflict = database
+      .prepare("SELECT id FROM projects WHERE id = ?")
+      .get(input.id);
+    if (conflict) {
+      throw new Error(
+        `Project id "${input.id}" is already used by another account.`,
+      );
+    }
     database
       .prepare(
         "INSERT INTO projects (id, owner, org_id, name, document, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
@@ -172,6 +187,39 @@ export async function deleteProject(
 
   const result = database.prepare("DELETE FROM projects WHERE id = ?").run(id);
   return Number(result.changes) > 0;
+}
+
+/** Met à jour le nom et/ou l'espace de travail (organisation) d'un projet. */
+export async function updateProjectMeta(
+  owner: string,
+  id: string,
+  patch: { name?: string; orgId?: string | null },
+): Promise<StoredProject | undefined> {
+  const database = getDatabase();
+  const stored = await getProject(owner, id);
+  if (!stored) return undefined;
+  const name = patch.name?.trim() || stored.name;
+  const now = new Date().toISOString();
+
+  if (patch.orgId === undefined) {
+    database
+      .prepare("UPDATE projects SET name = ?, updated_at = ? WHERE id = ?")
+      .run(name, now, id);
+  } else if (patch.orgId === null) {
+    if (stored.owner !== owner) return undefined;
+    database
+      .prepare("UPDATE projects SET name = ?, org_id = NULL, updated_at = ? WHERE id = ?")
+      .run(name, now, id);
+  } else {
+    const membership = database
+      .prepare("SELECT role FROM organization_members WHERE org_id = ? AND member = ?")
+      .get(patch.orgId, owner);
+    if (!membership) return undefined;
+    database
+      .prepare("UPDATE projects SET name = ?, org_id = ?, updated_at = ? WHERE id = ?")
+      .run(name, patch.orgId, now, id);
+  }
+  return getProject(owner, id);
 }
 
 export async function recordPublishedSite(

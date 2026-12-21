@@ -1,5 +1,11 @@
 import { auth } from "@/auth";
-import { deleteProject, getProject, summary, upsertProject } from "@/lib/projects";
+import {
+  deleteProject,
+  getProject,
+  summary,
+  updateProjectMeta,
+  upsertProject,
+} from "@/lib/projects";
 import { projectSchema } from "@spacecraft/studio-core";
 
 type Context = { params: Promise<{ id: string }> };
@@ -53,22 +59,27 @@ export async function PATCH(request: Request, context: Context) {
     return Response.json({ error: "Unauthorized" }, { status: 401 });
   }
   const { id } = await context.params;
-  const stored = await getProject(owner, id);
-  if (!stored) {
-    return Response.json({ error: "Not found" }, { status: 404 });
-  }
   const body = (await request.json().catch(() => null)) as {
     name?: string;
+    orgId?: string | null;
   } | null;
-  const name = (body?.name ?? "").trim();
-  if (!name || name.length > 60) {
-    return Response.json(
-      { error: "Name is required (max 60 characters)" },
-      { status: 400 },
-    );
+  if (body?.name !== undefined) {
+    const name = body.name.trim();
+    if (!name || name.length > 60) {
+      return Response.json(
+        { error: "Name is required (max 60 characters)" },
+        { status: 400 },
+      );
+    }
   }
-  await upsertProject(owner, { id, name, document: stored.document });
-  return Response.json({ project: { id, name } });
+  const updated = await updateProjectMeta(owner, id, {
+    name: body?.name,
+    orgId: body?.orgId,
+  });
+  if (!updated) {
+    return Response.json({ error: "Not found or forbidden" }, { status: 404 });
+  }
+  return Response.json({ project: summary(updated) });
 }
 
 export async function DELETE(_request: Request, context: Context) {

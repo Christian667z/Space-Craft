@@ -558,6 +558,44 @@ export function purchaseTemplate(
   return rowToPurchase(purchase);
 }
 
+export function listFavoriteIds(owner: string): string[] {
+  const rows = getDatabase()
+    .prepare("SELECT template_id FROM favorites WHERE owner = ?")
+    .all(owner) as Array<{ template_id: string }>;
+  return rows.map((row) => row.template_id);
+}
+
+/** Ajoute ou retire un favori. Retourne l'état final. */
+export function toggleFavorite(owner: string, templateId: string): boolean {
+  const database = getDatabase();
+  const existing = database
+    .prepare("SELECT template_id FROM favorites WHERE owner = ? AND template_id = ?")
+    .get(owner, templateId);
+  if (existing) {
+    database
+      .prepare("DELETE FROM favorites WHERE owner = ? AND template_id = ?")
+      .run(owner, templateId);
+    return false;
+  }
+  database
+    .prepare("INSERT INTO favorites (owner, template_id, created_at) VALUES (?, ?, ?)")
+    .run(owner, templateId, new Date().toISOString());
+  return true;
+}
+
+/** Handle public d'un créateur (ex. "space" pour le compte de démo). */
+export function creatorHandle(creator: string): string {
+  if (creator === SEED_CREATOR_EMAIL) return "space";
+  return creator.split("@")[0].toLowerCase();
+}
+
+export function listTemplatesByCreatorHandle(handle: string): MarketplaceTemplate[] {
+  const all = listTemplates();
+  return all.filter(
+    (template) => creatorHandle(template.creator) === handle.toLowerCase(),
+  );
+}
+
 export function listPurchases(owner: string): Purchase[] {
   const rows = getDatabase()
     .prepare(

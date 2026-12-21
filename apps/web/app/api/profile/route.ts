@@ -1,5 +1,21 @@
 import { auth } from "@/auth";
-import { getProfile, upsertProfile } from "@/lib/profiles";
+import {
+  getProfile,
+  getProfileByHandle,
+  upsertProfile,
+  type ProfilePreferences,
+} from "@/lib/profiles";
+
+const MAX_IMAGE_LENGTH = 400_000; // ~300 Ko en data URL
+const HANDLE_PATTERN = /^[a-z0-9_-]{3,30}$/;
+
+function validImage(value: unknown): value is string {
+  return (
+    typeof value === "string" &&
+    value.length <= MAX_IMAGE_LENGTH &&
+    (value.startsWith("data:image/") || value.startsWith("https://"))
+  );
+}
 
 export async function GET() {
   const session = await auth();
@@ -19,7 +35,12 @@ export async function PUT(request: Request) {
   const body = (await request.json().catch(() => null)) as {
     displayName?: string;
     bio?: string;
+    avatarUrl?: string | null;
+    bannerUrl?: string | null;
+    handle?: string | null;
+    preferences?: ProfilePreferences;
   } | null;
+
   const displayName = (body?.displayName ?? "").trim();
   const bio = (body?.bio ?? "").trim();
   if (!displayName || displayName.length > 60) {
@@ -34,5 +55,59 @@ export async function PUT(request: Request) {
       { status: 400 },
     );
   }
-  return Response.json({ profile: upsertProfile(owner, { displayName, bio }) });
+  // "" = supprimer l'image ; absent = ne pas toucher.
+  if (body?.avatarUrl != null && body.avatarUrl !== "" && !validImage(body.avatarUrl)) {
+    return Response.json(
+      { error: "Avatar must be an image under 300 KB (data URL or https)" },
+      { status: 400 },
+    );
+  }
+  if (body?.bannerUrl != null && body.bannerUrl !== "" && !validImage(body.bannerUrl)) {
+    return Response.json(
+      { error: "Banner must be an image under 300 KB (data URL or https)" },
+      { status: 400 },
+    );
+  }
+  let handle: string | null | undefined;
+  if (body?.handle !== undefined) {
+    const raw = (body.handle ?? "").trim().toLowerCase();
+    if (raw && !HANDLE_PATTERN.test(raw)) {
+      return Response.json(
+        { error: "Handle must be 3-30 characters: a-z, 0-9, - or _" },
+        { status: 400 },
+      );
+    }
+    handle = raw || null;
+    if (handle) {
+      const existing = getProfileByHandle(handle);
+      if (existing && existing.owner !== owner) {
+        return Response.json(
+          { error: "This handle is already taken" },
+          { status: 400 },
+        );
+      }
+    }
+  }
+
+  const preferences: ProfilePreferences = {};
+  if (typeof body?.preferences?.language === "string") {
+    preferences.language = body.preferences.language;
+  }
+  if (typeof body?.preferences?.theme === "string") {
+    preferences.theme = body.preferences.theme;
+  }
+  if (typeof body?.preferences?.emailNotifications === "boolean") {
+    preferences.emailNotifications = body.preferences.emailNotifications;
+  }
+
+  return Response.json({
+    profile: upsertProfile(owner, {
+      displayName,
+      bio,
+      avatarUrl: body?.avatarUrl,
+      bannerUrl: body?.bannerUrl,
+      handle,
+      preferences,
+    }),
+  });
 }

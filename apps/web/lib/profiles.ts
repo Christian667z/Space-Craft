@@ -1,9 +1,19 @@
 import { getDatabase } from "./db";
 
+export type ProfilePreferences = {
+  language?: string;
+  theme?: string;
+  emailNotifications?: boolean;
+};
+
 export type Profile = {
   owner: string;
   displayName: string;
   bio: string;
+  avatarUrl?: string;
+  bannerUrl?: string;
+  handle?: string;
+  preferences: ProfilePreferences;
   updatedAt: string;
 };
 
@@ -11,36 +21,89 @@ type ProfileRow = {
   owner: string;
   display_name: string;
   bio: string;
+  avatar_url: string | null;
+  banner_url: string | null;
+  handle: string | null;
+  preferences: string | null;
   updated_at: string;
 };
+
+function rowToProfile(row: ProfileRow): Profile {
+  let preferences: ProfilePreferences = {};
+  try {
+    preferences = row.preferences
+      ? (JSON.parse(row.preferences) as ProfilePreferences)
+      : {};
+  } catch {
+    preferences = {};
+  }
+  return {
+    owner: row.owner,
+    displayName: row.display_name,
+    bio: row.bio,
+    avatarUrl: row.avatar_url ?? undefined,
+    bannerUrl: row.banner_url ?? undefined,
+    handle: row.handle ?? undefined,
+    preferences,
+    updatedAt: row.updated_at,
+  };
+}
 
 export function getProfile(owner: string): Profile | undefined {
   const row = getDatabase()
     .prepare("SELECT * FROM profiles WHERE owner = ?")
     .get(owner) as ProfileRow | undefined;
-  if (!row) return undefined;
-  return {
-    owner: row.owner,
-    displayName: row.display_name,
-    bio: row.bio,
-    updatedAt: row.updated_at,
-  };
+  return row ? rowToProfile(row) : undefined;
+}
+
+export function getProfileByHandle(handle: string): Profile | undefined {
+  const row = getDatabase()
+    .prepare("SELECT * FROM profiles WHERE lower(handle) = lower(?)")
+    .get(handle) as ProfileRow | undefined;
+  return row ? rowToProfile(row) : undefined;
 }
 
 export function upsertProfile(
   owner: string,
-  input: { displayName: string; bio: string },
+  input: {
+    displayName: string;
+    bio: string;
+    avatarUrl?: string | null;
+    bannerUrl?: string | null;
+    handle?: string | null;
+    preferences?: ProfilePreferences;
+  },
 ): Profile {
   const now = new Date().toISOString();
+  const existing = getProfile(owner);
+  const preferences = {
+    ...existing?.preferences,
+    ...input.preferences,
+  };
   getDatabase()
     .prepare(
-      `INSERT INTO profiles (owner, display_name, bio, updated_at)
-       VALUES (?, ?, ?, ?)
+      `INSERT INTO profiles (owner, display_name, bio, avatar_url, banner_url, handle, preferences, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)
        ON CONFLICT(owner) DO UPDATE SET
          display_name = excluded.display_name,
          bio = excluded.bio,
+         avatar_url = CASE WHEN excluded.avatar_url = '' THEN NULL ELSE COALESCE(excluded.avatar_url, profiles.avatar_url) END,
+         banner_url = CASE WHEN excluded.banner_url = '' THEN NULL ELSE COALESCE(excluded.banner_url, profiles.banner_url) END,
+         handle = COALESCE(excluded.handle, profiles.handle),
+         preferences = excluded.preferences,
          updated_at = excluded.updated_at`,
     )
-    .run(owner, input.displayName, input.bio, now);
-  return { owner, displayName: input.displayName, bio: input.bio, updatedAt: now };
+    .run(
+      owner,
+      input.displayName,
+      input.bio,
+      input.avatarUrl ?? null,
+      input.bannerUrl ?? null,
+      input.handle ?? null,
+      JSON.stringify(preferences),
+      now,
+    );
+  const stored = getProfile(owner);
+  if (!stored) throw new Error("Profile not found after upsert");
+  return stored;
 }

@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { auth } from "@/auth";
 import {
   creatorDisplayName,
+  creatorHandle,
   getTemplate,
   hasPurchased,
   listTemplates,
@@ -190,7 +191,10 @@ export default async function TemplateDetailPage({
               </ul>
             </div>
 
-            <div className="prod-creator">
+            <Link
+              className="prod-creator"
+              href={`/marketplace/creator/${creatorHandle(template.creator)}`}
+            >
               <span className="prod-creator-avatar">
                 {(creatorDisplayName(template.creator)[0] ?? "S").toUpperCase()}
               </span>
@@ -198,9 +202,11 @@ export default async function TemplateDetailPage({
                 <p className="prod-creator-name">
                   {creatorDisplayName(template.creator)}
                 </p>
-                <p className="prod-creator-role">Template creator</p>
+                <p className="prod-creator-role">
+                  Template creator · view profile →
+                </p>
               </div>
-            </div>
+            </Link>
           </aside>
         </div>
       </div>

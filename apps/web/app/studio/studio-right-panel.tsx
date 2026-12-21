@@ -39,6 +39,7 @@ type Props = {
     hidden: boolean,
   ) => void;
   onResetStyles: (id: string) => void;
+  onWrap: (id: string) => void;
   onSettings: (patch: Partial<ProjectSettings>) => void;
   onThemeColor: (key: string, value: string) => void;
   onThemeFont: (key: string, value: string) => void;
@@ -106,6 +107,48 @@ const STYLE_GROUPS: { label: string; controls: StyleControl[] }[] = [
       { key: "padding", label: "Padding", kind: "text", placeholder: "0" },
       { key: "margin", label: "Margin", kind: "text", placeholder: "0" },
       { key: "gap", label: "Gap", kind: "text", placeholder: "0" },
+    ],
+  },
+  {
+    label: "Layout",
+    controls: [
+      {
+        key: "display",
+        label: "Display",
+        kind: "select",
+        options: ["block", "flex", "grid", "inline-block", "inline-flex", "inline", "none"],
+      },
+      {
+        key: "flexDirection",
+        label: "Direction",
+        kind: "select",
+        options: ["row", "column", "row-reverse", "column-reverse"],
+      },
+      {
+        key: "justifyContent",
+        label: "Justify",
+        kind: "select",
+        options: [
+          "flex-start",
+          "center",
+          "flex-end",
+          "space-between",
+          "space-around",
+          "space-evenly",
+        ],
+      },
+      {
+        key: "alignItems",
+        label: "Align",
+        kind: "select",
+        options: ["stretch", "flex-start", "center", "flex-end", "baseline"],
+      },
+      {
+        key: "gridTemplateColumns",
+        label: "Grid columns",
+        kind: "text",
+        placeholder: "repeat(3, 1fr)",
+      },
     ],
   },
   {
@@ -1046,6 +1089,13 @@ export function StudioRightPanel(props: Props) {
             onClick={() => copiedStyle && props.onStyle(element.id, copiedStyle)}
           >
             Paste style
+          </button>
+          <button
+            type="button"
+            className="studio-btn studio-btn-ghost"
+            onClick={() => props.onWrap(element.id)}
+          >
+            Wrap in container
           </button>
           <button
             type="button"

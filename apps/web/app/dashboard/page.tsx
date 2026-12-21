@@ -45,6 +45,19 @@ export default async function DashboardPage() {
     return { ...summary(project), previewHtml };
   });
 
+  const activity = [
+    ...storedProjects.slice(0, 6).map((project) => ({
+      at: project.updatedAt,
+      text: `Project "${project.name}" updated`,
+    })),
+    ...sites.slice(0, 6).map((site) => ({
+      at: site.publishedAt,
+      text: `Site ${site.url} published`,
+    })),
+  ]
+    .sort((a, b) => b.at.localeCompare(a.at))
+    .slice(0, 8);
+
   const timestamps = [
     ...storedProjects.map((project) => project.createdAt),
     ...sites.map((site) => site.publishedAt),
@@ -93,11 +106,29 @@ export default async function DashboardPage() {
         </div>
       </header>
 
-      <div className="workspace-banner" aria-hidden="true" />
+      <div
+        className="workspace-banner"
+        aria-hidden="true"
+        style={
+          profile?.bannerUrl
+            ? {
+                background: `center / cover no-repeat url(${profile.bannerUrl})`,
+              }
+            : undefined
+        }
+      />
 
       <div className="workspace-body">
         <aside className="workspace-side">
-          <div className="workspace-avatar">{initials}</div>
+          {profile?.avatarUrl ? (
+            <img
+              className="workspace-avatar workspace-avatar-img"
+              src={profile.avatarUrl}
+              alt={name}
+            />
+          ) : (
+            <div className="workspace-avatar">{initials}</div>
+          )}
           <h1>{name}&rsquo;s Workspace</h1>
           <p className="workspace-handle">@{handle}</p>
           <p className="workspace-bio">
@@ -120,6 +151,20 @@ export default async function DashboardPage() {
             <Link href="/team">Team &amp; workspaces</Link>
             {isAdmin(owner) && <Link href="/admin">Admin</Link>}
           </nav>
+
+          {activity.length > 0 && (
+            <div className="workspace-activity">
+              <p className="workspace-activity-title">Recent activity</p>
+              <ul>
+                {activity.map((item) => (
+                  <li key={`${item.at}-${item.text}`}>
+                    <span>{item.text}</span>
+                    <em>{new Date(item.at).toLocaleDateString()}</em>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
 
           <div className="workspace-upgrade">
             <p>Unlock unlimited projects</p>

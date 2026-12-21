@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { auth, signOut } from "@/auth";
+import { listPurchases } from "@/lib/marketplace";
 import { getProfile } from "@/lib/profiles";
 import ProfileForm from "./profile-form";
 import "../dashboard/dashboard.css";
@@ -14,6 +15,7 @@ export default async function AccountPage() {
 
   const owner = session.user.email;
   const profile = getProfile(owner);
+  const purchases = listPurchases(owner);
   const name = profile?.displayName || session.user.name || owner;
   const initials = name.slice(0, 2).toUpperCase();
 
@@ -38,10 +40,18 @@ export default async function AccountPage() {
       <div className="dash-body account-layout">
         <aside className="account-sidebar">
           <div className="account-profile">
-            <span className="account-avatar">{initials}</span>
+            {profile?.avatarUrl ? (
+              <img
+                className="account-avatar account-avatar-img"
+                src={profile.avatarUrl}
+                alt={name}
+              />
+            ) : (
+              <span className="account-avatar">{initials}</span>
+            )}
             <div className="account-meta">
               <strong>{name}</strong>
-              <span>{owner}</span>
+              <span>{profile?.handle ? `@${profile.handle}` : owner}</span>
             </div>
           </div>
           <nav className="account-nav" aria-label="Account navigation">
@@ -70,8 +80,43 @@ export default async function AccountPage() {
             <ProfileForm
               initialName={profile?.displayName ?? session.user.name ?? owner}
               initialBio={profile?.bio ?? ""}
+              initialHandle={profile?.handle ?? ""}
+              initialAvatar={profile?.avatarUrl ?? ""}
+              initialBanner={profile?.bannerUrl ?? ""}
+              initialPreferences={profile?.preferences ?? {}}
               fallbackName={session.user.name ?? owner}
             />
+          </div>
+
+          <div className="account-card" id="purchases">
+            <div className="account-card-head">
+              <h2>Purchases &amp; licenses</h2>
+              <p>Your template purchases and their status.</p>
+            </div>
+            {purchases.length ? (
+              <ul className="account-purchases">
+                {purchases.map((purchase) => (
+                  <li key={purchase.id}>
+                    <Link href={`/marketplace/${purchase.templateId}`}>
+                      {purchase.templateName ?? purchase.templateId}
+                    </Link>
+                    <span>
+                      {purchase.price === 0
+                        ? "Free"
+                        : `$${purchase.price.toFixed(2)}`}
+                    </span>
+                    <span className="account-purchase-status">
+                      {purchase.status === "completed"
+                        ? "owned"
+                        : "pending payment"}
+                    </span>
+                    <em>{new Date(purchase.createdAt).toLocaleDateString()}</em>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="auth-note">No purchases yet.</p>
+            )}
           </div>
 
           <div className="account-card account-danger">

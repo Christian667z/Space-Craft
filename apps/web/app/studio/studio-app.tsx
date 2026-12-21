@@ -59,6 +59,11 @@ export default function StudioApp({
   } | null>(null);
   const [preview, setPreview] = useState(false);
   const [qualityOpen, setQualityOpen] = useState(false);
+  const [contextMenu, setContextMenu] = useState<{
+    id: string;
+    x: number;
+    y: number;
+  } | null>(null);
   const [mobilePanel, setMobilePanel] = useState<"left" | "right" | null>(null);
   const clipboard = useRef<Element | null>(null);
   const canExport = limitsFor(planId).exportCode;
@@ -429,6 +434,7 @@ export default function StudioApp({
           onDropComponent={handleDropComponent}
           onMoveElement={handleMoveElement}
           onResize={handleResize}
+          onContextMenu={(id, x, y) => setContextMenu({ id, x, y })}
           onMove={(id, direction) => dispatch({ type: "move", id, direction })}
           onDuplicate={(id) => dispatch({ type: "duplicate", id })}
           onDelete={(id) => dispatch({ type: "delete", id })}
@@ -455,6 +461,7 @@ export default function StudioApp({
           }
           open={mobilePanel === "right"}
           onResetStyles={(id) => dispatch({ type: "resetStyles", id })}
+          onWrap={(id) => dispatch({ type: "wrap", id })}
           onSettings={(patch) => dispatch({ type: "settings", patch })}
           onThemeColor={(key, value) =>
             dispatch({ type: "themeColor", key, value })
@@ -539,6 +546,98 @@ export default function StudioApp({
             </ul>
           </div>
         </div>
+      )}
+
+      {contextMenu && (
+        <>
+          <div
+            className="context-backdrop"
+            onClick={() => setContextMenu(null)}
+            onContextMenu={(event) => {
+              event.preventDefault();
+              setContextMenu(null);
+            }}
+          />
+          <div
+            className="context-menu"
+            role="menu"
+            style={{ top: contextMenu.y, left: contextMenu.x }}
+          >
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                dispatch({ type: "duplicate", id: contextMenu.id });
+                setContextMenu(null);
+              }}
+            >
+              Duplicate
+            </button>
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                const element = findElement(page.root, contextMenu.id);
+                if (element) clipboard.current = element;
+                setContextMenu(null);
+              }}
+            >
+              Copy
+            </button>
+            <button
+              type="button"
+              role="menuitem"
+              disabled={!clipboard.current}
+              onClick={() => {
+                if (!clipboard.current) return;
+                const target = findInsertTarget(page.root, contextMenu.id);
+                dispatch({
+                  type: "insertElement",
+                  ...target,
+                  element: cloneElementWithNewIds(clipboard.current),
+                });
+                setContextMenu(null);
+              }}
+            >
+              Paste
+            </button>
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                dispatch({ type: "toggleLock", id: contextMenu.id });
+                setContextMenu(null);
+              }}
+            >
+              Lock / Unlock
+            </button>
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                dispatch({
+                  type: "toggleHidden",
+                  id: contextMenu.id,
+                  breakpoint: state.breakpoint,
+                });
+                setContextMenu(null);
+              }}
+            >
+              Hide / Show on {state.breakpoint}
+            </button>
+            <button
+              type="button"
+              role="menuitem"
+              className="context-danger"
+              onClick={() => {
+                dispatch({ type: "delete", id: contextMenu.id });
+                setContextMenu(null);
+              }}
+            >
+              Delete
+            </button>
+          </div>
+        </>
       )}
 
       {toast && (

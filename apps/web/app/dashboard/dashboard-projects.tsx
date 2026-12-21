@@ -44,12 +44,36 @@ export default function DashboardProjects({
   const [workspace, setWorkspace] = useState("");
   const [search, setSearch] = useState("");
   const [sort, setSort] = useState<"updated" | "name">("updated");
+  const [view, setView] = useState<"grid" | "list">("grid");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [renameTarget, setRenameTarget] = useState<DashboardProject | null>(null);
   const [renameValue, setRenameValue] = useState("");
+  const [renameWorkspace, setRenameWorkspace] = useState("");
   const [deleteTarget, setDeleteTarget] = useState<DashboardProject | null>(null);
   const router = useRouter();
+
+  const duplicateProject = async (id: string) => {
+    try {
+      const response = await fetch(`/api/projects/${id}/duplicate`, {
+        method: "POST",
+      });
+      const data = (await response.json()) as {
+        project?: DashboardProject;
+        message?: string;
+      };
+      if (!response.ok || !data.project) {
+        throw new Error(data.message ?? "duplicate failed");
+      }
+      setProjects((list) => [data.project as DashboardProject, ...list]);
+    } catch (duplicateError) {
+      setError(
+        duplicateError instanceof Error
+          ? duplicateError.message
+          : "Could not duplicate the project.",
+      );
+    }
+  };
 
   const visible = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -98,17 +122,26 @@ export default function DashboardProjects({
     if (!renameTarget) return;
     const name = renameValue.trim();
     if (!name) return;
+    const nextOrgId = renameWorkspace || null;
+    const orgChanged = nextOrgId !== (renameTarget.orgId ?? null);
     const response = await fetch(`/api/projects/${renameTarget.id}`, {
       method: "PATCH",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ name }),
+      body: JSON.stringify({
+        name,
+        ...(orgChanged ? { orgId: nextOrgId } : {}),
+      }),
     });
     if (response.ok) {
       setProjects((list) =>
         list.map((project) =>
-          project.id === renameTarget.id ? { ...project, name } : project,
+          project.id === renameTarget.id
+            ? { ...project, name, orgId: nextOrgId ?? undefined }
+            : project,
         ),
       );
+    } else {
+      setError("Could not update the project.");
     }
     setRenameTarget(null);
   };
@@ -162,6 +195,24 @@ export default function DashboardProjects({
           <option value="updated">Last updated</option>
           <option value="name">Name</option>
         </select>
+        <div className="dash-view-toggle" role="group" aria-label="View">
+          <button
+            type="button"
+            className={view === "grid" ? "dash-view-btn dash-view-btn-active" : "dash-view-btn"}
+            onClick={() => setView("grid")}
+            title="Grid view"
+          >
+            ▦
+          </button>
+          <button
+            type="button"
+            className={view === "list" ? "dash-view-btn dash-view-btn-active" : "dash-view-btn"}
+            onClick={() => setView("list")}
+            title="List view"
+          >
+            ☰
+          </button>
+        </div>
         <Link className="btn btn-ghost" href="/studio">
           Open studio
         </Link>
@@ -169,7 +220,7 @@ export default function DashboardProjects({
       {error && <p className="dash-error">{error}</p>}
 
       {visible.length ? (
-        <ul className="dash-projects">
+        <ul className={`dash-projects${view === "list" ? " dash-projects-list" : ""}`}>
           {visible.map((project) => (
             <li className="dash-project" key={project.id}>
               <div className="dash-project-thumb">
@@ -209,12 +260,20 @@ export default function DashboardProjects({
                 <button
                   type="button"
                   className="dash-link-btn"
+                  onClick={() => duplicateProject(project.id)}
+                >
+                  Duplicate
+                </button>
+                <button
+                  type="button"
+                  className="dash-link-btn"
                   onClick={() => {
                     setRenameTarget(project);
                     setRenameValue(project.name);
+                    setRenameWorkspace(project.orgId ?? "");
                   }}
                 >
-                  Rename
+                  Edit
                 </button>
                 <button
                   type="button"
@@ -248,7 +307,7 @@ export default function DashboardProjects({
             aria-label="Rename project"
             onClick={(event) => event.stopPropagation()}
           >
-            <h3>Rename project</h3>
+            <h3>Edit project</h3>
             <input
               className="dialog-input"
               value={renameValue}
@@ -260,6 +319,19 @@ export default function DashboardProjects({
                 if (event.key === "Escape") setRenameTarget(null);
               }}
             />
+            <select
+              className="dialog-input"
+              value={renameWorkspace}
+              onChange={(event) => setRenameWorkspace(event.target.value)}
+              aria-label="Workspace"
+            >
+              <option value="">Personal workspace</option>
+              {organizations.map((organization) => (
+                <option key={organization.id} value={organization.id}>
+                  {organization.name}
+                </option>
+              ))}
+            </select>
             <div className="dialog-actions">
               <button
                 type="button"

@@ -43,6 +43,7 @@ type Props = {
     position: DropPosition,
   ) => void;
   onResize: (id: string, patch: { width?: string; height?: string }) => void;
+  onContextMenu: (id: string, x: number, y: number) => void;
   onMove: (id: string, direction: "up" | "down") => void;
   onDuplicate: (id: string) => void;
   onDelete: (id: string) => void;
@@ -313,6 +314,7 @@ export function StudioCanvas(props: Props) {
                 onDropTarget={props.onDropTarget}
                 onDropComponent={props.onDropComponent}
                 onMoveElement={props.onMoveElement}
+                onContextMenu={props.onContextMenu}
               />
             ))
           )}

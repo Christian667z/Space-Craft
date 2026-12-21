@@ -42,6 +42,7 @@ export type CanvasElementProps = {
     position: DropPosition,
   ) => void;
   onResize?: (id: string, patch: { width?: string; height?: string }) => void;
+  onContextMenu?: (id: string, x: number, y: number) => void;
   /** Hérité : un ancêtre est verrouillé (sous-arbre non interactif). */
   ancestorLocked?: boolean;
 };
@@ -167,6 +168,13 @@ function ElementViewInner(props: CanvasElementProps): ReactElement | null {
       if (!interactive) return;
       event.stopPropagation();
       props.onSelect(element.id);
+    },
+    onContextMenu: (event: MouseEvent) => {
+      if (!interactive) return;
+      event.preventDefault();
+      event.stopPropagation();
+      props.onSelect(element.id);
+      props.onContextMenu?.(element.id, event.clientX, event.clientY);
     },
     onMouseEnter: (event: MouseEvent) => {
       if (!interactive) return;

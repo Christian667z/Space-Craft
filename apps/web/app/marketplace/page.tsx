@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { exportPageToHtml } from "@spacecraft/components";
-import type { Project } from "@spacecraft/studio-core";
+import type { Element, Project } from "@spacecraft/studio-core";
+import { auth } from "@/auth";
 import {
   creatorDisplayName,
   ensureMarketplaceSeeded,
+  listFavoriteIds,
   listTemplatesWithDocuments,
 } from "@/lib/marketplace";
 import "./marketplace-browser.css";
@@ -15,10 +17,29 @@ export const metadata: Metadata = { title: "Marketplace - Space Craft" };
 export default async function MarketplacePage() {
   ensureMarketplaceSeeded();
   const templates = listTemplatesWithDocuments({ sort: "newest" });
+  const session = await auth();
+  const owner = session?.user?.email ?? null;
+  const favoriteIds = owner ? listFavoriteIds(owner) : [];
 
-  // Aperçu réel : le premier page de chaque template, rendue en HTML statique.
+  // Aperçu réel : la première page de chaque template, rendue en HTML statique.
   const items = templates.map((template) => {
     const project = template.document as Project;
+    const features: string[] = [];
+    if (project.pages.length > 1) features.push("Multi-page");
+    let form = false;
+    let gallery = false;
+    let animations = false;
+    const walk = (element: Element) => {
+      if (element.type === "form") form = true;
+      if (element.type === "gallery") gallery = true;
+      if ((element.animations ?? []).length) animations = true;
+      for (const child of element.children ?? []) walk(child);
+    };
+    for (const page of project.pages) walk(page.root);
+    if (form) features.push("Form");
+    if (gallery) features.push("Gallery");
+    if (animations) features.push("Animations");
+
     return {
       id: template.id,
       name: template.name,
@@ -27,6 +48,7 @@ export default async function MarketplacePage() {
       price: template.price,
       creator: creatorDisplayName(template.creator),
       pages: project.pages.length,
+      features,
       previewHtml: exportPageToHtml(project, project.pages[0].id),
     };
   });
@@ -68,7 +90,11 @@ export default async function MarketplacePage() {
         </p>
       </div>
 
-      <MarketplaceBrowser templates={items} />
+      <MarketplaceBrowser
+        templates={items}
+        favoriteIds={favoriteIds}
+        signedIn={Boolean(owner)}
+      />
 
       <footer className="mkt-footer">
         <p>Built in Haiti · Shipping worldwide</p>

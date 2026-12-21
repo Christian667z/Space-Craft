@@ -12,26 +12,59 @@ export type BrowserTemplate = {
   price: number;
   creator: string;
   pages: number;
+  features: string[];
   previewHtml: string;
 };
 
 type Sort = "newest" | "price_asc" | "price_desc" | "name";
 type PriceMode = "all" | "free" | "paid";
 
+const FEATURE_FILTERS = ["Multi-page", "Form", "Gallery", "Animations"];
+
 export default function MarketplaceBrowser({
   templates,
+  favoriteIds,
+  signedIn,
 }: {
   templates: BrowserTemplate[];
+  favoriteIds: string[];
+  signedIn: boolean;
 }) {
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("All");
   const [priceMode, setPriceMode] = useState<PriceMode>("all");
   const [sort, setSort] = useState<Sort>("newest");
+  const [features, setFeatures] = useState<string[]>([]);
+  const [favorites, setFavorites] = useState<string[]>(favoriteIds);
+  const [favoritesOnly, setFavoritesOnly] = useState(false);
 
   const categories = useMemo(
     () => ["All", ...Array.from(new Set(templates.map((t) => t.category)))],
     [templates],
   );
+
+  const toggleFeature = (feature: string) => {
+    setFeatures((current) =>
+      current.includes(feature)
+        ? current.filter((item) => item !== feature)
+        : [...current, feature],
+    );
+  };
+
+  const toggleFavorite = async (id: string) => {
+    if (!signedIn) {
+      window.location.href = "/signin";
+      return;
+    }
+    setFavorites((current) =>
+      current.includes(id)
+        ? current.filter((item) => item !== id)
+        : [...current, id],
+    );
+    await fetch(`/api/marketplace/templates/${id}/favorite`, {
+      method: "POST",
+    });
+  };
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -39,6 +72,13 @@ export default function MarketplaceBrowser({
       if (category !== "All" && template.category !== category) return false;
       if (priceMode === "free" && template.price > 0) return false;
       if (priceMode === "paid" && template.price === 0) return false;
+      if (favoritesOnly && !favorites.includes(template.id)) return false;
+      if (
+        features.length &&
+        !features.every((feature) => template.features.includes(feature))
+      ) {
+        return false;
+      }
       if (q) {
         const haystack =
           `${template.name} ${template.description} ${template.category}`.toLowerCase();
@@ -56,7 +96,16 @@ export default function MarketplaceBrowser({
       default:
         return list;
     }
-  }, [templates, query, category, priceMode, sort]);
+  }, [
+    templates,
+    query,
+    category,
+    priceMode,
+    sort,
+    features,
+    favorites,
+    favoritesOnly,
+  ]);
 
   return (
     <>
@@ -89,6 +138,24 @@ export default function MarketplaceBrowser({
               {label}
             </button>
           ))}
+          <span className="mkt-chip-sep" aria-hidden="true" />
+          {FEATURE_FILTERS.map((feature) => (
+            <button
+              key={feature}
+              type="button"
+              className={`mkt-chip${features.includes(feature) ? " mkt-chip-active" : ""}`}
+              onClick={() => toggleFeature(feature)}
+            >
+              {feature}
+            </button>
+          ))}
+          <button
+            type="button"
+            className={`mkt-chip${favoritesOnly ? " mkt-chip-active" : ""}`}
+            onClick={() => setFavoritesOnly((value) => !value)}
+          >
+            ♥ Favorites
+          </button>
         </div>
 
         <div className="mkt-tools">
@@ -117,7 +184,11 @@ export default function MarketplaceBrowser({
         <p>
           {filtered.length} template{filtered.length === 1 ? "" : "s"}
         </p>
-        {(category !== "All" || priceMode !== "all" || query) && (
+        {(category !== "All" ||
+          priceMode !== "all" ||
+          query ||
+          features.length ||
+          favoritesOnly) && (
           <button
             type="button"
             className="mkt-reset"
@@ -125,6 +196,8 @@ export default function MarketplaceBrowser({
               setCategory("All");
               setPriceMode("all");
               setQuery("");
+              setFeatures([]);
+              setFavoritesOnly(false);
             }}
           >
             Clear filters
@@ -135,23 +208,43 @@ export default function MarketplaceBrowser({
       <ul className="mkt-gallery">
         {filtered.map((template) => (
           <li key={template.id}>
-            <Link className="mkt-tile" href={`/marketplace/${template.id}`}>
-              <div className="mkt-tile-preview">
+            <div className="mkt-tile">
+              <Link
+                className="mkt-tile-preview"
+                href={`/marketplace/${template.id}`}
+              >
                 <SiteThumb html={template.previewHtml} title={template.name} />
                 <span
                   className={`mkt-tile-price${template.price === 0 ? " mkt-tile-price-free" : ""}`}
                 >
                   {template.price === 0 ? "Free" : `$${template.price}`}
                 </span>
-              </div>
+              </Link>
+              <button
+                type="button"
+                className={`mkt-fav${favorites.includes(template.id) ? " mkt-fav-active" : ""}`}
+                title={
+                  favorites.includes(template.id)
+                    ? "Remove from favorites"
+                    : "Add to favorites"
+                }
+                onClick={() => toggleFavorite(template.id)}
+              >
+                {favorites.includes(template.id) ? "♥" : "♡"}
+              </button>
               <div className="mkt-tile-body">
-                <h3>{template.name}</h3>
+                <Link
+                  className="mkt-tile-title-link"
+                  href={`/marketplace/${template.id}`}
+                >
+                  <h3>{template.name}</h3>
+                </Link>
                 <p className="mkt-tile-meta">
                   {template.category} · {template.pages} pages · by{" "}
                   {template.creator}
                 </p>
               </div>
-            </Link>
+            </div>
           </li>
         ))}
       </ul>

@@ -150,6 +150,13 @@ export function getDatabase(): DatabaseSync {
       details TEXT,
       created_at TEXT NOT NULL
     );
+
+    CREATE TABLE IF NOT EXISTS favorites (
+      owner TEXT NOT NULL,
+      template_id TEXT NOT NULL,
+      created_at TEXT NOT NULL,
+      PRIMARY KEY (owner, template_id)
+    );
   `);
   // Migrations légères : ajout de colonnes si absentes.
   const projectColumns = database
@@ -158,6 +165,19 @@ export function getDatabase(): DatabaseSync {
   if (!projectColumns.some((column) => column.name === "org_id")) {
     database.exec("ALTER TABLE projects ADD COLUMN org_id TEXT");
   }
+
+  const profileColumns = database
+    .prepare("PRAGMA table_info(profiles)")
+    .all() as Array<{ name: string }>;
+  const addProfileColumn = (name: string, definition: string) => {
+    if (!profileColumns.some((column) => column.name === name)) {
+      database.exec(`ALTER TABLE profiles ADD COLUMN ${name} ${definition}`);
+    }
+  };
+  addProfileColumn("avatar_url", "TEXT");
+  addProfileColumn("banner_url", "TEXT");
+  addProfileColumn("handle", "TEXT");
+  addProfileColumn("preferences", "TEXT");
 
   globalForDb.spacecraftDb = database;
   return database;

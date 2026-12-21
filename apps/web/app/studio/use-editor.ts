@@ -5,6 +5,7 @@ import {
   createElementFromType,
 } from "@spacecraft/components";
 import {
+  createElement,
   createPage,
   duplicateElement,
   findElement,
@@ -94,6 +95,7 @@ export type EditorAction =
   | { type: "toggleLock"; id: string }
   | { type: "toggleHidden"; id: string; breakpoint: Breakpoint }
   | { type: "reveal"; pageId: string; elementId?: string }
+  | { type: "wrap"; id: string }
   | { type: "markSaved" }
   | { type: "undo" }
   | { type: "redo" }
@@ -563,6 +565,31 @@ export function editorReducer(
       return commit(
         state,
         updatePage(state.project, page.id, (current) => ({ ...current, root })),
+      );
+    }
+
+    case "wrap": {
+      const page = activePage(state);
+      const element = findElement(page.root, action.id);
+      const parent = findParent(page.root, action.id);
+      if (!element || !parent?.children) return state;
+      const index = parent.children.findIndex(
+        (child) => child.id === action.id,
+      );
+      const wrapper = createElement("container", { children: [element] });
+      wrapper.styles.base = {
+        display: "block",
+        padding: "16px",
+        borderWidth: "1px",
+        borderStyle: "dashed",
+        borderColor: "rgba(244, 41, 2, 0.4)",
+      };
+      const without = removeElement(page.root, action.id);
+      const root = insertElement(without, parent.id, index, wrapper);
+      return commit(
+        state,
+        updatePage(state.project, page.id, (current) => ({ ...current, root })),
+        wrapper.id,
       );
     }
 
