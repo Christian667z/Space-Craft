@@ -1,5 +1,6 @@
+import { sendVerificationEmail } from "@/lib/email";
 import { rateLimit } from "@/lib/rate-limit";
-import { getUser, setUserPassword } from "@/lib/users";
+import { createVerificationToken, getUser, setUserPassword } from "@/lib/users";
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -36,5 +37,21 @@ export async function POST(request: Request) {
   }
 
   await setUserPassword(email, password);
-  return Response.json({ ok: true }, { status: 201 });
+
+  // Vérification de l'adresse email (lien à usage unique, 24 h).
+  const token = createVerificationToken(email);
+  const origin = process.env.AUTH_URL ?? new URL(request.url).origin;
+  const verifyPath = `/verify-email?token=${token}`;
+  const sent = await sendVerificationEmail(email, `${origin}${verifyPath}`);
+
+  return Response.json(
+    {
+      ok: true,
+      emailSent: sent,
+      // Jamais affiché en production : seulement en dev sans service d'email.
+      verifyPath:
+        !sent && process.env.AUTH_DEV_EMAIL === "1" ? verifyPath : undefined,
+    },
+    { status: 201 },
+  );
 }

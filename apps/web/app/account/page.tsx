@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { auth, signOut } from "@/auth";
 import { listPurchases } from "@/lib/marketplace";
 import { getProfile } from "@/lib/profiles";
+import { hasPassword } from "@/lib/users";
 import PasswordForm from "./password-form";
 import ProfileForm from "./profile-form";
 import "../dashboard/dashboard.css";
@@ -97,7 +98,7 @@ export default async function AccountPage() {
                 Sign in with email + password, alongside Google or magic links.
               </p>
             </div>
-            <PasswordForm />
+            <PasswordForm hasPassword={hasPassword(owner)} />
           </div>
 
           <div className="account-card" id="purchases">

@@ -1,5 +1,6 @@
 import { auth } from "@/auth";
 import { getTemplate, purchaseTemplate } from "@/lib/marketplace";
+import { isEmailVerified } from "@/lib/users";
 
 type Context = { params: Promise<{ id: string }> };
 
@@ -8,6 +9,15 @@ export async function POST(_request: Request, context: Context) {
   const owner = session?.user?.email;
   if (!owner) {
     return Response.json({ error: "Unauthorized" }, { status: 401 });
+  }
+  if (!isEmailVerified(owner)) {
+    return Response.json(
+      {
+        error: "email_not_verified",
+        message: "Confirm your email address before purchasing.",
+      },
+      { status: 403 },
+    );
   }
   const { id } = await context.params;
   const template = getTemplate(id);

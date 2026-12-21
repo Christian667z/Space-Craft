@@ -5,7 +5,12 @@ import { useState } from "react";
 type Status = "idle" | "saving" | "saved" | "error";
 
 /** Définit / change le mot de passe du compte connecté (hash bcrypt côté serveur). */
-export default function PasswordForm() {
+export default function PasswordForm({
+  hasPassword,
+}: {
+  hasPassword: boolean;
+}) {
+  const [currentPassword, setCurrentPassword] = useState("");
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
   const [status, setStatus] = useState<Status>("idle");
@@ -29,11 +34,12 @@ export default function PasswordForm() {
       const response = await fetch("/api/account/password", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ password }),
+        body: JSON.stringify({ currentPassword, password }),
       });
       const data = (await response.json()) as { error?: string };
       if (!response.ok) throw new Error(data.error ?? "Could not save.");
       setStatus("saved");
+      setCurrentPassword("");
       setPassword("");
       setConfirm("");
     } catch (error) {
@@ -44,6 +50,25 @@ export default function PasswordForm() {
 
   return (
     <div>
+      {hasPassword && (
+        <>
+          <label className="auth-label" htmlFor="current-password">
+            Current password
+          </label>
+          <input
+            id="current-password"
+            className="auth-input"
+            type="password"
+            autoComplete="current-password"
+            placeholder="••••••••"
+            value={currentPassword}
+            onChange={(event) => {
+              setCurrentPassword(event.target.value);
+              setStatus("idle");
+            }}
+          />
+        </>
+      )}
       <label className="auth-label" htmlFor="new-password">
         New password
       </label>

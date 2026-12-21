@@ -3,6 +3,7 @@ import path from "node:path";
 import { auth } from "@/auth";
 import { getEffectivePlanId } from "@/lib/billing";
 import { limitsFor } from "@/lib/plans";
+import { isEmailVerified } from "@/lib/users";
 import { getProject, recordPublishedSite } from "@/lib/projects";
 import { exportPageToHtml } from "@spacecraft/components";
 import { projectSchema, slugify, type Project } from "@spacecraft/studio-core";
@@ -24,6 +25,16 @@ export async function POST(_request: Request, context: Context) {
   const owner = session?.user?.email;
   if (!owner) {
     return Response.json({ error: "Unauthorized" }, { status: 401 });
+  }
+  // Les comptes dont l'email n'est pas vérifié ne peuvent pas publier.
+  if (!isEmailVerified(owner)) {
+    return Response.json(
+      {
+        error: "email_not_verified",
+        message: "Confirm your email address before publishing.",
+      },
+      { status: 403 },
+    );
   }
   const { id } = await context.params;
   const stored = await getProject(owner, id);

@@ -4,6 +4,7 @@ import {
   startCheckout,
   type PaymentProvider,
 } from "@/lib/billing";
+import { isEmailVerified } from "@/lib/users";
 
 const PROVIDERS: PaymentProvider[] = [
   "stripe",
@@ -17,6 +18,15 @@ export async function POST(request: Request) {
   const owner = session?.user?.email;
   if (!owner) {
     return Response.json({ error: "Unauthorized" }, { status: 401 });
+  }
+  if (!isEmailVerified(owner)) {
+    return Response.json(
+      {
+        error: "email_not_verified",
+        message: "Confirm your email address before subscribing.",
+      },
+      { status: 403 },
+    );
   }
   const body = (await request.json().catch(() => null)) as {
     planId?: string;

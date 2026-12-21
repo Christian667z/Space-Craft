@@ -1,3 +1,4 @@
+import { sendResetEmail } from "@/lib/email";
 import { rateLimit } from "@/lib/rate-limit";
 import { createResetToken, getUser } from "@/lib/users";
 
@@ -5,8 +6,8 @@ const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /**
  * Demande de réinitialisation. La réponse est identique que le compte existe
- * ou non (pas d'énumération d'emails). Le lien est envoyé par email quand un
- * service est configuré ; en dev il est renvoyé à l'écran.
+ * ou non (pas d'énumération d'emails). Le jeton est stocké haché et envoyé par
+ * email (Resend) ; il n'est jamais affiché en production.
  */
 export async function POST(request: Request) {
   const ip = request.headers.get("x-forwarded-for") ?? "local";
@@ -26,14 +27,20 @@ export async function POST(request: Request) {
 
   const user = getUser(email);
   let resetPath: string | undefined;
+  let emailSent = false;
+
   if (user?.passwordHash) {
     const token = createResetToken(email);
+    const origin = process.env.AUTH_URL ?? new URL(request.url).origin;
     resetPath = `/reset-password?token=${token}`;
-    // TODO: envoi par email dès qu'un service (Resend) est configuré.
+    emailSent = await sendResetEmail(email, `${origin}${resetPath}`);
   }
 
   return Response.json({
     ok: true,
-    resetPath: process.env.AUTH_DEV_EMAIL === "1" ? resetPath : undefined,
+    emailSent,
+    // Lien renvoyé à l'écran uniquement en dev, quand aucun email n'est parti.
+    resetPath:
+      !emailSent && process.env.AUTH_DEV_EMAIL === "1" ? resetPath : undefined,
   });
 }

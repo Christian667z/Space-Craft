@@ -2,7 +2,7 @@ import NextAuth from "next-auth";
 import Credentials from "next-auth/providers/credentials";
 import Google from "next-auth/providers/google";
 import Resend from "next-auth/providers/resend";
-import { ensureUser, verifyPassword } from "@/lib/users";
+import { ensureUser, markEmailVerified, verifyPassword } from "@/lib/users";
 import { rateLimit, resetRateLimit } from "@/lib/rate-limit";
 
 // Connexion de test locale : activée uniquement par variable d'environnement,
@@ -76,8 +76,11 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
   trustHost: true,
   events: {
     // La vraie date de création du compte est enregistrée à la première connexion.
-    signIn({ user }) {
-      if (user.email) ensureUser(user.email);
+    signIn({ user, account }) {
+      if (!user.email) return;
+      ensureUser(user.email);
+      // Google / magic link / dev prouvent déjà l'email ; le mot de passe non.
+      if (account?.provider !== "password") markEmailVerified(user.email);
     },
   },
 });

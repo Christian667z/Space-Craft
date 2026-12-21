@@ -170,7 +170,22 @@ export function getDatabase(): DatabaseSync {
       owner TEXT NOT NULL,
       expires_at TEXT NOT NULL,
       used_at TEXT,
+      hashed INTEGER NOT NULL DEFAULT 0,
       created_at TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS email_verification_tokens (
+      token TEXT PRIMARY KEY,
+      owner TEXT NOT NULL,
+      expires_at TEXT NOT NULL,
+      used_at TEXT,
+      created_at TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS rate_limits (
+      key TEXT PRIMARY KEY,
+      count INTEGER NOT NULL,
+      reset_at INTEGER NOT NULL
     );
   `);
   // Migrations légères : ajout de colonnes si absentes.
@@ -209,6 +224,21 @@ export function getDatabase(): DatabaseSync {
   if (!userColumns.some((column) => column.name === "password_hash")) {
     database.exec("ALTER TABLE users ADD COLUMN password_hash TEXT");
   }
+  if (!userColumns.some((column) => column.name === "email_verified_at")) {
+    database.exec("ALTER TABLE users ADD COLUMN email_verified_at TEXT");
+  }
+  const resetColumns = database
+    .prepare("PRAGMA table_info(password_reset_tokens)")
+    .all() as Array<{ name: string }>;
+  if (!resetColumns.some((column) => column.name === "hashed")) {
+    database.exec(
+      "ALTER TABLE password_reset_tokens ADD COLUMN hashed INTEGER NOT NULL DEFAULT 0",
+    );
+  }
+  // Les anciens jetons en clair ne sont plus utilisables (stockage haché).
+  database.exec(
+    "UPDATE password_reset_tokens SET used_at = 'migrated' WHERE used_at IS NULL AND hashed = 0",
+  );
 
   const profileColumns = database
     .prepare("PRAGMA table_info(profiles)")

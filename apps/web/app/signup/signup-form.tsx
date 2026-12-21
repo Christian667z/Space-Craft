@@ -9,7 +9,10 @@ export default function SignupForm() {
   const [confirm, setConfirm] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const router = useRouter();
+  const [done, setDone] = useState<{
+    verifyPath?: string;
+    emailSent?: boolean;
+  } | null>(null);
 
   const submit = async () => {
     if (busy) return;
@@ -25,11 +28,15 @@ export default function SignupForm() {
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ email, password }),
       });
-      const data = (await response.json()) as { error?: string };
+      const data = (await response.json()) as {
+        error?: string;
+        verifyPath?: string;
+        emailSent?: boolean;
+      };
       if (!response.ok) {
         throw new Error(data.error ?? "Could not create the account.");
       }
-      router.push("/signin?registered=1");
+      setDone({ verifyPath: data.verifyPath, emailSent: data.emailSent });
     } catch (signupError) {
       setError(
         signupError instanceof Error
@@ -39,6 +46,28 @@ export default function SignupForm() {
       setBusy(false);
     }
   };
+
+  if (done) {
+    return (
+      <div>
+        <p className="auth-success">Account created.</p>
+        <p className="auth-sub">
+          {done.emailSent
+            ? "Check your inbox to confirm your email, then sign in."
+            : "Confirm your email address, then sign in."}
+        </p>
+        {done.verifyPath && (
+          <p className="auth-note">
+            Dev mode - no email service configured:{" "}
+            <a href={done.verifyPath}>confirm your email</a>
+          </p>
+        )}
+        <a className="btn btn-primary btn-block" href="/signin">
+          Go to sign in
+        </a>
+      </div>
+    );
+  }
 
   return (
     <div>

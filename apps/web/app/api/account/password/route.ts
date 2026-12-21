@@ -1,8 +1,12 @@
 import { auth } from "@/auth";
 import { rateLimit } from "@/lib/rate-limit";
-import { setUserPassword } from "@/lib/users";
+import { hasPassword, setUserPassword, verifyPassword } from "@/lib/users";
 
-/** Définit / change le mot de passe du compte connecté. */
+/**
+ * Définit / change le mot de passe du compte connecté.
+ * Si un mot de passe existe déjà, l'actuel est exigé
+ * (sauf récupération via le lien de réinitialisation).
+ */
 export async function POST(request: Request) {
   const session = await auth();
   const owner = session?.user?.email;
@@ -16,9 +20,21 @@ export async function POST(request: Request) {
     );
   }
   const body = (await request.json().catch(() => null)) as {
+    currentPassword?: string;
     password?: string;
   } | null;
   const password = body?.password ?? "";
+
+  if (hasPassword(owner)) {
+    const current = body?.currentPassword ?? "";
+    const valid = current ? await verifyPassword(owner, current) : false;
+    if (!valid) {
+      return Response.json(
+        { error: "Current password is incorrect." },
+        { status: 400 },
+      );
+    }
+  }
   if (password.length < 8) {
     return Response.json(
       { error: "Password must be at least 8 characters." },
