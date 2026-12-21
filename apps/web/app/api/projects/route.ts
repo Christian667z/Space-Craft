@@ -8,6 +8,7 @@ import {
   countOwnedProjects,
   getProject,
   listProjects,
+  ProjectPermissionError,
   summary,
   upsertProject,
 } from "@/lib/projects";
@@ -82,12 +83,19 @@ export async function POST(request: Request) {
     }
   }
 
-  const stored = await upsertProject(owner, {
-    id: body.id,
-    name: body.name,
-    document: body.document,
-    orgId: body.orgId,
-    previewHtml: renderProjectPreview(body.document),
-  });
-  return Response.json({ project: summary(stored) });
+  try {
+    const stored = await upsertProject(owner, {
+      id: body.id,
+      name: body.name,
+      document: body.document,
+      orgId: body.orgId,
+      previewHtml: renderProjectPreview(body.document),
+    });
+    return Response.json({ project: summary(stored) });
+  } catch (error) {
+    if (error instanceof ProjectPermissionError) {
+      return Response.json({ error: error.message }, { status: 403 });
+    }
+    throw error;
+  }
 }

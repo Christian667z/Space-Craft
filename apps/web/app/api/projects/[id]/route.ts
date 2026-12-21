@@ -2,6 +2,7 @@ import { auth } from "@/auth";
 import {
   deleteProject,
   getProject,
+  ProjectPermissionError,
   summary,
   updateProjectMeta,
   upsertProject,
@@ -45,13 +46,20 @@ export async function PUT(request: Request, context: Context) {
   if (!parsed.success) {
     return Response.json({ error: "Invalid project document" }, { status: 400 });
   }
-  const stored = await upsertProject(owner, {
-    id,
-    name: body.name,
-    document: body.document,
-    previewHtml: renderProjectPreview(body.document),
-  });
-  return Response.json({ project: summary(stored) });
+  try {
+    const stored = await upsertProject(owner, {
+      id,
+      name: body.name,
+      document: body.document,
+      previewHtml: renderProjectPreview(body.document),
+    });
+    return Response.json({ project: summary(stored) });
+  } catch (error) {
+    if (error instanceof ProjectPermissionError) {
+      return Response.json({ error: error.message }, { status: 403 });
+    }
+    throw error;
+  }
 }
 
 export async function PATCH(request: Request, context: Context) {
@@ -74,6 +82,7 @@ export async function PATCH(request: Request, context: Context) {
       );
     }
   }
+  // Une simple renommage ne touche pas au document : la miniature reste valable.
   const updated = await updateProjectMeta(owner, id, {
     name: body?.name,
     orgId: body?.orgId,

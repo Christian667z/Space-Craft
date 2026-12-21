@@ -173,6 +173,9 @@ export function getDatabase(): DatabaseSync {
   if (!projectColumns.some((column) => column.name === "preview_html")) {
     database.exec("ALTER TABLE projects ADD COLUMN preview_html TEXT");
   }
+  if (!projectColumns.some((column) => column.name === "preview_status")) {
+    database.exec("ALTER TABLE projects ADD COLUMN preview_status TEXT");
+  }
 
   const profileColumns = database
     .prepare("PRAGMA table_info(profiles)")
@@ -186,6 +189,30 @@ export function getDatabase(): DatabaseSync {
   addProfileColumn("banner_url", "TEXT");
   addProfileColumn("handle", "TEXT");
   addProfileColumn("preferences", "TEXT");
+
+  // Migration : résout les handles en double AVANT de créer l'index unique
+  // (sinon la création échouerait sur une ancienne base).
+  const duplicateHandles = database
+    .prepare(
+      `SELECT handle FROM profiles
+       WHERE handle IS NOT NULL
+       GROUP BY handle HAVING COUNT(*) > 1`,
+    )
+    .all() as Array<{ handle: string }>;
+  for (const duplicate of duplicateHandles) {
+    const rows = database
+      .prepare(
+        "SELECT owner FROM profiles WHERE handle = ? ORDER BY updated_at DESC",
+      )
+      .all(duplicate.handle) as Array<{ owner: string }>;
+    // On garde le profil le plus récent, les autres devront choisir un handle.
+    for (const row of rows.slice(1)) {
+      database
+        .prepare("UPDATE profiles SET handle = NULL WHERE owner = ?")
+        .run(row.owner);
+    }
+  }
+
   // Un handle public = une seule personne (contrainte au niveau de la base).
   database.exec(
     "CREATE UNIQUE INDEX IF NOT EXISTS profiles_handle_idx ON profiles(handle) WHERE handle IS NOT NULL",

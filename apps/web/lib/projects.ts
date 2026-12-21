@@ -5,6 +5,8 @@ import { getDatabase } from "./db";
  * Un projet appartient soit à un utilisateur, soit à une organisation
  * (partagé entre ses membres).
  */
+export type PreviewStatus = "ready" | "failed";
+
 export type StoredProject = {
   id: string;
   owner: string;
@@ -13,9 +15,19 @@ export type StoredProject = {
   document: unknown;
   /** Miniature HTML de la première page, générée à la sauvegarde. */
   previewHtml?: string;
+  /** ready = miniature valide ; failed = à régénérer (jamais affichée comme valide). */
+  previewStatus?: PreviewStatus;
   createdAt: string;
   updatedAt: string;
 };
+
+/** Erreur de droits (403) levée par les opérations d'écriture sur un projet. */
+export class ProjectPermissionError extends Error {
+  constructor(message = "You do not have permission to edit this project") {
+    super(message);
+    this.name = "ProjectPermissionError";
+  }
+}
 
 export type ProjectSummary = {
   id: string;
@@ -39,6 +51,7 @@ type ProjectRow = {
   name: string;
   document: string;
   preview_html: string | null;
+  preview_status: string | null;
   created_at: string;
   updated_at: string;
 };
@@ -58,6 +71,10 @@ function rowToProject(row: ProjectRow): StoredProject {
     name: row.name,
     document: JSON.parse(row.document) as unknown,
     previewHtml: row.preview_html ?? undefined,
+    previewStatus:
+      row.preview_status === "ready" || row.preview_status === "failed"
+        ? row.preview_status
+        : undefined,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };
@@ -131,21 +148,39 @@ export async function upsertProject(
   // impossible de modifier le projet d'un autre compte.
   const existing = database
     .prepare(
-      `SELECT id FROM projects
+      `SELECT id, owner, org_id FROM projects
        WHERE id = ?
          AND (owner = ?
            OR org_id IN (SELECT org_id FROM organization_members WHERE member = ?))`,
     )
-    .get(input.id, owner, owner);
+    .get(input.id, owner, owner) as
+    | { id: string; owner: string; org_id: string | null }
+    | undefined;
   if (existing) {
+    // Rôles d'édition : propriétaire, ou owner/admin de l'organisation.
+    // Un membre simple peut consulter un projet partagé mais pas le modifier.
+    let writable = existing.owner === owner;
+    if (!writable && existing.org_id) {
+      const membership = database
+        .prepare(
+          "SELECT role FROM organization_members WHERE org_id = ? AND member = ?",
+        )
+        .get(existing.org_id, owner) as { role: string } | undefined;
+      writable = membership?.role === "owner" || membership?.role === "admin";
+    }
+    if (!writable) throw new ProjectPermissionError();
+
+    // La miniature est TOUJOURS remplacée quand le document est sauvegardé :
+    // une ancienne miniature ne doit jamais être affichée comme actuelle.
     database
       .prepare(
-        "UPDATE projects SET name = ?, document = ?, preview_html = COALESCE(?, preview_html), updated_at = ? WHERE id = ?",
+        "UPDATE projects SET name = ?, document = ?, preview_html = ?, preview_status = ?, updated_at = ? WHERE id = ?",
       )
       .run(
         input.name,
         JSON.stringify(input.document),
         input.previewHtml ?? null,
+        input.previewHtml ? "ready" : "failed",
         now,
         input.id,
       );
@@ -160,7 +195,7 @@ export async function upsertProject(
     }
     database
       .prepare(
-        "INSERT INTO projects (id, owner, org_id, name, document, preview_html, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+        "INSERT INTO projects (id, owner, org_id, name, document, preview_html, preview_status, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
       )
       .run(
         input.id,
@@ -169,6 +204,7 @@ export async function upsertProject(
         input.name,
         JSON.stringify(input.document),
         input.previewHtml ?? null,
+        input.previewHtml ? "ready" : "failed",
         now,
         now,
       );
@@ -221,6 +257,18 @@ export async function updateProjectMeta(
   const name = patch.name?.trim() || stored.name;
   const now = new Date().toISOString();
 
+  // Droits d'écriture : propriétaire, ou owner/admin de l'organisation du projet.
+  let writable = stored.owner === owner;
+  if (!writable && stored.orgId) {
+    const sourceRole = database
+      .prepare(
+        "SELECT role FROM organization_members WHERE org_id = ? AND member = ?",
+      )
+      .get(stored.orgId, owner) as { role: string } | undefined;
+    writable = sourceRole?.role === "owner" || sourceRole?.role === "admin";
+  }
+  if (!writable) return undefined;
+
   if (patch.orgId === undefined) {
     database
       .prepare("UPDATE projects SET name = ?, updated_at = ? WHERE id = ?")
@@ -228,20 +276,7 @@ export async function updateProjectMeta(
     return getProject(owner, id);
   }
 
-  // Droits sur l'espace d'origine : propriétaire, ou owner/admin de l'org.
-  let canManageSource = stored.owner === owner;
-  if (!canManageSource && stored.orgId) {
-    const sourceRole = database
-      .prepare(
-        "SELECT role FROM organization_members WHERE org_id = ? AND member = ?",
-      )
-      .get(stored.orgId, owner) as { role: string } | undefined;
-    canManageSource =
-      sourceRole?.role === "owner" || sourceRole?.role === "admin";
-  }
-  if (!canManageSource) return undefined;
-
-  // Droits sur l'espace d'arrivée : au moins membre.
+  // Déplacement : il faut aussi être membre de l'espace d'arrivée.
   if (patch.orgId !== null) {
     const destination = database
       .prepare(
