@@ -3,7 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { auth, signOut } from "@/auth";
 import { isAdmin } from "@/lib/admin";
-import { getActiveSubscription } from "@/lib/billing";
+import { getActiveSubscription, getEffectivePlanId } from "@/lib/billing";
 import { getPlan } from "@/lib/plans";
 import { listOrganizations } from "@/lib/organizations";
 import { listProjects, listPublishedSites, summary } from "@/lib/projects";
@@ -23,7 +23,7 @@ export default async function DashboardPage() {
   const sites = await listPublishedSites(owner);
   const profile = getProfile(owner);
   const subscription = getActiveSubscription(owner);
-  const plan = getPlan(subscription?.planId ?? "free");
+  const plan = getPlan(getEffectivePlanId(owner));
   const organizations = listOrganizations(owner);
 
   return (

@@ -1,4 +1,10 @@
-import { createTemplateProject } from "@spacecraft/components";
+import {
+  completeSite,
+  createElementFromType,
+  createPreset,
+  createTemplateProject,
+} from "@spacecraft/components";
+import { createProject, type Element, type Project } from "@spacecraft/studio-core";
 import { getDatabase } from "./db";
 
 export { TEMPLATE_CATEGORIES } from "./marketplace-constants";
@@ -123,65 +129,232 @@ function creditCreatorEarning(
     );
 }
 
-/** Templates de démonstration (interface en anglais, cohérente partout). */
-const DEMO_SEEDS = [
+/** Propriétaire des templates de démonstration : le compte de Space. */
+const SEED_CREATOR_EMAIL =
+  process.env.SEED_CREATOR_EMAIL ?? "aristhenesainvilusvladimiranto@gmail.com";
+
+/** Nom public du créateur (au lieu de l'email). */
+export function creatorDisplayName(creator: string): string {
+  return creator === SEED_CREATOR_EMAIL ? "Space" : creator;
+}
+
+type SeedSpec = {
+  id: string;
+  name: string;
+  description: string;
+  category: string;
+  price: number;
+  thumbnail: string;
+  build: () => Project;
+};
+
+/** Compose une page complète à partir de sections prédéfinies + footer. */
+function composeProject(
+  name: string,
+  title: string,
+  description: string,
+  sectionIds: string[],
+): Project {
+  const project = createProject(name);
+  const page = project.pages[0];
+  page.title = title;
+  page.description = description;
+  const nav = createElementFromType("nav");
+  nav.props = {
+    brand: name,
+    links: [
+      { label: "Home", href: "/" },
+      { label: "About", href: "/about" },
+      { label: "Contact", href: "/contact" },
+    ],
+  };
+  const sections = sectionIds
+    .map((id) => createPreset(id))
+    .filter((element): element is Element => Boolean(element));
+  const footer = createElementFromType("footer");
+  footer.props = {
+    text: `${name} - made with Space Craft`,
+    copyright: `© 2026 ${name}`,
+  };
+  page.root.children = [nav, ...sections, footer];
+  return completeSite(project, name);
+}
+
+/** Catalogue de démonstration (12 templates, interface en anglais). */
+const DEMO_SEEDS: SeedSpec[] = [
   {
-    source: "restaurant",
+    id: "tpl_seed_restaurant",
     name: "Restaurant Classic",
     description: "Menu cards, WhatsApp ordering, warm atmosphere.",
     category: "Restaurant",
     price: 0,
     thumbnail: "linear-gradient(135deg, #111114, #F42902)",
+    build: () => createTemplateProject("restaurant") as Project,
   },
   {
-    source: "showcase",
+    id: "tpl_seed_showcase",
     name: "Agency Showcase",
     description: "Bold hero, service cards, clean footer.",
     category: "Agency",
     price: 19,
     thumbnail: "linear-gradient(135deg, #F42902, #FF8A5C)",
+    build: () => createTemplateProject("showcase") as Project,
   },
   {
-    source: "portfolio",
+    id: "tpl_seed_portfolio",
     name: "Developer Portfolio",
     description: "Intro, projects, gallery and contact.",
     category: "Portfolio",
     price: 29,
     thumbnail: "linear-gradient(135deg, #C6FB00, #111114)",
+    build: () => createTemplateProject("portfolio") as Project,
   },
-] as const;
+  {
+    id: "tpl_seed_saas",
+    name: "SaaS Launch",
+    description: "Product hero, feature cards, pricing-ready layout.",
+    category: "SaaS",
+    price: 29,
+    thumbnail: "linear-gradient(135deg, #111114, #C6FB00)",
+    build: () => createTemplateProject("saas") as Project,
+  },
+  {
+    id: "tpl_seed_blog",
+    name: "The Signal Blog",
+    description: "Editorial magazine grid with categories.",
+    category: "Blog",
+    price: 19,
+    thumbnail: "linear-gradient(135deg, #FDFDFF, #F42902)",
+    build: () => createTemplateProject("blog") as Project,
+  },
+  {
+    id: "tpl_seed_realestate",
+    name: "Lakay Realty",
+    description: "Dark hero, property listings with prices.",
+    category: "Real estate",
+    price: 39,
+    thumbnail: "linear-gradient(135deg, #111114, #6B6B76)",
+    build: () => createTemplateProject("realestate") as Project,
+  },
+  {
+    id: "tpl_seed_school",
+    name: "Nouvelle Ecole",
+    description: "Bright hero, school programs, admissions CTA.",
+    category: "Education",
+    price: 19,
+    thumbnail: "linear-gradient(135deg, #C6FB00, #FDFDFF)",
+    build: () => createTemplateProject("school") as Project,
+  },
+  {
+    id: "tpl_seed_startup",
+    name: "Startup Landing",
+    description: "Hero, services, pricing, FAQ and CTA - ready to launch.",
+    category: "Landing page",
+    price: 9,
+    thumbnail: "linear-gradient(135deg, #F42902, #111114)",
+    build: () =>
+      composeProject(
+        "Startup Landing",
+        "Launch your startup",
+        "A complete landing page for your next product.",
+        ["hero-centered", "services", "pricing", "faq", "cta"],
+      ),
+  },
+  {
+    id: "tpl_seed_consultant",
+    name: "Consultant One-Pager",
+    description: "Split hero, about and contact - perfect for freelancers.",
+    category: "Business",
+    price: 0,
+    thumbnail: "linear-gradient(135deg, #F4F4F7, #F42902)",
+    build: () =>
+      composeProject(
+        "Consultant One-Pager",
+        "Your name - Consultant",
+        "Strategy, design and delivery for ambitious teams.",
+        ["hero-split", "about", "contact"],
+      ),
+  },
+  {
+    id: "tpl_seed_product",
+    name: "Product Promo",
+    description: "Bold hero, pricing, testimonials and FAQ.",
+    category: "Business",
+    price: 19,
+    thumbnail: "linear-gradient(135deg, #C6FB00, #F42902)",
+    build: () =>
+      composeProject(
+        "Product Promo",
+        "Meet your new favorite product",
+        "One clear promise, proof and a simple price.",
+        ["hero-centered", "pricing", "testimonials", "faq"],
+      ),
+  },
+  {
+    id: "tpl_seed_event",
+    name: "Event Night",
+    description: "Event hero, story, contact and call to action.",
+    category: "Business",
+    price: 0,
+    thumbnail: "linear-gradient(135deg, #111114, #F42902)",
+    build: () =>
+      composeProject(
+        "Event Night",
+        "Space Night - live music",
+        "An evening of kompa, food and friends.",
+        ["hero-centered", "about", "contact", "cta"],
+      ),
+  },
+  {
+    id: "tpl_seed_church",
+    name: "Community Church",
+    description: "Welcome hero, about and contact sections.",
+    category: "Business",
+    price: 0,
+    thumbnail: "linear-gradient(135deg, #FDFDFF, #C6FB00)",
+    build: () =>
+      composeProject(
+        "Community Church",
+        "Welcome home",
+        "A community of faith, hope and service.",
+        ["hero-centered", "about", "contact"],
+      ),
+  },
+];
 
-/** Remplit le marketplace de quelques templates de démonstration au premier lancement. */
+let marketplaceSeeded = false;
+
+/**
+ * Met à jour les templates de démonstration (idempotent par processus).
+ * Le marketplace de démonstration appartient au compte de Space.
+ */
 export function ensureMarketplaceSeeded(): void {
+  if (marketplaceSeeded) return;
+  marketplaceSeeded = true;
+
   const database = getDatabase();
-  const count = database
-    .prepare("SELECT COUNT(*) AS n FROM templates")
-    .get() as { n: number };
-  if (Number(count.n) > 0) {
-    // Uniformise la langue des descriptions de démonstration (anglais).
-    for (const seed of DEMO_SEEDS) {
-      database
-        .prepare(
-          "UPDATE templates SET description = ? WHERE id = ? AND creator = 'spacecraft'",
-        )
-        .run(seed.description, `tpl_seed_${seed.source}`);
-    }
-    return;
-  }
+  // Les anciens seeds système passent sous le compte de Space.
+  database
+    .prepare("UPDATE templates SET creator = ? WHERE creator = 'spacecraft'")
+    .run(SEED_CREATOR_EMAIL);
 
-  const now = new Date().toISOString();
-  const insert = database.prepare(
+  const upsert = database.prepare(
     `INSERT INTO templates (id, creator, name, description, category, price, license, status, thumbnail, document, created_at, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+     ON CONFLICT(id) DO UPDATE SET
+       name = excluded.name,
+       description = excluded.description,
+       category = excluded.category,
+       price = excluded.price,
+       thumbnail = excluded.thumbnail,
+       document = excluded.document,
+       updated_at = excluded.updated_at`,
   );
-  const seeds = DEMO_SEEDS;
-
-  for (const seed of seeds) {
-    const project = createTemplateProject(seed.source);
-    if (!project) continue;
-    insert.run(
-      `tpl_seed_${seed.source}`,
-      "spacecraft",
+  const now = new Date().toISOString();
+  for (const seed of DEMO_SEEDS) {
+    upsert.run(
+      seed.id,
+      SEED_CREATOR_EMAIL,
       seed.name,
       seed.description,
       seed.category,
@@ -189,15 +362,18 @@ export function ensureMarketplaceSeeded(): void {
       "commercial",
       "approved",
       seed.thumbnail,
-      JSON.stringify(project),
+      JSON.stringify(seed.build()),
       now,
       now,
     );
   }
 }
 
-export function listTemplates(filters: TemplateFilters = {}): MarketplaceTemplate[] {
-  let sql = `SELECT ${TEMPLATE_COLUMNS} FROM templates WHERE status = 'approved'`;
+function buildTemplateQuery(
+  filters: TemplateFilters,
+  withDocument: boolean,
+): { sql: string; params: (string | number)[] } {
+  let sql = `SELECT ${withDocument ? "*" : TEMPLATE_COLUMNS} FROM templates WHERE status = 'approved'`;
   const params: (string | number)[] = [];
   if (filters.q) {
     sql += " AND (name LIKE ? OR description LIKE ?)";
@@ -225,11 +401,28 @@ export function listTemplates(filters: TemplateFilters = {}): MarketplaceTemplat
     default:
       sql += " ORDER BY created_at DESC";
   }
+  return { sql, params };
+}
+
+export function listTemplates(filters: TemplateFilters = {}): MarketplaceTemplate[] {
+  const { sql, params } = buildTemplateQuery(filters, false);
   const rows = getDatabase().prepare(sql).all(...params) as Omit<
     TemplateRow,
     "document"
   >[];
   return rows.map(rowToTemplate);
+}
+
+/** Comme listTemplates, mais avec le document complet (aperçus, miniatures réelles). */
+export function listTemplatesWithDocuments(
+  filters: TemplateFilters = {},
+): TemplateWithDocument[] {
+  const { sql, params } = buildTemplateQuery(filters, true);
+  const rows = getDatabase().prepare(sql).all(...params) as TemplateRow[];
+  return rows.map((row) => ({
+    ...rowToTemplate(row),
+    document: JSON.parse(row.document) as unknown,
+  }));
 }
 
 export function getTemplate(id: string): TemplateWithDocument | undefined {

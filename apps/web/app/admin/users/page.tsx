@@ -66,7 +66,11 @@ export default async function AdminUsersPage() {
               {users.map((user) => (
                 <tr key={user.email}>
                   <td>{user.email}</td>
-                  <td>{getPlan(user.planId)?.name ?? user.planId}</td>
+                  <td>
+                    {user.adminRole
+                      ? "Agency (admin)"
+                      : (getPlan(user.planId)?.name ?? user.planId)}
+                  </td>
                   <td>{user.projectCount}</td>
                   <td>{user.adminRole?.replace("_", " ") ?? "-"}</td>
                   <td>{new Date(user.lastSeen).toLocaleString()}</td>

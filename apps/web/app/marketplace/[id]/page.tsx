@@ -1,11 +1,15 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { auth } from "@/auth";
-import { getTemplate, hasPurchased } from "@/lib/marketplace";
-import { exportPageToHtml } from "@spacecraft/components";
-import type { Project } from "@spacecraft/studio-core";
-import "../../dashboard/dashboard.css";
-import "../marketplace.css";
+import {
+  creatorDisplayName,
+  getTemplate,
+  hasPurchased,
+  listTemplates,
+} from "@/lib/marketplace";
+import type { Element, Project } from "@spacecraft/studio-core";
+import "../marketplace-browser.css";
+import "./product.css";
 import PurchaseActions from "./purchase-actions";
 import TemplatePreview from "./template-preview";
 
@@ -21,64 +25,172 @@ export default async function TemplateDetailPage({
   const session = await auth();
   const owner = session?.user?.email ?? null;
   const purchased = owner ? hasPurchased(owner, id) : false;
-
-  // Aperçu : rendu du site uniquement, jamais le document éditable brut.
   const project = template.document as Project;
-  const previewHtml = exportPageToHtml(project, project.pages[0].id);
+
+  // Specs réelles calculées depuis le document (pas de chiffres inventés).
+  let elements = 0;
+  const flags = { form: false, gallery: false, animations: false, nav: false, footer: false };
+  const walk = (element: Element) => {
+    elements++;
+    if (element.type === "form") flags.form = true;
+    if (element.type === "gallery") flags.gallery = true;
+    if (element.type === "nav") flags.nav = true;
+    if (element.type === "footer") flags.footer = true;
+    if ((element.animations ?? []).length) flags.animations = true;
+    for (const child of element.children ?? []) walk(child);
+  };
+  for (const page of project.pages) walk(page.root);
+
+  const related = listTemplates({ category: template.category })
+    .filter((candidate) => candidate.id !== template.id)
+    .slice(0, 3);
 
   return (
-    <main className="dash">
-      <header className="dash-header">
-        <div className="dash-header-inner">
-          <Link className="dash-logo" href="/">
-            Space<span>Craft</span>
+    <main className="mkt-page">
+      <header className="mkt-header">
+        <Link className="mkt-header-logo" href="/">
+          <img src="/logo-spacecraft.webp" alt="" width={28} height={28} />
+          Space<span>Craft</span>
+        </Link>
+        <nav className="mkt-header-nav">
+          <Link className="mkt-header-link" href="/marketplace">
+            ← Marketplace
           </Link>
-          <nav className="dash-nav">
-            <Link className="btn btn-ghost btn-sm" href="/marketplace">
-              ← Marketplace
-            </Link>
-          </nav>
-        </div>
+          <Link className="mkt-header-link" href="/studio">
+            Studio
+          </Link>
+        </nav>
       </header>
 
-      <div className="dash-body">
-        <nav className="tpl-breadcrumb" aria-label="Breadcrumb">
-          <Link href="/marketplace">Marketplace</Link>
-          <span aria-hidden="true">/</span>
-          <span>{template.name}</span>
-        </nav>
+      <div className="prod-wrap">
+        <p className="prod-breadcrumb">
+          <Link href="/marketplace">Marketplace</Link> / {template.name}
+        </p>
 
-        <div className="tpl-layout">
-          <div className="tpl-main">
-            <div className="tpl-head">
-              <span className="mkt-category-badge tpl-category-badge">
-                {template.category}
-              </span>
-              <h1>{template.name}</h1>
-              <p className="tpl-meta">
-                {template.category} · by {template.creator}
+        <div className="prod-layout">
+          <div className="prod-main">
+            <TemplatePreview project={project} />
+
+            <section className="prod-section">
+              <h2>About this template</h2>
+              <p>{template.description}</p>
+              <p className="prod-muted">
+                A complete {project.pages.length}-page website. Customize every
+                element in the studio, then export clean HTML, CSS and JS - or
+                publish it directly.
               </p>
-            </div>
-            <TemplatePreview html={previewHtml} />
+            </section>
+
+            <section className="prod-section">
+              <h2>Pages included</h2>
+              <ul className="prod-pages">
+                {project.pages.map((page) => (
+                  <li key={page.id}>
+                    <span>{page.name}</span>
+                    <code>{page.path}</code>
+                  </li>
+                ))}
+              </ul>
+            </section>
+
+            <section className="prod-section">
+              <h2>Specs</h2>
+              <dl className="prod-specs">
+                <div>
+                  <dt>Category</dt>
+                  <dd>{template.category}</dd>
+                </div>
+                <div>
+                  <dt>Pages</dt>
+                  <dd>{project.pages.length}</dd>
+                </div>
+                <div>
+                  <dt>Elements</dt>
+                  <dd>{elements}</dd>
+                </div>
+                <div>
+                  <dt>Responsive</dt>
+                  <dd>Desktop · Tablet · Mobile</dd>
+                </div>
+                <div>
+                  <dt>Navigation</dt>
+                  <dd>{flags.nav ? "Included" : "—"}</dd>
+                </div>
+                <div>
+                  <dt>Footer</dt>
+                  <dd>{flags.footer ? "Included" : "—"}</dd>
+                </div>
+                <div>
+                  <dt>Form block</dt>
+                  <dd>{flags.form ? "Included" : "—"}</dd>
+                </div>
+                <div>
+                  <dt>Gallery</dt>
+                  <dd>{flags.gallery ? "Included" : "—"}</dd>
+                </div>
+                <div>
+                  <dt>Animations</dt>
+                  <dd>{flags.animations ? "Included" : "—"}</dd>
+                </div>
+                <div>
+                  <dt>Output</dt>
+                  <dd>HTML · CSS · JS</dd>
+                </div>
+              </dl>
+            </section>
+
+            {related.length > 0 && (
+              <section className="prod-section">
+                <h2>More in {template.category}</h2>
+                <ul className="prod-related">
+                  {related.map((candidate) => (
+                    <li key={candidate.id}>
+                      <Link href={`/marketplace/${candidate.id}`}>
+                        <span>{candidate.name}</span>
+                        <em>
+                          {candidate.price === 0 ? "Free" : `$${candidate.price}`}
+                        </em>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
           </div>
 
-          <aside className="tpl-side">
-            <p className="tpl-price">
-              {template.price === 0 ? "Free" : `$${template.price}`}
-            </p>
-            <p className="tpl-desc">{template.description}</p>
-            <PurchaseActions
-              templateId={template.id}
-              price={template.price}
-              initialPurchased={purchased}
-              signedIn={Boolean(owner)}
-            />
-            <ul className="tpl-facts">
-              <li>Full HTML, CSS and JS</li>
-              <li>Responsive (desktop / tablet / mobile)</li>
-              <li>Commercial license</li>
-              <li>README with hosting guides</li>
-            </ul>
+          <aside className="prod-side">
+            <div className="prod-buy">
+              <p className="prod-price">
+                {template.price === 0 ? "Free" : `$${template.price}`}
+              </p>
+              <p className="prod-license">
+                Commercial license included · one site per license
+              </p>
+              <PurchaseActions
+                templateId={template.id}
+                price={template.price}
+                initialPurchased={purchased}
+                signedIn={Boolean(owner)}
+              />
+              <ul className="prod-facts">
+                <li>Full HTML, CSS and JS source code</li>
+                <li>Open in the studio and edit everything</li>
+                <li>Host anywhere: Netlify, Cloudflare, GitHub Pages</li>
+                <li>README with hosting guides</li>
+              </ul>
+            </div>
+
+            <div className="prod-creator">
+              <span className="prod-creator-avatar">
+                {(creatorDisplayName(template.creator)[0] ?? "S").toUpperCase()}
+              </span>
+              <div>
+                <p className="prod-creator-name">
+                  {creatorDisplayName(template.creator)}
+                </p>
+                <p className="prod-creator-role">Template creator</p>
+              </div>
+            </div>
           </aside>
         </div>
       </div>

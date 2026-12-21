@@ -2,8 +2,7 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import type { MouseEvent } from "react";
-import "./marketplace-browser.css";
+import TemplateThumb from "./template-thumb";
 
 export type BrowserTemplate = {
   id: string;
@@ -11,11 +10,12 @@ export type BrowserTemplate = {
   description: string;
   category: string;
   price: number;
-  thumbnail: string;
   creator: string;
+  pages: number;
+  previewHtml: string;
 };
 
-type Sort = "newest" | "price_asc" | "price_desc";
+type Sort = "newest" | "price_asc" | "price_desc" | "name";
 type PriceMode = "all" | "free" | "paid";
 
 export default function MarketplaceBrowser({
@@ -40,137 +40,127 @@ export default function MarketplaceBrowser({
       if (priceMode === "free" && template.price > 0) return false;
       if (priceMode === "paid" && template.price === 0) return false;
       if (q) {
-        const haystack = `${template.name} ${template.description}`.toLowerCase();
+        const haystack =
+          `${template.name} ${template.description} ${template.category}`.toLowerCase();
         if (!haystack.includes(q)) return false;
       }
       return true;
     });
-    if (sort === "price_asc") return [...list].sort((a, b) => a.price - b.price);
-    if (sort === "price_desc") return [...list].sort((a, b) => b.price - a.price);
-    return list;
+    switch (sort) {
+      case "price_asc":
+        return [...list].sort((a, b) => a.price - b.price);
+      case "price_desc":
+        return [...list].sort((a, b) => b.price - a.price);
+      case "name":
+        return [...list].sort((a, b) => a.name.localeCompare(b.name));
+      default:
+        return list;
+    }
   }, [templates, query, category, priceMode, sort]);
-
-  // Inclinaison 3D légère suivant la souris.
-  const tilt = (event: MouseEvent<HTMLAnchorElement>) => {
-    const card = event.currentTarget;
-    const rect = card.getBoundingClientRect();
-    const x = (event.clientX - rect.left) / rect.width - 0.5;
-    const y = (event.clientY - rect.top) / rect.height - 0.5;
-    card.style.setProperty("--rx", `${(-y * 5).toFixed(2)}deg`);
-    card.style.setProperty("--ry", `${(x * 6).toFixed(2)}deg`);
-  };
-
-  const untilt = (event: MouseEvent<HTMLAnchorElement>) => {
-    event.currentTarget.style.setProperty("--rx", "0deg");
-    event.currentTarget.style.setProperty("--ry", "0deg");
-  };
 
   return (
     <>
-      <div className="mkt-toolbar">
-        <input
-          className="mkt-search"
-          type="search"
-          placeholder="Search templates..."
-          value={query}
-          onChange={(event) => setQuery(event.target.value)}
-        />
-        <select
-          className="mkt-select"
-          value={sort}
-          onChange={(event) => setSort(event.target.value as Sort)}
-          aria-label="Sort templates"
-        >
-          <option value="newest">Newest</option>
-          <option value="price_asc">Price: Low to High</option>
-          <option value="price_desc">Price: High to Low</option>
-        </select>
+      <div className="mkt-controls">
+        <div className="mkt-chips">
+          {categories.map((item) => (
+            <button
+              key={item}
+              type="button"
+              className={`mkt-chip${category === item ? " mkt-chip-active" : ""}`}
+              onClick={() => setCategory(item)}
+            >
+              {item}
+            </button>
+          ))}
+          <span className="mkt-chip-sep" aria-hidden="true" />
+          {(
+            [
+              ["all", "All prices"],
+              ["free", "Free"],
+              ["paid", "Paid"],
+            ] as [PriceMode, string][]
+          ).map(([mode, label]) => (
+            <button
+              key={mode}
+              type="button"
+              className={`mkt-chip${priceMode === mode ? " mkt-chip-active" : ""}`}
+              onClick={() => setPriceMode(mode)}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+
+        <div className="mkt-tools">
+          <input
+            className="mkt-tool-input"
+            type="search"
+            placeholder="Search templates…"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+          />
+          <select
+            className="mkt-tool-input"
+            value={sort}
+            onChange={(event) => setSort(event.target.value as Sort)}
+            aria-label="Sort templates"
+          >
+            <option value="newest">Newest</option>
+            <option value="name">Name</option>
+            <option value="price_asc">Price: Low to High</option>
+            <option value="price_desc">Price: High to Low</option>
+          </select>
+        </div>
       </div>
 
-      <div className="mkt-chips">
-        {categories.map((item) => (
+      <div className="mkt-results-head">
+        <p>
+          {filtered.length} template{filtered.length === 1 ? "" : "s"}
+        </p>
+        {(category !== "All" || priceMode !== "all" || query) && (
           <button
-            key={item}
             type="button"
-            className={`mkt-chip${category === item ? " mkt-chip-active" : ""}`}
-            onClick={() => setCategory(item)}
+            className="mkt-reset"
+            onClick={() => {
+              setCategory("All");
+              setPriceMode("all");
+              setQuery("");
+            }}
           >
-            {item}
+            Clear filters
           </button>
-        ))}
-        <span className="mkt-chip-sep" aria-hidden="true" />
-        {(
-          [
-            ["all", "All prices"],
-            ["free", "Free"],
-            ["paid", "Paid"],
-          ] as [PriceMode, string][]
-        ).map(([mode, label]) => (
-          <button
-            key={mode}
-            type="button"
-            className={`mkt-chip${priceMode === mode ? " mkt-chip-active" : ""}`}
-            onClick={() => setPriceMode(mode)}
-          >
-            {label}
-          </button>
-        ))}
+        )}
       </div>
 
-      <p className="mkt-count">
-        {filtered.length} template{filtered.length === 1 ? "" : "s"}
-      </p>
-
-      <ul className="mkt-grid">
+      <ul className="mkt-gallery">
         {filtered.map((template) => (
           <li key={template.id}>
-            <Link
-              className="mkt-card"
-              href={`/marketplace/${template.id}`}
-              onMouseMove={tilt}
-              onMouseLeave={untilt}
-            >
-              <div
-                className="mkt-thumb"
-                style={
-                  template.thumbnail.startsWith("linear-gradient")
-                    ? { background: template.thumbnail }
-                    : {
-                        backgroundImage: `url(${template.thumbnail})`,
-                        backgroundSize: "cover",
-                        backgroundPosition: "center",
-                      }
-                }
-              >
+            <Link className="mkt-tile" href={`/marketplace/${template.id}`}>
+              <div className="mkt-tile-preview">
+                <TemplateThumb
+                  html={template.previewHtml}
+                  title={template.name}
+                />
                 <span
-                  className={`mkt-price${template.price === 0 ? " mkt-price-free" : ""}`}
+                  className={`mkt-tile-price${template.price === 0 ? " mkt-tile-price-free" : ""}`}
                 >
                   {template.price === 0 ? "Free" : `$${template.price}`}
                 </span>
               </div>
-              <div className="mkt-card-body">
+              <div className="mkt-tile-body">
                 <h3>{template.name}</h3>
-                <p>{template.description}</p>
-                <span className="mkt-meta">
-                  {template.category} · by {template.creator}
-                </span>
+                <p className="mkt-tile-meta">
+                  {template.category} · {template.pages} pages · by{" "}
+                  {template.creator}
+                </p>
               </div>
             </Link>
           </li>
         ))}
-
-        <li>
-          <Link className="mkt-card mkt-card-cta" href="/creator">
-            <span className="mkt-cta-glyph">✷</span>
-            <h3>Become a Creator</h3>
-            <p>Publish your own templates and keep 80% on every sale.</p>
-            <span className="mkt-cta-link">Open Creator Studio →</span>
-          </Link>
-        </li>
       </ul>
 
       {!filtered.length && (
-        <p className="dash-empty">No templates match your filters.</p>
+        <p className="mkt-empty">No templates match your filters.</p>
       )}
     </>
   );
