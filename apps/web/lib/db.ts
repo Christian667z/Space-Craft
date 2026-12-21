@@ -178,9 +178,21 @@ export function getDatabase(): DatabaseSync {
   if (!projectColumns.some((column) => column.name === "preview_status")) {
     database.exec("ALTER TABLE projects ADD COLUMN preview_status TEXT");
   }
-  // Migration : une miniature existante est valide (ready), sinon elle sera régénérée.
+  if (!projectColumns.some((column) => column.name === "preview_at")) {
+    database.exec("ALTER TABLE projects ADD COLUMN preview_at TEXT");
+  }
+  if (!projectColumns.some((column) => column.name === "preview_attempts")) {
+    database.exec(
+      "ALTER TABLE projects ADD COLUMN preview_attempts INTEGER NOT NULL DEFAULT 0",
+    );
+  }
+  if (!projectColumns.some((column) => column.name === "preview_last_attempt_at")) {
+    database.exec("ALTER TABLE projects ADD COLUMN preview_last_attempt_at TEXT");
+  }
+  // Migration prudente : une miniature héritée sans horodatage de génération ne
+  // peut pas être prouvée à jour → elle est invalidée et régénérée proprement.
   database.exec(
-    "UPDATE projects SET preview_status = 'ready' WHERE preview_html IS NOT NULL AND preview_status IS NULL",
+    "UPDATE projects SET preview_html = NULL, preview_status = 'failed' WHERE preview_html IS NOT NULL AND preview_at IS NULL",
   );
 
   const profileColumns = database

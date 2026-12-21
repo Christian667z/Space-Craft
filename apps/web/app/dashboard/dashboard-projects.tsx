@@ -55,6 +55,27 @@ export default function DashboardProjects({
   const [deleteTarget, setDeleteTarget] = useState<DashboardProject | null>(null);
   const router = useRouter();
 
+  const refreshPreview = async (id: string) => {
+    try {
+      const response = await fetch(`/api/projects/${id}/preview`, {
+        method: "POST",
+      });
+      if (!response.ok) {
+        const data = (await response.json().catch(() => null)) as {
+          error?: string;
+        } | null;
+        throw new Error(data?.error ?? "Could not refresh the preview.");
+      }
+      router.refresh();
+    } catch (previewError) {
+      setError(
+        previewError instanceof Error
+          ? previewError.message
+          : "Could not refresh the preview.",
+      );
+    }
+  };
+
   const duplicateProject = async (id: string) => {
     try {
       const response = await fetch(`/api/projects/${id}/duplicate`, {
@@ -180,8 +201,14 @@ export default function DashboardProjects({
       const response = await fetch(`/api/projects/${deleteTarget.id}`, {
         method: "DELETE",
       });
-      if (!response.ok) throw new Error("Could not delete the project.");
-      // Retiré de l'interface uniquement si le serveur a confirmé.
+      const data = (await response.json().catch(() => null)) as {
+        deleted?: boolean;
+        error?: string;
+      } | null;
+      // 200 ne suffit pas : le serveur peut répondre { deleted: false }.
+      if (!response.ok || data?.deleted !== true) {
+        throw new Error(data?.error ?? "Could not delete the project.");
+      }
       setProjects((list) => list.filter((p) => p.id !== deleteTarget.id));
       setDeleteTarget(null);
     } catch (deleteError) {
@@ -320,6 +347,14 @@ export default function DashboardProjects({
                 >
                   Open
                 </Link>
+                <button
+                  type="button"
+                  className="dash-link-btn"
+                  title="Regenerate the preview"
+                  onClick={() => refreshPreview(project.id)}
+                >
+                  ⟳
+                </button>
                 <button
                   type="button"
                   className="dash-link-btn"

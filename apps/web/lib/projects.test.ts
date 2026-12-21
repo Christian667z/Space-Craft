@@ -15,6 +15,7 @@ const {
   getProject,
   listProjects,
   ProjectPermissionError,
+  updateProjectMeta,
   upsertProject,
 } = await import("./projects");
 
@@ -100,5 +101,60 @@ describe("projects storage", () => {
     // …ni le supprimer. L'owner de l'organisation, si.
     expect(await deleteProject("member@test.dev", "prj_org")).toBe(false);
     expect(await deleteProject("owner@test.dev", "prj_org")).toBe(true);
+  });
+
+  it("refuses access, rename and deletion to a stranger", async () => {
+    await upsertProject("owner2@test.dev", {
+      id: "prj_private",
+      name: "Private",
+      document: projectDocument("Private"),
+    });
+    expect(
+      await getProject("stranger@test.dev", "prj_private"),
+    ).toBeUndefined();
+    expect(await deleteProject("stranger@test.dev", "prj_private")).toBe(false);
+    expect(
+      await updateProjectMeta("stranger@test.dev", "prj_private", {
+        name: "Hijacked",
+      }),
+    ).toBeUndefined();
+  });
+
+  it("only lets org admins move shared projects between workspaces", async () => {
+    const database = getDatabase();
+    const now = new Date().toISOString();
+    database
+      .prepare(
+        "INSERT INTO organizations (id, name, owner, created_at) VALUES (?, ?, ?, ?)",
+      )
+      .run("org_2", "Second Org", "owner@test.dev", now);
+    database
+      .prepare(
+        "INSERT INTO organization_members (org_id, member, role, created_at) VALUES (?, ?, ?, ?)",
+      )
+      .run("org_2", "member@test.dev", "member", now);
+    database
+      .prepare(
+        "INSERT INTO organization_members (org_id, member, role, created_at) VALUES (?, ?, ?, ?)",
+      )
+      .run("org_2", "owner@test.dev", "member", now);
+
+    await upsertProject("owner@test.dev", {
+      id: "prj_move",
+      name: "Movable",
+      document: projectDocument("Movable"),
+      orgId: "org_1",
+    });
+
+    // Membre des deux orgs mais simple membre de l'org source → refusé.
+    expect(
+      await updateProjectMeta("member@test.dev", "prj_move", { orgId: "org_2" }),
+    ).toBeUndefined();
+
+    // Owner de l'org source → autorisé.
+    const moved = await updateProjectMeta("owner@test.dev", "prj_move", {
+      orgId: "org_2",
+    });
+    expect(moved?.orgId).toBe("org_2");
   });
 });

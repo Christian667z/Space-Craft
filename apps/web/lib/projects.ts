@@ -17,6 +17,11 @@ export type StoredProject = {
   previewHtml?: string;
   /** ready = miniature valide ; failed = à régénérer (jamais affichée comme valide). */
   previewStatus?: PreviewStatus;
+  /** Horodatage de la génération de la miniature affichée. */
+  previewAt?: string;
+  /** Nombre de tentatives de génération (backoff). */
+  previewAttempts: number;
+  previewLastAttemptAt?: string;
   createdAt: string;
   updatedAt: string;
 };
@@ -52,6 +57,9 @@ type ProjectRow = {
   document: string;
   preview_html: string | null;
   preview_status: string | null;
+  preview_at: string | null;
+  preview_attempts: number | null;
+  preview_last_attempt_at: string | null;
   created_at: string;
   updated_at: string;
 };
@@ -75,6 +83,9 @@ function rowToProject(row: ProjectRow): StoredProject {
       row.preview_status === "ready" || row.preview_status === "failed"
         ? row.preview_status
         : undefined,
+    previewAt: row.preview_at ?? undefined,
+    previewAttempts: Number(row.preview_attempts ?? 0),
+    previewLastAttemptAt: row.preview_last_attempt_at ?? undefined,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };
@@ -174,13 +185,14 @@ export async function upsertProject(
     // une ancienne miniature ne doit jamais être affichée comme actuelle.
     database
       .prepare(
-        "UPDATE projects SET name = ?, document = ?, preview_html = ?, preview_status = ?, updated_at = ? WHERE id = ?",
+        "UPDATE projects SET name = ?, document = ?, preview_html = ?, preview_status = ?, preview_at = ?, updated_at = ? WHERE id = ?",
       )
       .run(
         input.name,
         JSON.stringify(input.document),
         input.previewHtml ?? null,
         input.previewHtml ? "ready" : "failed",
+        input.previewHtml ? now : null,
         now,
         input.id,
       );
@@ -195,7 +207,7 @@ export async function upsertProject(
     }
     database
       .prepare(
-        "INSERT INTO projects (id, owner, org_id, name, document, preview_html, preview_status, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        "INSERT INTO projects (id, owner, org_id, name, document, preview_html, preview_status, preview_at, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
       )
       .run(
         input.id,
@@ -205,6 +217,7 @@ export async function upsertProject(
         JSON.stringify(input.document),
         input.previewHtml ?? null,
         input.previewHtml ? "ready" : "failed",
+        input.previewHtml ? now : null,
         now,
         now,
       );
