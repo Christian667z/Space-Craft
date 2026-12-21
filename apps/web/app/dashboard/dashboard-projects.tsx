@@ -47,6 +47,7 @@ export default function DashboardProjects({
   const [sort, setSort] = useState<"updated" | "name">("updated");
   const [view, setView] = useState<"grid" | "list">("grid");
   const [busy, setBusy] = useState(false);
+  const [dialogBusy, setDialogBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [renameTarget, setRenameTarget] = useState<DashboardProject | null>(null);
   const [renameValue, setRenameValue] = useState("");
@@ -126,20 +127,31 @@ export default function DashboardProjects({
   };
 
   const confirmRename = async () => {
-    if (!renameTarget) return;
+    if (!renameTarget || dialogBusy) return;
     const name = renameValue.trim();
-    if (!name) return;
+    if (!name) {
+      setError("Project name cannot be empty.");
+      return;
+    }
     const nextOrgId = renameWorkspace || null;
     const orgChanged = nextOrgId !== (renameTarget.orgId ?? null);
-    const response = await fetch(`/api/projects/${renameTarget.id}`, {
-      method: "PATCH",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({
-        name,
-        ...(orgChanged ? { orgId: nextOrgId } : {}),
-      }),
-    });
-    if (response.ok) {
+    setDialogBusy(true);
+    setError(null);
+    try {
+      const response = await fetch(`/api/projects/${renameTarget.id}`, {
+        method: "PATCH",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          name,
+          ...(orgChanged ? { orgId: nextOrgId } : {}),
+        }),
+      });
+      if (!response.ok) {
+        const data = (await response.json().catch(() => null)) as {
+          error?: string;
+        } | null;
+        throw new Error(data?.error ?? "Could not update the project.");
+      }
       setProjects((list) =>
         list.map((project) =>
           project.id === renameTarget.id
@@ -147,17 +159,40 @@ export default function DashboardProjects({
             : project,
         ),
       );
-    } else {
-      setError("Could not update the project.");
+      setRenameTarget(null);
+    } catch (renameError) {
+      // La boîte de dialogue reste ouverte pour corriger.
+      setError(
+        renameError instanceof Error
+          ? renameError.message
+          : "Could not update the project.",
+      );
+    } finally {
+      setDialogBusy(false);
     }
-    setRenameTarget(null);
   };
 
   const confirmDelete = async () => {
-    if (!deleteTarget) return;
-    await fetch(`/api/projects/${deleteTarget.id}`, { method: "DELETE" });
-    setProjects((list) => list.filter((p) => p.id !== deleteTarget.id));
-    setDeleteTarget(null);
+    if (!deleteTarget || dialogBusy) return;
+    setDialogBusy(true);
+    setError(null);
+    try {
+      const response = await fetch(`/api/projects/${deleteTarget.id}`, {
+        method: "DELETE",
+      });
+      if (!response.ok) throw new Error("Could not delete the project.");
+      // Retiré de l'interface uniquement si le serveur a confirmé.
+      setProjects((list) => list.filter((p) => p.id !== deleteTarget.id));
+      setDeleteTarget(null);
+    } catch (deleteError) {
+      setError(
+        deleteError instanceof Error
+          ? deleteError.message
+          : "Could not delete the project.",
+      );
+    } finally {
+      setDialogBusy(false);
+    }
   };
 
   return (
@@ -360,11 +395,13 @@ export default function DashboardProjects({
                 </option>
               ))}
             </select>
+            {error && <p className="dialog-error">{error}</p>}
             <div className="dialog-actions">
               <button
                 type="button"
                 className="btn btn-ghost btn-sm"
                 onClick={() => setRenameTarget(null)}
+                disabled={dialogBusy}
               >
                 Cancel
               </button>
@@ -372,8 +409,9 @@ export default function DashboardProjects({
                 type="button"
                 className="btn btn-primary btn-sm"
                 onClick={confirmRename}
+                disabled={dialogBusy}
               >
-                Rename
+                {dialogBusy ? "Saving…" : "Rename"}
               </button>
             </div>
           </div>
@@ -397,11 +435,13 @@ export default function DashboardProjects({
             <p className="dialog-text">
               This permanently removes the project and its content.
             </p>
+            {error && <p className="dialog-error">{error}</p>}
             <div className="dialog-actions">
               <button
                 type="button"
                 className="btn btn-ghost btn-sm"
                 onClick={() => setDeleteTarget(null)}
+                disabled={dialogBusy}
               >
                 Cancel
               </button>
@@ -409,8 +449,9 @@ export default function DashboardProjects({
                 type="button"
                 className="btn btn-primary btn-sm"
                 onClick={confirmDelete}
+                disabled={dialogBusy}
               >
-                Delete
+                {dialogBusy ? "Deleting…" : "Delete"}
               </button>
             </div>
           </div>

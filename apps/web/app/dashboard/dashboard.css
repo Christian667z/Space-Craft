@@ -378,6 +378,16 @@
   gap: 8px;
 }
 
+.dialog-error {
+  margin: 0 0 12px;
+  padding: 9px 12px;
+  border-radius: 8px;
+  background: rgba(244, 41, 2, 0.08);
+  color: var(--red-dark);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
 @keyframes dialog-fade {
   from {
     opacity: 0;

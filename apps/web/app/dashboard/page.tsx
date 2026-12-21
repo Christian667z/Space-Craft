@@ -36,10 +36,11 @@ export default async function DashboardPage() {
   const initials = name.slice(0, 2).toUpperCase();
   const handle = owner.split("@")[0];
 
-  // Miniatures mises en cache à la sauvegarde (pas de régénération à chaque visite).
+  // Miniatures mises en cache à la sauvegarde : affichées uniquement si valides.
   const projects = storedProjects.map((project) => ({
     ...summary(project),
-    previewHtml: project.previewHtml,
+    previewHtml:
+      project.previewStatus === "ready" ? project.previewHtml : undefined,
   }));
 
   const activity = [

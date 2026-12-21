@@ -49,7 +49,9 @@ export async function ensureProjectPreviews(owner: string): Promise<void> {
   const database = getDatabase();
   let generated = 0;
   for (const project of projects) {
-    if (project.previewHtml) continue;
+    // Seule une miniature marquée "ready" est considérée comme valide ;
+    // un statut absent ou "failed" déclenche une régénération.
+    if (project.previewHtml && project.previewStatus === "ready") continue;
     if (generated >= BATCH_SIZE) break;
     generated++;
     const preview = renderProjectPreview(project.document);
@@ -57,5 +59,6 @@ export async function ensureProjectPreviews(owner: string): Promise<void> {
       .prepare("UPDATE projects SET preview_html = ?, preview_status = ? WHERE id = ?")
       .run(preview ?? null, preview ? "ready" : "failed", project.id);
     project.previewHtml = preview;
+    project.previewStatus = preview ? "ready" : "failed";
   }
 }

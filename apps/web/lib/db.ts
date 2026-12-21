@@ -7,7 +7,9 @@ import { DatabaseSync } from "node:sqlite";
  * En production : remplacer par PostgreSQL derrière les mêmes repositories.
  */
 const DATA_DIR = path.join(process.cwd(), "data");
-const DB_FILE = path.join(DATA_DIR, "spacecraft.db");
+// Configurable pour les tests (base isolée) ; par défaut la base locale de dev.
+const DB_FILE =
+  process.env.SPACECRAFT_DB_PATH ?? path.join(DATA_DIR, "spacecraft.db");
 
 const globalForDb = globalThis as unknown as {
   spacecraftDb?: DatabaseSync;
@@ -15,7 +17,7 @@ const globalForDb = globalThis as unknown as {
 
 export function getDatabase(): DatabaseSync {
   if (globalForDb.spacecraftDb) return globalForDb.spacecraftDb;
-  mkdirSync(DATA_DIR, { recursive: true });
+  mkdirSync(path.dirname(DB_FILE), { recursive: true });
   const database = new DatabaseSync(DB_FILE);
   database.exec(`
     PRAGMA journal_mode = WAL;
@@ -176,6 +178,10 @@ export function getDatabase(): DatabaseSync {
   if (!projectColumns.some((column) => column.name === "preview_status")) {
     database.exec("ALTER TABLE projects ADD COLUMN preview_status TEXT");
   }
+  // Migration : une miniature existante est valide (ready), sinon elle sera régénérée.
+  database.exec(
+    "UPDATE projects SET preview_status = 'ready' WHERE preview_html IS NOT NULL AND preview_status IS NULL",
+  );
 
   const profileColumns = database
     .prepare("PRAGMA table_info(profiles)")
