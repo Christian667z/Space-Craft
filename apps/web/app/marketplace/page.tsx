@@ -11,6 +11,7 @@ import {
 } from "@/lib/marketplace";
 import { enqueue } from "@/lib/jobs";
 import { ensureTemplatePreviews } from "@/lib/preview";
+import { getProfile } from "@/lib/profiles";
 import "./marketplace-browser.css";
 import MarketplaceBrowser from "./marketplace-browser";
 
@@ -24,6 +25,10 @@ export default async function MarketplacePage() {
   const session = await auth();
   const owner = session?.user?.email ?? null;
   const favoriteIds = owner ? listFavoriteIds(owner) : [];
+  const profile = owner ? getProfile(owner) : undefined;
+  const userName =
+    profile?.displayName || session?.user?.name || owner?.split("@")[0] || "";
+  const initials = userName.slice(0, 2).toUpperCase();
 
   // Aperçu réel : la première page de chaque template, rendue en HTML statique.
   const items = templates.map((template) => {
@@ -82,6 +87,22 @@ export default async function MarketplacePage() {
           <Link className="mkt-header-link" href="/dashboard">
             Dashboard
           </Link>
+          {owner ? (
+            <Link className="mkt-header-user" href="/dashboard">
+              {profile?.avatarUrl ? (
+                <img className="mkt-header-avatar" src={profile.avatarUrl} alt="" />
+              ) : (
+                <span className="mkt-header-avatar mkt-header-avatar-fallback">
+                  {initials}
+                </span>
+              )}
+              {userName}
+            </Link>
+          ) : (
+            <Link className="mkt-header-link" href="/signin">
+              Sign in
+            </Link>
+          )}
         </nav>
       </header>
 

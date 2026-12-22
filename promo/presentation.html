@@ -1,0 +1,571 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Space Craft · Présentation</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --red:#F42902; --red-dark:#C91F00; --lime:#C6FB00; --paper:#FDFDFF;
+  --ink:#111114; --grey:#6B6B76; --surface:#F4F4F7;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{
+  background:#08080a; overflow:hidden;
+  display:flex; align-items:center; justify-content:center;
+  font-family:Inter, system-ui, sans-serif;
+  color:var(--paper);
+}
+#stage{
+  position:relative; flex:none;
+  width:1600px; height:900px;
+  background:var(--ink);
+  overflow:hidden;
+  transform-origin:center center;
+}
+
+/* ── fond ─────────────────────────────────────── */
+.bg-grid{
+  position:absolute; inset:0; pointer-events:none;
+  background-image:radial-gradient(circle, rgba(253,253,255,.07) 1px, transparent 1.3px);
+  background-size:30px 30px;
+  -webkit-mask-image:radial-gradient(ellipse at 50% 45%, #000 25%, transparent 72%);
+  mask-image:radial-gradient(ellipse at 50% 45%, #000 25%, transparent 72%);
+}
+.glow{position:absolute;border-radius:50%;filter:blur(110px);pointer-events:none}
+.glow-red{
+  width:760px;height:760px;left:-280px;bottom:-320px;
+  background:radial-gradient(circle, rgba(244,41,2,.5), transparent 65%);
+  animation:drift 14s ease-in-out infinite alternate;
+}
+.glow-lime{
+  width:700px;height:700px;right:-300px;top:-340px;
+  background:radial-gradient(circle, rgba(198,251,0,.22), transparent 65%);
+  animation:drift 18s ease-in-out infinite alternate-reverse;
+}
+@keyframes drift{to{transform:translate(60px,-40px)}}
+
+/* ── scènes ───────────────────────────────────── */
+.scene{
+  position:absolute; inset:0;
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  opacity:0; transition:opacity .6s ease;
+  pointer-events:none;
+}
+.scene.on{opacity:1}
+
+/* ── scène 1 : intro ──────────────────────────── */
+.intro{gap:30px}
+.logo-big svg{width:210px;height:182px;overflow:visible;animation:floaty 6s ease-in-out infinite}
+@keyframes floaty{50%{transform:translateY(-8px)}}
+.shard{
+  transform-box:fill-box; transform-origin:center;
+  opacity:0;
+  transition:transform .8s cubic-bezier(.2,.9,.25,1), opacity .5s ease;
+}
+.s-black{fill:var(--paper);transform:translate(-90px,50px) rotate(-20deg) scale(.5);transition-delay:.1s}
+.s-red{fill:var(--red);transform:translate(100px,40px) rotate(18deg) scale(.5);transition-delay:.28s}
+.s-lime1{fill:var(--lime);transform:translate(-30px,90px) rotate(8deg) scale(.5);transition-delay:.46s}
+.intro.on .shard{opacity:1;transform:none}
+
+.wordmark{
+  display:flex; align-items:center; gap:22px;
+  font-family:'Space Grotesk',Inter,sans-serif; font-weight:700;
+  font-size:116px; letter-spacing:-.045em; line-height:1;
+  opacity:0; transform:translateY(34px);
+  transition:opacity .7s ease .7s, transform .7s cubic-bezier(.2,.9,.25,1) .7s;
+}
+.intro.on .wordmark{opacity:1;transform:none}
+.wordmark .craft{color:var(--red)}
+.wordmark .caret{width:12px;height:74px;background:var(--lime);animation:blink 1.1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+.tagline{
+  font-family:'JetBrains Mono',monospace; font-size:15px;
+  letter-spacing:.42em; text-transform:uppercase; color:var(--grey);
+  opacity:0; transform:translateY(14px);
+  transition:opacity .6s ease 1.05s, transform .6s ease 1.05s;
+}
+.intro.on .tagline{opacity:1;transform:none}
+
+/* ── scène 2 : studio ────────────────────────── */
+.studio{gap:26px}
+.browser{
+  position:relative; width:1080px; height:600px;
+  background:var(--paper); border-radius:20px; overflow:hidden;
+  color:var(--ink);
+  box-shadow:0 50px 140px rgba(0,0,0,.6), 0 0 0 1px rgba(253,253,255,.09);
+  opacity:0; transform:translateY(60px) scale(.96);
+  transition:opacity .7s ease .15s, transform .8s cubic-bezier(.2,.9,.25,1) .15s;
+}
+.studio.on .browser{opacity:1;transform:none}
+.bbar{
+  height:46px; background:var(--surface); border-bottom:1px solid #e8e8ee;
+  display:flex; align-items:center; gap:14px; padding:0 18px;
+}
+.dots{display:flex;gap:6px}
+.dot{width:10px;height:10px;border-radius:50%;display:block}
+.dot.r{background:var(--red)} .dot.y{background:var(--lime)} .dot.g{background:#d8d8e0}
+.url{
+  flex:1; max-width:430px; margin:0 auto;
+  background:#fff; border:1px solid #e8e8ee; border-radius:8px;
+  padding:6px 14px; text-align:center;
+  font-family:'JetBrains Mono',monospace; font-size:12.5px; color:var(--grey);
+}
+.bbody{display:grid;grid-template-columns:250px 1fr;height:calc(100% - 46px)}
+.side{
+  background:var(--surface); border-right:1px solid #e8e8ee;
+  padding:20px 18px; display:flex; flex-direction:column; gap:14px;
+}
+.side h4{font-family:'Space Grotesk';font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--grey)}
+.tpls{display:flex;flex-direction:column;gap:10px}
+.tpl{
+  position:relative; display:flex; align-items:center; gap:12px;
+  background:#fff; border:1px solid #ececf1; border-radius:12px; padding:9px;
+  transition:border-color .3s, box-shadow .3s;
+}
+.thumb{
+  width:62px; height:46px; border-radius:8px; background:#f2f2f6;
+  position:relative; overflow:hidden; flex:none;
+}
+.thumb::before{
+  content:''; position:absolute; left:9px; right:9px; top:8px; height:7px;
+  border-radius:3px; background:currentColor; opacity:.9;
+}
+.thumb::after{
+  content:''; position:absolute; left:9px; right:9px; bottom:8px; height:16px;
+  border-radius:4px; background:rgba(17,17,20,.14);
+}
+.t1{color:var(--red)} .t2{color:var(--ink)} .t3{color:#9a9aa4}
+.tpl b{display:block;font-family:'Space Grotesk';font-size:14px;line-height:1.2}
+.tpl span{font-size:11px;color:var(--grey)}
+.studio.pick-tpl #tpl-2{border-color:var(--red);box-shadow:0 0 0 3px rgba(244,41,2,.14)}
+.studio.pick-tpl #tpl-2::after{
+  content:'✓'; position:absolute; right:-7px; top:-7px;
+  width:19px; height:19px; border-radius:50%;
+  background:var(--red); color:#fff; font-size:11px; font-weight:700;
+  display:grid; place-items:center;
+}
+.side-note{margin-top:auto;font-family:'JetBrains Mono',monospace;font-size:11px;line-height:1.6;color:var(--grey)}
+
+.canvas{position:relative;padding:26px 30px}
+.preview{
+  height:100%; background:#fff; border:1px solid #ececf1; border-radius:14px;
+  overflow:hidden; display:flex; flex-direction:column;
+  --accent:var(--red);
+}
+.pv-nav{
+  height:50px; flex:none; display:flex; align-items:center; justify-content:space-between;
+  padding:0 20px; border-bottom:1px solid #f0f0f4;
+}
+.pv-logo{display:flex;align-items:center;gap:9px;font-family:'Space Grotesk';font-weight:700;font-size:15px}
+.pv-logo .sq{width:15px;height:15px;border-radius:4px;background:var(--accent);transition:background .45s}
+.pv-menu{display:flex;gap:12px}
+.pv-menu span{width:36px;height:6px;border-radius:3px;background:#e5e5ec}
+.pv-hero{
+  flex:1; display:flex; flex-direction:column; justify-content:center; gap:16px;
+  padding:0 48px;
+  background:radial-gradient(620px 320px at 18% 12%, color-mix(in srgb, var(--accent) 13%, transparent), transparent 70%);
+  transition:background .45s;
+}
+.pv-eyebrow{font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:.28em;color:var(--grey)}
+.pv-title{font-family:'Space Grotesk';font-weight:700;font-size:50px;line-height:1.02;letter-spacing:-.03em}
+.pv-title em{font-style:normal;color:var(--accent);transition:color .45s}
+.pv-sub{font-size:14px;color:var(--grey);max-width:360px;line-height:1.5}
+.pv-btn{
+  align-self:flex-start; display:inline-flex; align-items:center; gap:10px;
+  background:var(--accent); color:#fff;
+  font-family:'Space Grotesk'; font-weight:700; font-size:15px;
+  padding:13px 24px; border-radius:10px;
+  box-shadow:0 10px 26px color-mix(in srgb, var(--accent) 32%, transparent);
+  transition:background .45s, color .45s;
+}
+.studio.c-lime .preview{--accent:var(--lime)}
+.studio.c-red .preview{--accent:var(--red)}
+.studio.c-lime .pv-btn{color:var(--ink)}
+.studio.press-cta .pv-btn{animation:press .4s ease}
+@keyframes press{0%{transform:scale(1)}40%{transform:scale(.93)}100%{transform:scale(1)}}
+
+.swatches{
+  position:absolute; right:26px; bottom:20px;
+  display:flex; align-items:center; gap:10px;
+  background:#fff; border-radius:14px; padding:10px 12px;
+  box-shadow:0 14px 44px rgba(17,17,20,.2);
+}
+.sw{position:relative;width:26px;height:26px;border-radius:8px;display:block}
+.sw.red{background:var(--red)} .sw.lime{background:var(--lime)}
+.sw.ink{background:var(--ink)} .sw.paper{background:var(--paper);box-shadow:inset 0 0 0 1.5px #e2e2e8}
+.sw::after{
+  content:''; position:absolute; inset:-6px; border-radius:11px;
+  border:2px solid var(--ink); opacity:0; transform:scale(.85); transition:.25s;
+}
+.studio.c-lime .sw.lime::after,
+.studio.c-red .sw.red::after{opacity:1;transform:none}
+
+.cursor{
+  position:absolute; left:0; top:0; z-index:6;
+  transform:translate(820px,420px);
+  transition:transform .75s cubic-bezier(.3,.8,.3,1);
+  filter:drop-shadow(0 6px 14px rgba(0,0,0,.35));
+  pointer-events:none;
+}
+.cursor::after{
+  content:''; position:absolute; left:-8px; top:-8px;
+  width:36px; height:36px; border-radius:50%;
+  border:2px solid var(--red); opacity:0;
+}
+.studio.pick-tpl .cursor::after{animation:clickPulse .55s ease forwards}
+@keyframes clickPulse{0%{opacity:.9;transform:scale(.4)}100%{opacity:0;transform:scale(1.5)}}
+
+.caption{
+  font-family:'JetBrains Mono',monospace; font-size:15px;
+  letter-spacing:.24em; text-transform:uppercase; color:var(--grey);
+  opacity:0; transform:translateY(12px);
+  transition:opacity .6s ease .5s, transform .6s ease .5s;
+}
+.studio.on .caption{opacity:1;transform:none}
+
+/* ── scène 3 : export ────────────────────────── */
+.export{gap:30px}
+.cta{
+  display:flex; align-items:center; gap:16px;
+  background:var(--red); color:#fff;
+  font-family:'Space Grotesk'; font-weight:700; font-size:34px;
+  padding:22px 46px; border-radius:18px;
+  box-shadow:0 24px 70px rgba(244,41,2,.45), inset 0 1px 0 rgba(255,255,255,.18);
+  opacity:0; transform:translateY(30px) scale(.92);
+  transition:opacity .55s ease, transform .6s cubic-bezier(.2,.9,.25,1);
+}
+.export.cta-on .cta{opacity:1;transform:none}
+.export.press .cta{animation:press .45s ease}
+
+.codebox{
+  width:840px; background:#17171c; border:1px solid #282832;
+  border-radius:16px; overflow:hidden;
+  box-shadow:0 40px 100px rgba(0,0,0,.55);
+  opacity:0; transform:translateY(26px) scale(.97);
+  transition:opacity .6s ease .15s, transform .6s ease .15s;
+}
+.export.burst .codebox{opacity:1;transform:none}
+.code-head{
+  height:38px; display:flex; align-items:center; gap:7px;
+  padding:0 16px; background:#1d1d24; border-bottom:1px solid #282832;
+}
+.code-name{margin-left:8px;font-family:'JetBrains Mono',monospace;font-size:12px;color:#7c7c8a}
+.code{padding:18px 24px;font-family:'JetBrains Mono',monospace;font-size:16px;line-height:1.95}
+.code-line{
+  opacity:0; transform:translateX(-18px); white-space:pre;
+  transition:opacity .45s ease, transform .45s ease;
+  transition-delay:calc(var(--i) * 110ms + 250ms);
+}
+.export.burst .code-line{opacity:1;transform:none}
+.k{color:#ff8a6b} .s{color:var(--lime)} .p{color:#6f6f7d}
+.t{color:#fff} .c{color:#7c7c8a}
+
+.chips{
+  display:flex; gap:12px;
+  opacity:0; transform:translateY(12px);
+  transition:opacity .5s ease, transform .5s ease;
+}
+.export.chips-on .chips{opacity:1;transform:none}
+.chip{
+  display:flex; align-items:center; gap:8px;
+  font-family:'JetBrains Mono',monospace; font-size:14px; color:#d9d9e2;
+  background:#1c1c23; border:1px solid #2c2c36; border-radius:10px;
+  padding:9px 15px;
+}
+.chip i{width:8px;height:8px;border-radius:50%;display:block}
+
+/* ── scène 4 : fin ──────────────────────────── */
+.endcard{gap:36px}
+.end-logo{
+  display:flex; align-items:center; gap:16px;
+  opacity:0; transform:translateY(16px);
+  transition:opacity .6s ease .1s, transform .6s ease .1s;
+}
+.endcard.on .end-logo{opacity:1;transform:none}
+.end-logo span{font-family:'Space Grotesk';font-weight:700;font-size:38px;letter-spacing:-.02em}
+.endcard h1{
+  font-family:'Space Grotesk'; font-weight:700;
+  font-size:88px; line-height:1.04; letter-spacing:-.04em;
+  text-align:center;
+}
+.endcard h1 span{display:block}
+.l1{opacity:0;transform:translateY(44px);transition:opacity .7s cubic-bezier(.2,.9,.25,1), transform .7s cubic-bezier(.2,.9,.25,1)}
+.l2{opacity:0;transform:translateY(44px);transition:opacity .7s cubic-bezier(.2,.9,.25,1) .12s, transform .7s cubic-bezier(.2,.9,.25,1) .12s}
+.endcard.line1 .l1,
+.endcard.line2 .l2{opacity:1;transform:none}
+.l2 em{font-style:normal;color:var(--lime)}
+.end-meta{
+  display:flex; align-items:center; gap:12px;
+  font-family:'JetBrains Mono',monospace; font-size:13px;
+  letter-spacing:.26em; color:var(--grey);
+  opacity:0; transition:opacity .6s ease;
+}
+.endcard.meta-on .end-meta{opacity:1}
+.end-colors{display:flex;gap:8px;opacity:0;transition:opacity .6s ease .15s}
+.endcard.meta-on .end-colors{opacity:1}
+.end-colors i{width:26px;height:10px;border-radius:5px;display:block}
+.end-colors i.outline{box-shadow:inset 0 0 0 1.5px var(--paper)}
+.endcard.on.fade{opacity:0;transition:opacity .7s ease}
+
+/* ── divers ─────────────────────────────────── */
+.hint{
+  position:fixed; left:50%; bottom:16px; transform:translateX(-50%);
+  font-family:'JetBrains Mono',monospace; font-size:12px;
+  letter-spacing:.18em; color:#5c5c66; pointer-events:none;
+  animation:hintOut .8s ease 5s forwards;
+}
+@keyframes hintOut{to{opacity:0}}
+
+/* mode seek : ?t=secondes → image figée, sans transitions */
+.seek *,.seek *::before,.seek *::after{
+  transition:none !important;
+  animation:none !important;
+}
+.seek .hint{display:none}
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="mark" viewBox="0 0 120 104">
+    <polygon points="58,6 58,58 12,100" fill="#FDFDFF"/>
+    <polygon points="62,6 108,100 62,58" fill="#F42902"/>
+    <polygon points="14,100 60,60 106,100 88,100 60,76 32,100" fill="#C6FB00"/>
+  </symbol>
+</svg>
+
+<div id="stage">
+  <div class="bg-grid"></div>
+  <div class="glow glow-red"></div>
+  <div class="glow glow-lime"></div>
+
+  <!-- 1 · intro -->
+  <section class="scene intro">
+    <div class="logo-big">
+      <svg viewBox="0 0 120 104" aria-label="Space Craft">
+        <polygon class="shard s-black" points="58,6 58,58 12,100"/>
+        <polygon class="shard s-red" points="62,6 108,100 62,58"/>
+        <polygon class="shard s-lime1" points="14,100 60,60 106,100 88,100 60,76 32,100"/>
+      </svg>
+    </div>
+    <div class="wordmark">
+      <span class="space">Space</span>
+      <span class="craft">Craft</span>
+      <span class="caret"></span>
+    </div>
+    <div class="tagline">Sites statiques · personnalisables · à ton image</div>
+  </section>
+
+  <!-- 2 · studio -->
+  <section class="scene studio">
+    <div class="browser">
+      <div class="bbar">
+        <div class="dots"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span></div>
+        <div class="url">spacecraft.studio/templates/neige</div>
+      </div>
+      <div class="bbody">
+        <aside class="side">
+          <h4>Templates</h4>
+          <div class="tpls">
+            <div class="tpl" id="tpl-1"><div class="thumb t1"></div><div class="tpl-meta"><b>Studio Punk</b><span>Landing · dark</span></div></div>
+            <div class="tpl" id="tpl-2"><div class="thumb t2"></div><div class="tpl-meta"><b>Neige</b><span>Portfolio · light</span></div></div>
+            <div class="tpl" id="tpl-3"><div class="thumb t3"></div><div class="tpl-meta"><b>Encre</b><span>SaaS · dark</span></div></div>
+          </div>
+          <div class="side-note">Le code complet<br>est inclus.</div>
+        </aside>
+        <main class="canvas">
+          <div class="preview">
+            <div class="pv-nav">
+              <div class="pv-logo"><span class="sq"></span>Space Craft</div>
+              <div class="pv-menu"><span></span><span></span><span></span></div>
+            </div>
+            <div class="pv-hero">
+              <div class="pv-eyebrow">TEMPLATE · NEIGE</div>
+              <div class="pv-title">Ton studio,<br><em>ton style.</em></div>
+              <div class="pv-sub">Choisis un template, personnalise-le en ligne, récupère tout le code.</div>
+              <div class="pv-btn">Acheter ce template →</div>
+            </div>
+          </div>
+          <div class="swatches">
+            <span class="sw red"></span>
+            <span class="sw lime"></span>
+            <span class="sw ink"></span>
+            <span class="sw paper"></span>
+          </div>
+        </main>
+      </div>
+      <svg class="cursor" width="26" height="26" viewBox="0 0 20 22">
+        <path d="M2 1 L2 19 L6.5 15 L9.5 21 L12.5 19.5 L9.5 13.5 L15 13.5 Z"
+              fill="#FDFDFF" stroke="#111114" stroke-width="1.4" stroke-linejoin="round"/>
+      </svg>
+    </div>
+    <div class="caption">Choisis · Personnalise · Récupère le code</div>
+  </section>
+
+  <!-- 3 · export -->
+  <section class="scene export">
+    <div class="cta">
+      <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+           stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 3v12"/><path d="m6 10 6 6 6-6"/><path d="M4 21h16"/>
+      </svg>
+      Télécharger le code
+    </div>
+    <div class="codebox">
+      <div class="code-head">
+        <span class="dot r"></span><span class="dot y"></span><span class="dot g"></span>
+        <span class="code-name">mon-site/index.html</span>
+      </div>
+      <div class="code">
+        <div class="code-line" style="--i:0"><span class="p">&lt;</span><span class="t">template</span> <span class="k">id</span><span class="p">=</span><span class="s">"studio-punk"</span><span class="p">&gt;</span></div>
+        <div class="code-line" style="--i:1">  <span class="p">&lt;</span><span class="t">hero</span> <span class="k">accent</span><span class="p">=</span><span class="s">"#F42902"</span> <span class="p">/&gt;</span></div>
+        <div class="code-line" style="--i:2"><span class="k">:root</span> <span class="p">{</span> <span class="k">--brand</span><span class="p">:</span> <span class="s">#F42902</span><span class="p">;</span> <span class="p">}</span></div>
+        <div class="code-line" style="--i:3"><span class="p">.</span><span class="t">btn</span> <span class="p">{</span> <span class="k">background</span><span class="p">:</span> <span class="s">var(--brand)</span><span class="p">;</span> <span class="p">}</span></div>
+        <div class="code-line" style="--i:4">hero<span class="p">.</span><span class="k">classList</span><span class="p">.</span><span class="k">add</span><span class="p">(</span><span class="s">'ready'</span><span class="p">);</span></div>
+        <div class="code-line" style="--i:5"><span class="k">export default</span> monSite<span class="p">;</span> <span class="c">// prêt à héberger</span></div>
+      </div>
+    </div>
+    <div class="chips">
+      <span class="chip"><i style="background:#F42902"></i>index.html</span>
+      <span class="chip"><i style="background:#C6FB00"></i>style.css</span>
+      <span class="chip"><i style="background:#FDFDFF"></i>script.js</span>
+      <span class="chip"><i style="background:#6B6B76"></i>assets/</span>
+    </div>
+  </section>
+
+  <!-- 4 · fin -->
+  <section class="scene endcard">
+    <div class="end-logo">
+      <svg width="56" height="48" aria-label="Space Craft"><use href="#mark"/></svg>
+      <span>Space Craft</span>
+    </div>
+    <h1>
+      <span class="l1">Personnalise ton site.</span>
+      <span class="l2">Récupère <em>ton code</em>.</span>
+    </h1>
+    <div class="end-meta">
+      <span>SPACE CRAFT</span><span>·</span>
+      <span>GITHUB.COM/CHRISTIAN667Z</span><span>·</span>
+      <span>PRÉ-LANCEMENT</span>
+    </div>
+    <div class="end-colors">
+      <i style="background:var(--red)"></i>
+      <i style="background:var(--lime)"></i>
+      <i style="background:var(--paper)"></i>
+      <i class="outline"></i>
+    </div>
+  </section>
+</div>
+
+<div class="hint">Espace : pause · R : relancer</div>
+
+<script>
+(() => {
+  const stage = document.getElementById('stage');
+  const cursor = document.querySelector('.cursor');
+  const browserEl = document.querySelector('.browser');
+  const intro = document.querySelector('.intro');
+  const studio = document.querySelector('.studio');
+  const exportS = document.querySelector('.export');
+  const endcard = document.querySelector('.endcard');
+  const LOOP = 16000;
+
+  function fit(){
+    const s = Math.min(innerWidth / 1600, innerHeight / 900);
+    stage.style.transform = `scale(${s})`;
+  }
+  addEventListener('resize', fit);
+  fit();
+
+  function reset(){
+    intro.className = 'scene intro';
+    studio.className = 'scene studio';
+    exportS.className = 'scene export';
+    endcard.className = 'scene endcard';
+  }
+
+  function pointAt(sel){
+    const el = document.querySelector(sel);
+    if (!el) return;
+    const b = browserEl.getBoundingClientRect();
+    const r = el.getBoundingClientRect();
+    const s = stage.getBoundingClientRect().width / 1600;
+    const x = (r.left + r.width / 2 - b.left) / s;
+    const y = (r.top + r.height / 2 - b.top) / s;
+    cursor.style.transform = `translate(${x - 3}px, ${y - 2}px)`;
+  }
+
+  const events = [
+    [0,     () => intro.classList.add('on')],
+    [3200,  () => intro.classList.remove('on')],
+    [3500,  () => studio.classList.add('on')],
+    [4500,  () => pointAt('#tpl-2 .thumb')],
+    [5000,  () => studio.classList.add('pick-tpl')],
+    [5600,  () => pointAt('.sw.lime')],
+    [6100,  () => { studio.classList.remove('c-red','c-lime');  studio.classList.add('c-lime'); }],
+    [6600,  () => pointAt('.sw.red')],
+    [7000,  () => { studio.classList.remove('c-lime','c-red');  studio.classList.add('c-red'); }],
+    [7500,  () => pointAt('.pv-btn')],
+    [7900,  () => studio.classList.add('press-cta')],
+    [8400,  () => studio.classList.remove('on')],
+    [8700,  () => exportS.classList.add('on')],
+    [9000,  () => exportS.classList.add('cta-on')],
+    [9500,  () => exportS.classList.add('press')],
+    [9800,  () => exportS.classList.add('burst')],
+    [10700, () => exportS.classList.add('chips-on')],
+    [11600, () => exportS.classList.remove('on')],
+    [11900, () => endcard.classList.add('on')],
+    [12100, () => endcard.classList.add('line1')],
+    [12600, () => endcard.classList.add('line2')],
+    [13300, () => endcard.classList.add('meta-on')],
+    [15000, () => endcard.classList.add('fade')],
+  ];
+
+  let start = performance.now();
+  let lastT = 0;
+  let fired = new Set();
+  let paused = false;
+  let pausedAt = 0;
+
+  function tick(now){
+    requestAnimationFrame(tick);
+    if (paused) return;
+    const t = (now - start) % LOOP;
+    if (t < lastT){ fired.clear(); reset(); }
+    for (let i = 0; i < events.length; i++){
+      if (t >= events[i][0] && !fired.has(i)){ fired.add(i); events[i][1](); }
+    }
+    lastT = t;
+  }
+
+  const seekParam = new URLSearchParams(location.search).get('t');
+  if (seekParam !== null){
+    document.documentElement.classList.add('seek');
+    paused = true;
+    const target = Math.max(0, (parseFloat(seekParam) || 0) * 1000);
+    reset();
+    for (const [time, fn] of events){ if (time <= target) fn(); }
+    lastT = target;
+  } else {
+    requestAnimationFrame(tick);
+  }
+
+  addEventListener('keydown', e => {
+    if (e.code === 'Space'){
+      e.preventDefault();
+      if (!paused){ paused = true; pausedAt = performance.now(); }
+      else { paused = false; start += performance.now() - pausedAt; }
+    }
+    if (e.key === 'r' || e.key === 'R'){
+      start = performance.now(); lastT = 0; fired.clear(); reset();
+    }
+  });
+})();
+</script>
+</body>
+</html>

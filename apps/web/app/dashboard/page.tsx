@@ -2,6 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { auth, signOut } from "@/auth";
+import HandleChip from "../components/handle-chip";
+import WorkspaceSideLinks from "../components/workspace-side-links";
+import { listActivity } from "@/lib/activity";
 import { isAdmin } from "@/lib/admin";
 import { getActiveSubscription, getEffectivePlanId } from "@/lib/billing";
 import { listOrganizations } from "@/lib/organizations";
@@ -45,18 +48,7 @@ export default async function DashboardPage() {
       project.previewStatus === "ready" ? project.previewHtml : undefined,
   }));
 
-  const activity = [
-    ...storedProjects.slice(0, 6).map((project) => ({
-      at: project.updatedAt,
-      text: `Project "${project.name}" updated`,
-    })),
-    ...sites.slice(0, 6).map((site) => ({
-      at: site.publishedAt,
-      text: `Site ${site.url} published`,
-    })),
-  ]
-    .sort((a, b) => b.at.localeCompare(a.at))
-    .slice(0, 8);
+  const activity = listActivity(owner, 8);
 
   // Vraie date de création du compte (table users), pas une approximation.
   const createdAt = getUserCreatedAt(owner);
@@ -127,7 +119,7 @@ export default async function DashboardPage() {
             <div className="workspace-avatar">{initials}</div>
           )}
           <h1>{name}&rsquo;s Workspace</h1>
-          <p className="workspace-handle">@{handle}</p>
+          <HandleChip handle={handle} />
           <p className="workspace-bio">
             {profile?.bio ||
               "Building websites with Space Craft - templates, code and creative work."}
@@ -142,19 +134,19 @@ export default async function DashboardPage() {
             </li>
           </ul>
 
-          <nav className="workspace-side-links">
-            <Link href="/account">Account settings</Link>
-            <Link href="/billing">Billing &amp; plan</Link>
-            <Link href="/team">Team &amp; workspaces</Link>
-            {isAdmin(owner) && <Link href="/admin">Admin</Link>}
-          </nav>
+          <WorkspaceSideLinks admin={isAdmin(owner)} />
 
           {activity.length > 0 && (
             <div className="workspace-activity">
-              <p className="workspace-activity-title">Recent activity</p>
+              <p className="workspace-activity-title">
+                Recent activity
+                <Link className="workspace-activity-more" href="/activity">
+                  View all →
+                </Link>
+              </p>
               <ul>
                 {activity.map((item) => (
-                  <li key={`${item.at}-${item.text}`}>
+                  <li key={item.id}>
                     <span>{item.text}</span>
                     <em>{new Date(item.at).toLocaleDateString()}</em>
                   </li>
@@ -181,20 +173,28 @@ export default async function DashboardPage() {
             </div>
             <div className="workspace-folders">
               {organizations.map((organization) => (
-                <Link
-                  className="workspace-folder"
-                  href={`/workspace/${organization.id}`}
-                  key={organization.id}
-                >
-                  <span className="workspace-folder-icon">▤</span>
-                  <span className="workspace-folder-name">
-                    {organization.name}
-                  </span>
-                  <span className="workspace-folder-meta">
-                    {organization.memberCount} member
-                    {organization.memberCount > 1 ? "s" : ""} · {organization.role}
-                  </span>
-                </Link>
+                <div className="workspace-folder" key={organization.id}>
+                  <Link
+                    className="workspace-folder-main"
+                    href={`/workspace/${organization.id}`}
+                  >
+                    <span className="workspace-folder-icon">▤</span>
+                    <span className="workspace-folder-name">
+                      {organization.name}
+                    </span>
+                    <span className="workspace-folder-meta">
+                      {organization.memberCount} member
+                      {organization.memberCount > 1 ? "s" : ""} · {organization.role}
+                    </span>
+                  </Link>
+                  <Link
+                    className="workspace-folder-members"
+                    href="/team"
+                    title="Manage members"
+                  >
+                    Members →
+                  </Link>
+                </div>
               ))}
               {!organizations.length && (
                 <p className="workspace-empty">

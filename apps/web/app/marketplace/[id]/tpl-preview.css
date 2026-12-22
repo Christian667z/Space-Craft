@@ -57,7 +57,43 @@
   max-height: 640px;
   overflow-y: auto;
   background: #fff;
+  /* Contexte clair isolé : le thème sombre de la marketplace ne doit pas
+     déteindre sur les textes du template qui n'ont pas de couleur explicite. */
+  color: #111114;
   animation: tpl-page-in 0.35s ease;
+}
+
+/* Mode plein écran de l'aperçu */
+.tpl-preview-full {
+  position: fixed;
+  inset: 16px;
+  z-index: 200;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 40px 120px rgba(0, 0, 0, 0.6);
+  background: #fff;
+}
+
+.tpl-preview-full .tpl-preview-inner {
+  flex: 1;
+  max-height: none;
+}
+
+.tpl-preview-expand {
+  margin-left: 8px;
+  padding: 4px 12px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 0.7rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.tpl-preview-expand:hover {
+  border-color: var(--ink);
 }
 
 .tpl-preview-inner-mobile {

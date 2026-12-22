@@ -1,38 +1,51 @@
+import Link from "next/link";
+import { createTemplateProject, exportPageToHtml } from "@spacecraft/components";
+import { auth } from "@/auth";
+import { getProfile } from "@/lib/profiles";
 import FaqAccordion from "./components/faq-accordion";
 import PricingPlans from "./components/pricing-plans";
 import StepsProgress from "./components/steps-progress";
+import StudioMockup from "./components/studio-mockup";
 import TemplateCard from "./components/template-card";
-import Terminal from "./components/terminal";
 
-const templates = [
+// Aperçus réels générés depuis les templates du studio (plus de blocs factices).
+const TEMPLATE_SOURCES = [
   {
+    source: "restaurant",
     name: "Restaurant Classic",
     category: "Restaurant",
-    price: "$39",
-    status: "Available now",
-    available: true,
-    mock: "mock-restaurant",
-    tags: ["Menu", "WhatsApp", "Gallery"],
+    price: "$0",
+    tags: ["Menu", "WhatsApp", "Ordering"],
   },
   {
-    name: "Church Light",
-    category: "Church",
-    price: "$29",
-    status: "Coming soon",
-    available: false,
-    mock: "mock-church",
-    tags: ["Sermons", "Events", "Contact"],
+    source: "showcase",
+    name: "Agency Showcase",
+    category: "Agency",
+    price: "$19",
+    tags: ["Services", "Team", "Contact"],
   },
   {
-    name: "Portfolio Dev",
+    source: "portfolio",
+    name: "Developer Portfolio",
     category: "Portfolio",
     price: "$29",
-    status: "Coming soon",
-    available: false,
-    mock: "mock-portfolio",
-    tags: ["Projects", "About", "Contact"],
+    tags: ["Projects", "Gallery", "Contact"],
   },
-];
+] as const;
+
+const templates = TEMPLATE_SOURCES.map((item) => {
+  const project = createTemplateProject(item.source);
+  return {
+    name: item.name,
+    category: item.category,
+    price: item.price,
+    available: true,
+    tags: [...item.tags],
+    previewHtml: project
+      ? exportPageToHtml(project, project.pages[0].id)
+      : undefined,
+  };
+});
 
 const features = [
   {
@@ -112,7 +125,17 @@ const faqs = [
   },
 ];
 
-export default function Home() {
+export default async function Home() {
+  const session = await auth();
+  const owner = session?.user?.email ?? null;
+  const profile = owner ? getProfile(owner) : undefined;
+  const name =
+    profile?.displayName ||
+    session?.user?.name ||
+    owner?.split("@")[0] ||
+    "";
+  const initials = name.slice(0, 2).toUpperCase();
+
   return (
     <>
       <header className="site-header">
@@ -138,10 +161,23 @@ export default function Home() {
             <a href="/studio">Studio</a>
           </nav>
           <div className="header-actions">
-            <a className="signin-link" href="/signin">
-              Sign in
-            </a>
-            <a className="btn btn-primary btn-sm" href="#pricing">
+            {owner ? (
+              <Link className="header-user" href="/dashboard">
+                {profile?.avatarUrl ? (
+                  <img className="header-avatar" src={profile.avatarUrl} alt="" />
+                ) : (
+                  <span className="header-avatar header-avatar-fallback">
+                    {initials}
+                  </span>
+                )}
+                <span className="header-user-name">{name}</span>
+              </Link>
+            ) : (
+              <a className="signin-link" href="/signin">
+                Sign in
+              </a>
+            )}
+            <a className="btn btn-primary btn-sm" href="/studio">
               Start crafting
             </a>
           </div>
@@ -194,7 +230,7 @@ export default function Home() {
             </div>
 
             <div className="hero-visual">
-              <Terminal />
+              <StudioMockup />
               <div className="float-card float-card-1">
                 <span className="float-icon">⚡</span>
                 <div>
@@ -326,7 +362,7 @@ export default function Home() {
             <h2>
               Ready to launch <span className="hl">your space</span>?
             </h2>
-            <a className="btn btn-primary" href="#templates">
+            <a className="btn btn-primary" href="/studio">
               Start crafting
             </a>
           </div>

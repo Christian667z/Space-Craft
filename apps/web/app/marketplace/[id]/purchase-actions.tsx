@@ -89,11 +89,7 @@ export default function PurchaseActions({
           onClick={claim}
           disabled={busy}
         >
-          {busy
-            ? "Please wait…"
-            : price === 0
-              ? "Get for free"
-              : `Buy $${price}`}
+          {busy ? "Please wait…" : price === 0 ? "Get for free" : "Buy now"}
         </button>
       )}
       {purchased && (

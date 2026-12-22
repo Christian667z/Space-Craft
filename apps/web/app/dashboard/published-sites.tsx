@@ -86,9 +86,18 @@ export default function PublishedSites({
             <a href={site.url} target="_blank" rel="noopener">
               {site.url}
             </a>
+            <span className="site-live-badge">Live</span>
             <span>{new Date(site.publishedAt).toLocaleString()}</span>
           </div>
           <div className="dash-project-actions">
+            <a
+              className="dash-link-btn"
+              href={site.url}
+              target="_blank"
+              rel="noopener"
+            >
+              Visit ↗
+            </a>
             <button
               type="button"
               className="dash-link-btn"

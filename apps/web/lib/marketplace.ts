@@ -154,12 +154,55 @@ type SeedSpec = {
   build: () => Project;
 };
 
+function findFirst(element: Element, type: string): Element | undefined {
+  if (element.type === type) return element;
+  for (const child of element.children ?? []) {
+    const found = findFirst(child, type);
+    if (found) return found;
+  }
+  return undefined;
+}
+
+type HeroOverride = {
+  heading?: string;
+  text?: string;
+  background?: string;
+  headingColor?: string;
+  textColor?: string;
+  buttonBackground?: string;
+  buttonColor?: string;
+};
+
+/** Personnalise la première section d'une page pour lui donner son identité. */
+function customizeHero(root: Element, hero: HeroOverride): void {
+  const section = root.children?.find((child) => child.type === "section");
+  if (!section) return;
+  if (hero.background) section.styles.base.backgroundColor = hero.background;
+
+  const heading = findFirst(section, "heading");
+  if (heading) {
+    if (hero.heading) heading.props.text = hero.heading;
+    if (hero.headingColor) heading.styles.base.color = hero.headingColor;
+  }
+  const paragraph = findFirst(section, "text");
+  if (paragraph) {
+    if (hero.text) paragraph.props.text = hero.text;
+    if (hero.textColor) paragraph.styles.base.color = hero.textColor;
+  }
+  const button = findFirst(section, "button");
+  if (button) {
+    if (hero.buttonBackground) button.styles.base.backgroundColor = hero.buttonBackground;
+    if (hero.buttonColor) button.styles.base.color = hero.buttonColor;
+  }
+}
+
 /** Compose une page complète à partir de sections prédéfinies + footer. */
 function composeProject(
   name: string,
   title: string,
   description: string,
   sectionIds: string[],
+  hero?: HeroOverride,
 ): Project {
   const project = createProject(name);
   const page = project.pages[0];
@@ -183,6 +226,7 @@ function composeProject(
     copyright: `© 2026 ${name}`,
   };
   page.root.children = [nav, ...sections, footer];
+  if (hero) customizeHero(page.root, hero);
   return completeSite(project, name);
 }
 
@@ -264,6 +308,15 @@ const DEMO_SEEDS: SeedSpec[] = [
         "Launch your startup",
         "A complete landing page for your next product.",
         ["hero-centered", "services", "pricing", "faq", "cta"],
+        {
+          heading: "Launch in a weekend, not a quarter.",
+          text: "Product story, pricing and FAQ - everything a startup needs.",
+          background: "#111114",
+          headingColor: "#FDFDFF",
+          textColor: "#B9B9C3",
+          buttonBackground: "#C6FB00",
+          buttonColor: "#111114",
+        },
       ),
   },
   {
@@ -279,6 +332,10 @@ const DEMO_SEEDS: SeedSpec[] = [
         "Your name - Consultant",
         "Strategy, design and delivery for ambitious teams.",
         ["hero-split", "about", "contact"],
+        {
+          heading: "Design faster. Ship further.",
+          text: "Strategy, design and delivery for ambitious teams.",
+        },
       ),
   },
   {
@@ -294,6 +351,15 @@ const DEMO_SEEDS: SeedSpec[] = [
         "Meet your new favorite product",
         "One clear promise, proof and a simple price.",
         ["hero-centered", "pricing", "testimonials", "faq"],
+        {
+          heading: "The last tool your team will switch to.",
+          text: "One clear promise, proof and a simple price.",
+          background: "#F42902",
+          headingColor: "#FDFDFF",
+          textColor: "#FFE0D8",
+          buttonBackground: "#C6FB00",
+          buttonColor: "#111114",
+        },
       ),
   },
   {
@@ -309,6 +375,15 @@ const DEMO_SEEDS: SeedSpec[] = [
         "Space Night - live music",
         "An evening of kompa, food and friends.",
         ["hero-centered", "about", "contact", "cta"],
+        {
+          heading: "Space Night · live kompa",
+          text: "An evening of kompa, food and friends in Port-au-Prince.",
+          background: "#C6FB00",
+          headingColor: "#111114",
+          textColor: "#33333A",
+          buttonBackground: "#111114",
+          buttonColor: "#C6FB00",
+        },
       ),
   },
   {
@@ -324,6 +399,15 @@ const DEMO_SEEDS: SeedSpec[] = [
         "Welcome home",
         "A community of faith, hope and service.",
         ["hero-centered", "about", "contact"],
+        {
+          heading: "A place to belong.",
+          text: "A community of faith, hope and service - everyone is welcome.",
+          background: "#F4F4F7",
+          headingColor: "#111114",
+          textColor: "#6B6B76",
+          buttonBackground: "#F42902",
+          buttonColor: "#FDFDFF",
+        },
       ),
   },
 ];

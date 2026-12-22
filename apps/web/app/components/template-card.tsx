@@ -1,14 +1,15 @@
 "use client";
 
 import { useState } from "react";
+import SiteThumb from "./site-thumb";
 
 export type TemplateCardData = {
   name: string;
   category: string;
   price: string;
   available: boolean;
-  mock: string;
   tags: string[];
+  previewHtml?: string;
 };
 
 export default function TemplateCard({
@@ -21,25 +22,31 @@ export default function TemplateCard({
 
   return (
     <article className="template-card">
-      <div className={`mock ${template.mock}`}>
+      <div className="mock">
         <div
           className={`mock-window mock-window-${device}${template.available ? "" : " mock-window-soon"}`}
         >
-          <div className="mock-bar">
-            <i />
-            <i />
-            <i />
-          </div>
-          <div className="mock-body">
-            <div className="mock-hero" />
-            <div className="mock-line mock-line-lg" />
-            <div className="mock-line" />
-            <div className="mock-grid">
-              <div />
-              <div />
-              <div />
-            </div>
-          </div>
+          {template.previewHtml ? (
+            <SiteThumb html={template.previewHtml} title={template.name} />
+          ) : (
+            <>
+              <div className="mock-bar">
+                <i />
+                <i />
+                <i />
+              </div>
+              <div className="mock-body">
+                <div className="mock-hero" />
+                <div className="mock-line mock-line-lg" />
+                <div className="mock-line" />
+                <div className="mock-grid">
+                  <div />
+                  <div />
+                  <div />
+                </div>
+              </div>
+            </>
+          )}
         </div>
 
         {template.available ? (

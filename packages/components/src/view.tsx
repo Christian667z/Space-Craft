@@ -328,6 +328,20 @@ function ElementViewInner(props: CanvasElementProps): ReactElement | null {
     case "image": {
       const src = typeof element.props.src === "string" ? element.props.src : "";
       if (!src) {
+        // En aperçu (marketplace, démo), un visuel neutre plutôt qu'un texte d'éditeur.
+        if (preview) {
+          return (
+            <div
+              {...common}
+              aria-hidden="true"
+              style={{
+                ...style,
+                minHeight: "160px",
+                background: "linear-gradient(135deg, #F4F4F7 0%, #E3E3E8 100%)",
+              }}
+            />
+          );
+        }
         return (
           <div
             {...common}

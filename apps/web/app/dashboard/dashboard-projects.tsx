@@ -122,8 +122,9 @@ export default function DashboardProjects({
     );
   }, [projects, search, sort, filterWorkspace]);
 
-  const createProject = async () => {
+  const createProject = async (workspaceOverride?: string) => {
     if (busy) return;
+    const targetWorkspace = workspaceOverride ?? workspace;
     setBusy(true);
     setError(null);
     try {
@@ -135,7 +136,7 @@ export default function DashboardProjects({
           id: project.id,
           name: project.name,
           document: project,
-          orgId: workspace || undefined,
+          orgId: targetWorkspace || undefined,
         }),
       });
       if (!response.ok) {
@@ -234,7 +235,7 @@ export default function DashboardProjects({
         <button
           type="button"
           className="btn btn-primary"
-          onClick={createProject}
+          onClick={() => createProject()}
           disabled={busy}
         >
           {busy ? "Creating…" : "+ Create website"}
@@ -392,11 +393,29 @@ export default function DashboardProjects({
           ))}
         </ul>
       ) : (
-        <p className="dash-empty">
-          {projects.length
-            ? "No project matches your search."
-            : "No projects yet. Create your first website to get started."}
-        </p>
+        <div className="dash-empty">
+          <p>
+            {projects.length
+              ? "No project matches your filters."
+              : "No projects yet. Create your first website to get started."}
+          </p>
+          {filterWorkspace !== "all" && (
+            <button
+              type="button"
+              className="btn btn-primary btn-sm"
+              disabled={busy}
+              onClick={() =>
+                createProject(filterWorkspace === "personal" ? "" : filterWorkspace)
+              }
+            >
+              Create in{" "}
+              {filterWorkspace === "personal"
+                ? "Personal"
+                : (organizations.find((org) => org.id === filterWorkspace)
+                    ?.name ?? "this workspace")}
+            </button>
+          )}
+        </div>
       )}
 
       {renameTarget && (

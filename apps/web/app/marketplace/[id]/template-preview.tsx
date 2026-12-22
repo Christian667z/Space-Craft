@@ -9,17 +9,25 @@ import "./tpl-preview.css";
 export default function TemplatePreview({ project }: { project: Project }) {
   const [activeId, setActiveId] = useState(project.pages[0].id);
   const [device, setDevice] = useState<"desktop" | "mobile">("desktop");
+  const [full, setFull] = useState(false);
   const page =
     project.pages.find((candidate) => candidate.id === activeId) ??
     project.pages[0];
 
   return (
-    <div className="tpl-preview">
+    <div className={`tpl-preview${full ? " tpl-preview-full" : ""}`}>
       <div className="tpl-preview-bar">
         <i />
         <i />
         <i />
         <span className="tpl-preview-name">{project.name}</span>
+        <button
+          type="button"
+          className="tpl-preview-expand"
+          onClick={() => setFull((value) => !value)}
+        >
+          {full ? "Close ✕" : "Full screen ⤢"}
+        </button>
         <div className="tpl-preview-pages" role="tablist" aria-label="Pages">
           {project.pages.map((candidate) => (
             <button
