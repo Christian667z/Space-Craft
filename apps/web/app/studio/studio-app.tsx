@@ -13,7 +13,7 @@ import {
   checkProjectQuality,
   createPreset,
   createStarterProject,
-  exportPageToHtml,
+  exportSite,
   studioTemplates,
 } from "@spacecraft/components";
 import {
@@ -220,13 +220,9 @@ export default function StudioApp({
   const handleExport = useCallback(() => {
     if (!canExport) return;
     const files: Record<string, Uint8Array> = {};
-    for (const exportPage of state.project.pages) {
-      const html = exportPageToHtml(state.project, exportPage.id);
-      const fileName =
-        exportPage.path === "/"
-          ? "index.html"
-          : `${exportPage.path.replace(/^\//, "").replace(/\//g, "-")}.html`;
-      files[fileName] = strToU8(html);
+    // Export pro : pages HTML + styles.css + main.js + sitemap + robots + favicon.
+    for (const [fileName, content] of Object.entries(exportSite(state.project))) {
+      files[fileName] = strToU8(content);
     }
     const zipped = zipSync(files, { level: 6 });
     const blob = new Blob([zipped as BlobPart], { type: "application/zip" });

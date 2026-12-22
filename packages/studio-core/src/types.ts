@@ -59,6 +59,7 @@ export type StyleProps = {
   boxShadow?: string;
   opacity?: number;
   overflow?: "visible" | "hidden" | "auto";
+  backdropFilter?: string;
   // Position
   position?: "static" | "relative" | "absolute" | "fixed" | "sticky";
   top?: string;
@@ -91,6 +92,8 @@ export type ElementType =
   | "gallery"
   | "form"
   | "html"
+  | "embed"
+  | "icon"
   | "divider"
   | "spacer";
 
@@ -171,6 +174,14 @@ export type ProjectSettings = {
   favicon?: string;
   socialImage?: string;
   seo?: { titleTemplate?: string };
+  /** Code injecté dans <head> (analytics, meta, pixels…). */
+  headCode?: string;
+  /** Code injecté avant </body> (scripts, chat…). */
+  bodyCode?: string;
+  /** CSS global appliqué à tout le site. */
+  globalCss?: string;
+  /** JS global chargé sur toutes les pages. */
+  globalJs?: string;
 };
 
 export type Project = {

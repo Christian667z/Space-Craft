@@ -42,6 +42,8 @@ export const elementTypeSchema = z.enum([
   "gallery",
   "form",
   "html",
+  "embed",
+  "icon",
   "divider",
   "spacer",
 ]);
@@ -121,5 +123,9 @@ export const projectSchema = z.object({
     favicon: z.string().optional(),
     socialImage: z.string().optional(),
     seo: z.object({ titleTemplate: z.string().optional() }).optional(),
+    headCode: z.string().optional(),
+    bodyCode: z.string().optional(),
+    globalCss: z.string().optional(),
+    globalJs: z.string().optional(),
   }),
 });

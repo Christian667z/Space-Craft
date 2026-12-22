@@ -4,6 +4,7 @@ import {
   type ElementType,
   type ResponsiveStyles,
 } from "@spacecraft/studio-core";
+import { ICONS } from "./icons.js";
 
 export type PropField =
   | {
@@ -302,6 +303,48 @@ export const registry: Partial<Record<ElementType, ComponentDefinition>> = {
       code: '<div style="padding: 24px; text-align: center;">Custom HTML block</div>',
     },
     defaultStyles: { base: {} },
+  },
+  embed: {
+    type: "embed",
+    name: "Embed",
+    category: "media",
+    glyph: "▶",
+    fields: [
+      {
+        key: "url",
+        label: "URL (YouTube, Vimeo, Google Maps…)",
+        kind: "url",
+        placeholder: "https://www.youtube.com/watch?v=…",
+      },
+      { key: "title", label: "Title (accessibility)", kind: "text" },
+    ],
+    defaultProps: { url: "", title: "Embedded content" },
+    defaultStyles: {
+      base: { width: "100%", height: "360px", borderRadius: "12px" },
+    },
+  },
+  icon: {
+    type: "icon",
+    name: "Icon",
+    category: "media",
+    glyph: "✦",
+    fields: [
+      {
+        key: "icon",
+        label: "Icon",
+        kind: "select",
+        options: ICONS.map((icon) => ({ value: icon.id, label: icon.label })),
+      },
+    ],
+    defaultProps: { icon: "star" },
+    defaultStyles: {
+      base: {
+        display: "inline-block",
+        width: "28px",
+        height: "28px",
+        color: "#111114",
+      },
+    },
   },
   gallery: {
     type: "gallery",

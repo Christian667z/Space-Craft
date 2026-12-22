@@ -14,6 +14,8 @@ import {
   type ElementType,
 } from "@spacecraft/studio-core";
 import { elementAnimationClasses, hasScrollAnimation } from "./animations.js";
+import { toEmbedUrl } from "./embeds.js";
+import { getIcon } from "./icons.js";
 
 /** MIME utilisé pour le drag & drop depuis la palette. */
 export const DND_MIME = "application/x-spacecraft-component";
@@ -366,6 +368,60 @@ function ElementViewInner(props: CanvasElementProps): ReactElement | null {
           alt={String(element.props.alt ?? "")}
           style={style}
         />
+      );
+    }
+
+    case "embed": {
+      const src = toEmbedUrl(String(element.props.url ?? ""));
+      if (!src) {
+        return (
+          <div
+            {...common}
+            style={{
+              ...style,
+              display: "grid",
+              placeItems: "center",
+              border: "2px dashed rgba(17, 17, 20, 0.2)",
+              color: "#6B6B76",
+              fontSize: "13px",
+            }}
+          >
+            {preview
+              ? ""
+              : "Embed - add a YouTube, Vimeo or Maps URL in the right panel"}
+          </div>
+        );
+      }
+      return (
+        <iframe
+          {...common}
+          src={src}
+          title={String(element.props.title ?? "Embedded content")}
+          style={{ ...style, border: 0, pointerEvents: preview ? "auto" : "none" }}
+          loading="lazy"
+          allowFullScreen
+        />
+      );
+    }
+
+    case "icon": {
+      const definition = getIcon(String(element.props.icon ?? "star"));
+      return (
+        <span {...common} style={style}>
+          <svg
+            viewBox="0 0 24 24"
+            width="100%"
+            height="100%"
+            fill={definition.fill ? "currentColor" : "none"}
+            stroke={definition.fill ? "none" : "currentColor"}
+            strokeWidth={2}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            <path d={definition.path} />
+          </svg>
+        </span>
       );
     }
 

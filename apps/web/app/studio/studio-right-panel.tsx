@@ -149,6 +149,29 @@ const STYLE_GROUPS: { label: string; controls: StyleControl[] }[] = [
         kind: "text",
         placeholder: "repeat(3, 1fr)",
       },
+      {
+        key: "position",
+        label: "Position",
+        kind: "select",
+        options: ["static", "relative", "absolute", "fixed", "sticky"],
+      },
+      { key: "top", label: "Top", kind: "text", placeholder: "auto" },
+      { key: "right", label: "Right", kind: "text", placeholder: "auto" },
+      { key: "bottom", label: "Bottom", kind: "text", placeholder: "auto" },
+      { key: "left", label: "Left", kind: "text", placeholder: "auto" },
+      { key: "zIndex", label: "z-index", kind: "number" },
+      {
+        key: "overflow",
+        label: "Overflow",
+        kind: "select",
+        options: ["visible", "hidden", "auto"],
+      },
+      {
+        key: "backdropFilter",
+        label: "Backdrop filter",
+        kind: "text",
+        placeholder: "blur(8px)",
+      },
     ],
   },
   {
@@ -609,6 +632,44 @@ export function StudioRightPanel(props: Props) {
               <option value="es">Español</option>
             </select>
           </label>
+          <label className="field">
+            <span className="field-label">Head code (analytics, meta, pixels)</span>
+            <textarea
+              className="studio-input studio-textarea"
+              rows={3}
+              spellCheck={false}
+              placeholder="<meta ... /> or <script>…</script>"
+              value={props.project.settings.headCode ?? ""}
+              onChange={(event) =>
+                props.onSettings({ headCode: event.target.value })
+              }
+            />
+          </label>
+          <label className="field">
+            <span className="field-label">Body code (scripts before &lt;/body&gt;)</span>
+            <textarea
+              className="studio-input studio-textarea"
+              rows={3}
+              spellCheck={false}
+              value={props.project.settings.bodyCode ?? ""}
+              onChange={(event) =>
+                props.onSettings({ bodyCode: event.target.value })
+              }
+            />
+          </label>
+          <label className="field">
+            <span className="field-label">Global CSS</span>
+            <textarea
+              className="studio-input studio-textarea"
+              rows={3}
+              spellCheck={false}
+              placeholder=":root { --brand: #F42902; }"
+              value={props.project.settings.globalCss ?? ""}
+              onChange={(event) =>
+                props.onSettings({ globalCss: event.target.value })
+              }
+            />
+          </label>
         </div>
 
         <div className="panel-section">
@@ -629,22 +690,35 @@ export function StudioRightPanel(props: Props) {
               </span>
             </label>
           ))}
+          <datalist id="google-fonts">
+            {[
+              "Inter",
+              "Space Grotesk",
+              "JetBrains Mono",
+              "Poppins",
+              "Montserrat",
+              "DM Sans",
+              "Manrope",
+              "Playfair Display",
+              "Lora",
+              "Bebas Neue",
+              "Outfit",
+              "Sora",
+              "Georgia",
+              "system-ui",
+            ].map((font) => (
+              <option key={font} value={font} />
+            ))}
+          </datalist>
           {(["display", "body"] as const).map((key) => (
             <label className="field" key={key}>
-              <span className="field-label">{key} font</span>
-              <select
+              <span className="field-label">{key} font (Google Fonts)</span>
+              <input
                 className="studio-input"
+                list="google-fonts"
                 value={props.project.theme.fonts[key] ?? "Inter"}
                 onChange={(event) => props.onThemeFont(key, event.target.value)}
-              >
-                {["Space Grotesk", "Inter", "JetBrains Mono", "Georgia", "system-ui"].map(
-                  (font) => (
-                    <option key={font} value={font}>
-                      {font}
-                    </option>
-                  ),
-                )}
-              </select>
+              />
             </label>
           ))}
           <p className="panel-hint">

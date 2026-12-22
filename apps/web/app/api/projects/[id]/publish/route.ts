@@ -5,7 +5,7 @@ import { getEffectivePlanId } from "@/lib/billing";
 import { limitsFor } from "@/lib/plans";
 import { isEmailVerified } from "@/lib/users";
 import { getProject, recordPublishedSite } from "@/lib/projects";
-import { exportPageToHtml } from "@spacecraft/components";
+import { exportSite } from "@spacecraft/components";
 import { projectSchema, slugify, type Project } from "@spacecraft/studio-core";
 
 const BRANDING_BAR = `<div style="padding: 12px; text-align: center; font: 12px system-ui, sans-serif; background: #111114; color: #FDFDFF">
@@ -79,14 +79,15 @@ export async function POST(_request: Request, context: Context) {
   const limits = limitsFor(getEffectivePlanId(stored.owner));
 
   const files: string[] = [];
-  for (const page of project.pages) {
-    const html = exportPageToHtml(project, page.id);
-    const finalHtml = limits.branding ? injectBranding(html) : html;
-    const fileName =
-      page.path === "/"
-        ? "index.html"
-        : `${page.path.replace(/^\//, "").replace(/\//g, "-")}.html`;
-    await writeFile(path.join(directory, fileName), finalHtml, "utf8");
+  const siteFiles = exportSite(project);
+  for (const [fileName, content] of Object.entries(siteFiles)) {
+    const target = path.join(directory, fileName);
+    await mkdir(path.dirname(target), { recursive: true });
+    const finalContent =
+      limits.branding && fileName.endsWith(".html")
+        ? injectBranding(content)
+        : content;
+    await writeFile(target, finalContent, "utf8");
     files.push(fileName);
   }
 

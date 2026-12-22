@@ -1,4 +1,5 @@
 export * from "./registry.js";
+export * from "./icons.js";
 export * from "./view.js";
 export * from "./animations.js";
 export * from "./html.js";
