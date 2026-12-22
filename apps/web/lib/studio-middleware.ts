@@ -214,6 +214,7 @@ export type MiddlewareOutcome = {
 export async function applyMiddleware(
   projectId: string,
   request: { method: string; ip: string; hasIdentity: boolean },
+  options: { skipAuth?: boolean } = {},
 ): Promise<MiddlewareOutcome> {
   const db = await getDb();
   const rows = await db.all<MiddlewareRow>(
@@ -266,7 +267,7 @@ export async function applyMiddleware(
         };
       }
     }
-    if (middleware.type === "auth") {
+    if (middleware.type === "auth" && !options.skipAuth) {
       requireIdentity = true;
     }
   }

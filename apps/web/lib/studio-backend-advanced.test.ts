@@ -57,7 +57,8 @@ describe("function sandbox", () => {
          process: typeof process,
          require: typeof require,
          fetch: typeof fetch,
-         evalBlocked: (() => { try { eval("1+1"); return false; } catch { return true; } })(),
+         // eval reste dans le bac à sable QuickJS : aucun objet hôte accessible.
+         evalHost: eval("typeof process") + "/" + String(eval("1+1")),
        } };`,
       {},
     );
@@ -66,7 +67,7 @@ describe("function sandbox", () => {
       process: "undefined",
       require: "undefined",
       fetch: "undefined",
-      evalBlocked: true,
+      evalHost: "undefined/2",
     });
   });
 
@@ -103,7 +104,7 @@ describe("Backend Studio advanced", () => {
     const result = await executeFunction("prj_adv_1", "POST", "/hello", {
       query: {},
       body: { a: 1 },
-      user: { email: "app@test.dev" },
+      identity: "app@test.dev",
     });
     expect(result?.ok).toBe(true);
     expect(result?.body).toEqual({
@@ -115,7 +116,6 @@ describe("Backend Studio advanced", () => {
       await executeFunction("prj_adv_1", "POST", "/missing", {
         query: {},
         body: null,
-        user: null,
       }),
     ).toBeUndefined();
   });

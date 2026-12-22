@@ -107,8 +107,13 @@ const AUTH_ENDPOINTS: Array<{
   {
     method: "POST",
     path: "/auth/signup",
-    summary: "Create an app user and return a session token",
-    body: { email: "string (required)", password: "string, min 8 (required)", name: "string" },
+    summary: "Create an app user and return a session token (email unverified)",
+    body: {
+      email: "string (required)",
+      password: "string, min 8 (required)",
+      name: "string",
+      website: "honeypot - must stay empty",
+    },
   },
   {
     method: "POST",
@@ -117,7 +122,36 @@ const AUTH_ENDPOINTS: Array<{
     body: { email: "string (required)", password: "string (required)" },
   },
   { method: "POST", path: "/auth/logout", summary: "Revoke the current session" },
+  {
+    method: "POST",
+    path: "/auth/logout-all",
+    summary: "Revoke every session of the current app user",
+  },
   { method: "GET", path: "/auth/me", summary: "Current app user from the bearer token" },
+  {
+    method: "POST",
+    path: "/auth/verify-email",
+    summary: "Confirm an app user email with a single-use token",
+    body: { token: "string (required)" },
+  },
+  {
+    method: "POST",
+    path: "/auth/resend-verification",
+    summary: "Send a new verification email (generic response)",
+    body: { email: "string (required)" },
+  },
+  {
+    method: "POST",
+    path: "/auth/forgot-password",
+    summary: "Request a password reset (generic response)",
+    body: { email: "string (required)" },
+  },
+  {
+    method: "POST",
+    path: "/auth/reset-password",
+    summary: "Reset the password and revoke every session",
+    body: { token: "string (required)", password: "string, 8-200 (required)" },
+  },
 ];
 
 export async function buildDocs(

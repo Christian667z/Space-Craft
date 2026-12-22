@@ -23,10 +23,11 @@ async function handle(request: Request, context: Context): Promise<Response> {
   const segments = path ?? [];
   const started = Date.now();
   const method = request.method;
-  const body =
-    method === "POST" || method === "PATCH" || method === "PUT"
-      ? await request.json().catch(() => null)
-      : null;
+  const acceptsBody =
+    method === "POST" || method === "PATCH" || method === "PUT";
+  // Lecture brute : un JSON invalide doit produire un 400 explicite,
+  // pas un corps silencieusement vide.
+  const rawBody = acceptsBody ? await request.text().catch(() => "") : "";
   const url = new URL(request.url);
   const session = await auth();
   const identity = session?.user?.email ?? null;
@@ -37,11 +38,24 @@ async function handle(request: Request, context: Context): Promise<Response> {
     null;
   const appIdentity = await resolveAppSession(projectId, bearer);
 
-  const middleware = await applyMiddleware(projectId, {
-    method,
-    ip,
-    hasIdentity: Boolean(identity || appIdentity),
-  });
+  // Les endpoints publics d'authentification (inscription, connexion,
+  // récupération de mot de passe) ne doivent jamais être bloqués par un
+  // middleware `auth` global : ils ont leurs propres protections (rate limit).
+  const isPublicAuthEndpoint =
+    segments[0] === "auth" &&
+    ["signup", "login", "forgot-password", "reset-password", "verify-email", "resend-verification"].includes(
+      segments[1] ?? "",
+    );
+
+  const middleware = await applyMiddleware(
+    projectId,
+    {
+      method,
+      ip,
+      hasIdentity: Boolean(identity || appIdentity),
+    },
+    { skipAuth: isPublicAuthEndpoint },
+  );
 
   const respond = async (
     status: number,
@@ -60,10 +74,13 @@ async function handle(request: Request, context: Context): Promise<Response> {
       // le journal ne doit jamais casser la réponse
     }
     const merged = { ...middleware.headers, ...headers };
-    if (status === 204) {
+    if (status === 204 || status === 304) {
       return new Response(null, { status, headers: merged });
     }
-    return Response.json(responseBody, { status, headers: merged });
+    return Response.json(responseBody === undefined ? null : responseBody, {
+      status,
+      headers: merged,
+    });
   };
 
   if (middleware.blocked) {
@@ -72,6 +89,18 @@ async function handle(request: Request, context: Context): Promise<Response> {
       middleware.blocked.body,
       middleware.blocked.headers,
     );
+  }
+
+  let body: unknown = null;
+  if (rawBody.trim()) {
+    try {
+      body = JSON.parse(rawBody);
+    } catch {
+      return respond(400, {
+        error: "invalid_json",
+        message: "Request body must be valid JSON",
+      });
+    }
   }
 
   if (!(await getProjectById(projectId))) {
@@ -105,13 +134,18 @@ async function handle(request: Request, context: Context): Promise<Response> {
   }
 
   // Pas de route CRUD : tenter une fonction du Function Builder.
-  const functionResult = await executeFunction(projectId, method as BackendMethod, routePath, {
-    query: Object.fromEntries(url.searchParams.entries()),
-    body,
-    user:
-      appIdentity ??
-      (identity ? { email: identity } : null),
-  });
+  const functionResult = await executeFunction(
+    projectId,
+    method as BackendMethod,
+    routePath,
+    {
+      query: Object.fromEntries(url.searchParams.entries()),
+      body,
+      identity,
+      appIdentity,
+      ip,
+    },
+  );
   if (functionResult) {
     return respond(
       functionResult.status,

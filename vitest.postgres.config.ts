@@ -13,6 +13,8 @@ export default mergeConfig(
       // PGlite (PostgreSQL en WASM) est plus lent qu'un serveur natif,
       // surtout quand toute la suite tourne en parallèle.
       testTimeout: 40_000,
+      // Parallélisme réduit : 17 instances WASM simultanées saturent la machine.
+      maxWorkers: 4,
     },
   }),
 );

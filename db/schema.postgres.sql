@@ -351,3 +351,34 @@ CREATE TABLE IF NOT EXISTS backend_middleware (
 );
 CREATE INDEX IF NOT EXISTS backend_middleware_project_idx
   ON backend_middleware (project_id);
+
+-- ----- 0004_function_permissions.sql -----
+-- ============================================================
+-- Space Craft · 0004 · permissions des fonctions du Backend Studio
+-- ============================================================
+
+ALTER TABLE backend_functions
+  ADD COLUMN IF NOT EXISTS access TEXT NOT NULL DEFAULT 'public';
+ALTER TABLE backend_functions
+  ADD COLUMN IF NOT EXISTS required_role TEXT;
+
+-- ----- 0005_app_auth_security.sql -----
+-- ============================================================
+-- Space Craft · 0005 · sécurité des comptes applicatifs
+-- (vérification d'email, récupération de mot de passe)
+-- ============================================================
+
+ALTER TABLE app_users
+  ADD COLUMN IF NOT EXISTS email_verified_at TIMESTAMPTZ;
+
+CREATE TABLE IF NOT EXISTS app_auth_tokens (
+  token_hash TEXT PRIMARY KEY,
+  project_id TEXT NOT NULL,
+  app_user_id TEXT NOT NULL REFERENCES app_users (id) ON DELETE CASCADE,
+  kind TEXT NOT NULL,
+  expires_at TIMESTAMPTZ NOT NULL,
+  used_at TIMESTAMPTZ,
+  created_at TIMESTAMPTZ NOT NULL
+);
+CREATE INDEX IF NOT EXISTS app_auth_tokens_user_idx
+  ON app_auth_tokens (app_user_id);

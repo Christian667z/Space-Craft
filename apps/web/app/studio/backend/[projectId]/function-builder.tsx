@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import type { BackendAccess } from "@/lib/studio-backend";
+import type { AppRole } from "@/lib/studio-auth";
 import type { BackendFunction } from "@/lib/studio-functions";
 
 type RunResult = {
@@ -19,9 +21,11 @@ type RunResult = {
 export default function FunctionBuilder({
   projectId,
   initialFunctions,
+  roles,
 }: {
   projectId: string;
   initialFunctions: BackendFunction[];
+  roles: AppRole[];
 }) {
   const [functions, setFunctions] = useState(initialFunctions);
   const [selectedId, setSelectedId] = useState<string | null>(
@@ -34,6 +38,8 @@ export default function FunctionBuilder({
       method: first?.method ?? "POST",
       path: first?.path ?? "/hello",
       timeoutMs: first?.timeoutMs ?? 2000,
+      access: (first?.access ?? "public") as BackendAccess,
+      requiredRole: first?.requiredRole ?? "",
       code: first?.code ?? "",
     };
   });
@@ -52,6 +58,8 @@ export default function FunctionBuilder({
       method: fn.method,
       path: fn.path,
       timeoutMs: fn.timeoutMs,
+      access: fn.access,
+      requiredRole: fn.requiredRole ?? "",
       code: fn.code,
     });
     setResult(null);
@@ -67,6 +75,8 @@ export default function FunctionBuilder({
       method: "POST",
       path: "/hello",
       timeoutMs: 2000,
+      access: "public",
+      requiredRole: "",
       code:
         '// input = { method, path, params, query, body, user, env }\nreturn {\n  status: 200,\n  body: { message: "Hello", received: input.body },\n};\n',
     });
@@ -257,6 +267,39 @@ export default function FunctionBuilder({
                 />
                 ms
               </label>
+              <select
+                className="db-input"
+                value={draft.access}
+                title="Who can call this function"
+                onChange={(event) =>
+                  setDraft((current) => ({
+                    ...current,
+                    access: event.target.value as BackendAccess,
+                  }))
+                }
+              >
+                <option value="public">Public</option>
+                <option value="authenticated">Authenticated</option>
+                <option value="admin">Admin only</option>
+              </select>
+              <select
+                className="db-input"
+                value={draft.requiredRole}
+                title="App role required"
+                onChange={(event) =>
+                  setDraft((current) => ({
+                    ...current,
+                    requiredRole: event.target.value,
+                  }))
+                }
+              >
+                <option value="">No required role</option>
+                {roles.map((role) => (
+                  <option key={role.id} value={role.name}>
+                    {role.name}
+                  </option>
+                ))}
+              </select>
             </div>
 
             <div className="bk-code-editor">

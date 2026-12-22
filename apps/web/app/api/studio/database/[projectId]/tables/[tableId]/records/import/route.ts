@@ -13,6 +13,7 @@ export async function POST(request: Request, context: Context) {
     format?: string;
     content?: string;
     mapping?: Record<string, string | null> | null;
+    mode?: string;
   } | null;
   if (!body?.content) {
     return Response.json({ error: "content is required" }, { status: 400 });
@@ -24,7 +25,10 @@ export async function POST(request: Request, context: Context) {
       tableId,
       body.format === "json" ? "json" : "csv",
       body.content,
-      { mapping: body.mapping ?? undefined },
+      {
+        mapping: body.mapping ?? undefined,
+        mode: body.mode === "atomic" ? "atomic" : "partial",
+      },
     );
     return Response.json(result);
   } catch (error) {

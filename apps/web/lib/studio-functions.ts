@@ -2,12 +2,18 @@ import { getDb } from "./db";
 import { getServerEnv } from "./env-vars";
 import { runFunctionInSandbox, type SandboxResult } from "./function-sandbox";
 import { canWriteProject, getProject, getProjectById } from "./projects";
-import { matchPath, type BackendMethod } from "./studio-backend";
+import { rateLimit } from "./rate-limit";
+import {
+  matchPath,
+  type BackendAccess,
+  type BackendMethod,
+} from "./studio-backend";
 import { StudioError } from "./studio-database";
+import type { AppIdentity } from "./studio-auth";
 
 /**
  * Function Builder : fonctions JavaScript d'un projet, exécutées dans la
- * sandbox (worker + VM) par le runtime /api/app/[projectId]/[...path].
+ * sandbox (worker + QuickJS WASM) par le runtime /api/app/[projectId]/[...path].
  */
 
 export type BackendFunction = {
@@ -18,6 +24,8 @@ export type BackendFunction = {
   path: string;
   code: string;
   timeoutMs: number;
+  access: BackendAccess;
+  requiredRole?: string;
   createdAt: string;
   updatedAt: string;
 };
@@ -54,6 +62,8 @@ type FunctionRow = {
   method: BackendMethod;
   code: string;
   timeout_ms: number;
+  access: BackendAccess | null;
+  required_role: string | null;
   created_at: string;
   updated_at: string;
 };
@@ -71,6 +81,8 @@ function rowToFunction(row: FunctionRow): BackendFunction {
     path: row.path,
     code: row.code,
     timeoutMs: Number(row.timeout_ms),
+    access: row.access ?? "public",
+    requiredRole: row.required_role ?? undefined,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };
@@ -170,6 +182,8 @@ export async function createFunction(
     path: string;
     code?: string;
     timeoutMs?: number;
+    access?: BackendAccess;
+    requiredRole?: string | null;
   },
 ): Promise<BackendFunction> {
   await requireWrite(owner, projectId);
@@ -179,8 +193,25 @@ export async function createFunction(
   const name = input.name.trim().slice(0, 80);
   const code = input.code ?? DEFAULT_FUNCTION_CODE;
   const timeoutMs = input.timeoutMs ?? 2000;
+  const access: BackendAccess =
+    input.access === "authenticated" || input.access === "admin"
+      ? input.access
+      : "public";
+  const requiredRole = input.requiredRole?.trim() || null;
 
   const database = await getDb();
+  if (requiredRole) {
+    const role = await database.get(
+      "SELECT id FROM app_roles WHERE project_id = ? AND name = ?",
+      [projectId, requiredRole],
+    );
+    if (!role) {
+      throw new StudioError(
+        `Role "${requiredRole}" does not exist in this project`,
+        "invalid",
+      );
+    }
+  }
   const conflict = await database.get<{ id: string }>(
     "SELECT id FROM backend_functions WHERE project_id = ? AND method = ? AND path = ?",
     [projectId, method, path],
@@ -191,9 +222,9 @@ export async function createFunction(
   const now = new Date().toISOString();
   const id = newId("fn");
   await database.run(
-    `INSERT INTO backend_functions (id, project_id, name, path, method, code, timeout_ms, created_at, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-    [id, projectId, name, path, method, code, timeoutMs, now, now],
+    `INSERT INTO backend_functions (id, project_id, name, path, method, code, timeout_ms, access, required_role, created_at, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    [id, projectId, name, path, method, code, timeoutMs, access, requiredRole, now, now],
   );
   return getFunction(owner, projectId, id);
 }
@@ -208,6 +239,8 @@ export async function updateFunction(
     path?: string;
     code?: string;
     timeoutMs?: number;
+    access?: BackendAccess;
+    requiredRole?: string | null;
   },
 ): Promise<BackendFunction> {
   await requireWrite(owner, projectId);
@@ -218,8 +251,30 @@ export async function updateFunction(
   const path = patch.path !== undefined ? normalizePath(patch.path) : current.path;
   const code = patch.code ?? current.code;
   const timeoutMs = patch.timeoutMs ?? current.timeoutMs;
+  const access: BackendAccess =
+    patch.access === "authenticated" || patch.access === "admin"
+      ? patch.access
+      : patch.access === "public"
+        ? "public"
+        : current.access;
+  const requiredRole =
+    patch.requiredRole === undefined
+      ? (current.requiredRole ?? null)
+      : patch.requiredRole?.trim() || null;
 
   const database = await getDb();
+  if (requiredRole) {
+    const role = await database.get(
+      "SELECT id FROM app_roles WHERE project_id = ? AND name = ?",
+      [projectId, requiredRole],
+    );
+    if (!role) {
+      throw new StudioError(
+        `Role "${requiredRole}" does not exist in this project`,
+        "invalid",
+      );
+    }
+  }
   const conflict = await database.get<{ id: string }>(
     "SELECT id FROM backend_functions WHERE project_id = ? AND method = ? AND path = ? AND id != ?",
     [projectId, method, path, functionId],
@@ -228,8 +283,18 @@ export async function updateFunction(
     throw new StudioError("A function with this method and path exists", "conflict");
   }
   await database.run(
-    "UPDATE backend_functions SET name = ?, method = ?, path = ?, code = ?, timeout_ms = ?, updated_at = ? WHERE id = ?",
-    [name, method, path, code, timeoutMs, new Date().toISOString(), functionId],
+    "UPDATE backend_functions SET name = ?, method = ?, path = ?, code = ?, timeout_ms = ?, access = ?, required_role = ?, updated_at = ? WHERE id = ?",
+    [
+      name,
+      method,
+      path,
+      code,
+      timeoutMs,
+      access,
+      requiredRole,
+      new Date().toISOString(),
+      functionId,
+    ],
   );
   return getFunction(owner, projectId, functionId);
 }
@@ -316,23 +381,97 @@ export async function executeFunction(
   request: {
     query: Record<string, string>;
     body: unknown;
-    user: FunctionIdentity | null;
+    identity?: string | null;
+    appIdentity?: AppIdentity | null;
+    ip?: string;
   },
 ): Promise<SandboxResult | undefined> {
-  if (!(await getProjectById(projectId))) return undefined;
+  const project = await getProjectById(projectId);
+  if (!project) return undefined;
   const match = await matchRuntimeFunction(projectId, method, path);
   if (!match) return undefined;
+  const fn = match.fn;
+
+  const deny = (
+    status: number,
+    error: string,
+    message: string,
+  ): SandboxResult => ({
+    ok: false,
+    status,
+    body: { error, message },
+    logs: [],
+    durationMs: 0,
+    error: message,
+  });
+
+  const identity = request.identity ?? null;
+  const appIdentity = request.appIdentity ?? null;
+  if (fn.access === "authenticated" && !identity && !appIdentity) {
+    return deny(401, "Unauthorized", "Sign in required");
+  }
+  if (
+    fn.access === "authenticated" &&
+    !identity &&
+    appIdentity &&
+    !appIdentity.emailVerified
+  ) {
+    return deny(
+      403,
+      "email_not_verified",
+      "Confirm your email address to use this function.",
+    );
+  }
+  if (fn.access === "admin") {
+    if (!identity) return deny(401, "Unauthorized", "Sign in required");
+    if (!(await canWriteProject(identity, project))) {
+      return deny(403, "Forbidden", "No access to this function");
+    }
+  }
+  if (fn.requiredRole) {
+    const hasRole = appIdentity?.roles.includes(fn.requiredRole) ?? false;
+    const ownerBypass = identity
+      ? await canWriteProject(identity, project)
+      : false;
+    if (!hasRole && !ownerBypass) {
+      return deny(
+        appIdentity || identity ? 403 : 401,
+        appIdentity || identity ? "Forbidden" : "Unauthorized",
+        `Role "${fn.requiredRole}" required`,
+      );
+    }
+  }
+
+  const ip = request.ip ?? "unknown";
+  const perMinute = Number(process.env.APP_RATE_LIMIT ?? 120);
+  const limit = await rateLimit(`app-fn:${projectId}:${ip}`, perMinute, 60_000);
+  if (!limit.allowed) {
+    return {
+      ok: false,
+      status: 429,
+      body: { error: "Too many requests" },
+      logs: [],
+      durationMs: 0,
+      error: "Too many requests",
+    };
+  }
+
+  const user = appIdentity
+    ? { id: appIdentity.id, email: appIdentity.email, roles: appIdentity.roles }
+    : identity
+      ? { email: identity }
+      : null;
   return runFunctionInSandbox(
-    match.fn.code,
+    fn.code,
     {
       method,
       path,
       params: match.params,
       query: request.query,
       body: request.body,
-      user: request.user,
+      user,
       env: await functionEnv(projectId),
     },
-    { timeoutMs: match.fn.timeoutMs },
+    { timeoutMs: fn.timeoutMs },
   );
 }

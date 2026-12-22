@@ -5,7 +5,7 @@ import {
   listFunctions,
   type BackendFunction,
 } from "@/lib/studio-functions";
-import type { BackendMethod } from "@/lib/studio-backend";
+import type { BackendAccess, BackendMethod } from "@/lib/studio-backend";
 
 type Context = { params: Promise<{ projectId: string }> };
 
@@ -32,6 +32,8 @@ export async function POST(request: Request, context: Context) {
     path?: string;
     code?: string;
     timeoutMs?: number;
+    access?: BackendAccess;
+    requiredRole?: string | null;
   } | null;
   try {
     const fn: BackendFunction = await createFunction(owner, projectId, {
@@ -40,6 +42,8 @@ export async function POST(request: Request, context: Context) {
       path: body?.path ?? "",
       code: body?.code,
       timeoutMs: body?.timeoutMs,
+      access: body?.access,
+      requiredRole: body?.requiredRole,
     });
     return Response.json({ fn }, { status: 201 });
   } catch (error) {

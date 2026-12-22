@@ -361,6 +361,8 @@ function initializeSqlite(database: DatabaseSync): void {
       method TEXT NOT NULL DEFAULT 'POST',
       code TEXT NOT NULL,
       timeout_ms INTEGER NOT NULL DEFAULT 2000,
+      access TEXT NOT NULL DEFAULT 'public',
+      required_role TEXT,
       created_at TEXT NOT NULL,
       updated_at TEXT NOT NULL
     );
@@ -374,6 +376,7 @@ function initializeSqlite(database: DatabaseSync): void {
       email TEXT NOT NULL,
       password_hash TEXT NOT NULL,
       name TEXT,
+      email_verified_at TEXT,
       created_at TEXT NOT NULL,
       updated_at TEXT NOT NULL
     );
@@ -388,6 +391,19 @@ function initializeSqlite(database: DatabaseSync): void {
       created_at TEXT NOT NULL
     );
     CREATE INDEX IF NOT EXISTS app_sessions_user_idx ON app_sessions(app_user_id);
+
+    -- Jetons à usage unique des comptes applicatifs (vérification email, reset).
+    CREATE TABLE IF NOT EXISTS app_auth_tokens (
+      token_hash TEXT PRIMARY KEY,
+      project_id TEXT NOT NULL,
+      app_user_id TEXT NOT NULL,
+      kind TEXT NOT NULL,
+      expires_at TEXT NOT NULL,
+      used_at TEXT,
+      created_at TEXT NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS app_auth_tokens_user_idx
+      ON app_auth_tokens(app_user_id);
 
     CREATE TABLE IF NOT EXISTS app_roles (
       id TEXT PRIMARY KEY,
@@ -521,6 +537,25 @@ function initializeSqlite(database: DatabaseSync): void {
   }
   if (!backendColumns.some((column) => column.name === "required_role")) {
     database.exec("ALTER TABLE backend_routes ADD COLUMN required_role TEXT");
+  }
+
+  const functionColumns = database
+    .prepare("PRAGMA table_info(backend_functions)")
+    .all() as Array<{ name: string }>;
+  if (!functionColumns.some((column) => column.name === "access")) {
+    database.exec(
+      "ALTER TABLE backend_functions ADD COLUMN access TEXT NOT NULL DEFAULT 'public'",
+    );
+  }
+  if (!functionColumns.some((column) => column.name === "required_role")) {
+    database.exec("ALTER TABLE backend_functions ADD COLUMN required_role TEXT");
+  }
+
+  const appUserColumns = database
+    .prepare("PRAGMA table_info(app_users)")
+    .all() as Array<{ name: string }>;
+  if (!appUserColumns.some((column) => column.name === "email_verified_at")) {
+    database.exec("ALTER TABLE app_users ADD COLUMN email_verified_at TEXT");
   }
 
   const templateColumns = database

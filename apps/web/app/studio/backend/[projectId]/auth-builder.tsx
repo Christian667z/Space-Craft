@@ -150,6 +150,30 @@ export default function AuthBuilder({
     }
   };
 
+  const revokeSessions = async (user: AppUser) => {
+    if (!window.confirm(`Revoke all sessions for ${user.email}?`)) return;
+    setError(null);
+    setNotice(null);
+    try {
+      const response = await fetch(
+        `/api/studio/backend/${projectId}/auth/users/${user.id}/sessions`,
+        { method: "DELETE" },
+      );
+      const data = (await response.json().catch(() => null)) as {
+        revoked?: number;
+        message?: string;
+      } | null;
+      if (!response.ok) {
+        throw new Error(data?.message ?? "Could not revoke sessions");
+      }
+      setNotice(
+        `${data?.revoked ?? 0} session(s) revoked for ${user.email}.`,
+      );
+    } catch (userError) {
+      setError(userError instanceof Error ? userError.message : "Failed");
+    }
+  };
+
   const roleCheckboxes = (
     selectedIds: string[],
     toggle: (id: string) => void,
@@ -179,18 +203,38 @@ export default function AuthBuilder({
         <ul className="bk-endpoint-list">
           <li>
             <span className="db-type">POST</span> /auth/signup · email, password
-            (8+), name
+            (8+), name · honeypot `website`
           </li>
           <li>
             <span className="db-type">POST</span> /auth/login · returns {"{ token, user }"}
           </li>
           <li>
-            <span className="db-type">POST</span> /auth/logout
+            <span className="db-type">POST</span> /auth/logout · /auth/logout-all
           </li>
           <li>
             <span className="db-type">GET</span> /auth/me
           </li>
+          <li>
+            <span className="db-type">POST</span> /auth/verify-email · token
+          </li>
+          <li>
+            <span className="db-type">POST</span> /auth/resend-verification · email
+          </li>
+          <li>
+            <span className="db-type">POST</span> /auth/forgot-password · email
+          </li>
+          <li>
+            <span className="db-type">POST</span> /auth/reset-password · token,
+            password (revokes all sessions)
+          </li>
         </ul>
+        <p className="db-erd-hint">
+          Un utilisateur créé ici est marqué vérifié ; une inscription libre doit
+          confirmer son email avant d&apos;utiliser les endpoints
+          « authenticated ». L&apos;envoi d&apos;emails utilise APP_URL (variable
+          d&apos;environnement du projet) ; sinon le jeton n&apos;est renvoyé
+          qu&apos;en développement.
+        </p>
       </section>
 
       <section>
@@ -280,6 +324,7 @@ export default function AuthBuilder({
               <tr>
                 <th>Email</th>
                 <th>Name</th>
+                <th>Verified</th>
                 <th>Roles</th>
                 <th />
               </tr>
@@ -289,6 +334,11 @@ export default function AuthBuilder({
                 <tr key={user.id}>
                   <td>{user.email}</td>
                   <td>{user.name ?? "—"}</td>
+                  <td>
+                    <span className={`db-flag${user.emailVerified ? "" : " db-flag-warn"}`}>
+                      {user.emailVerified ? "verified" : "unverified"}
+                    </span>
+                  </td>
                   <td>
                     {editingRoles === user.id ? (
                       <span className="bk-inline-form">
@@ -334,6 +384,14 @@ export default function AuthBuilder({
                     )}
                   </td>
                   <td className="db-cell-actions">
+                    <button
+                      type="button"
+                      className="db-icon-btn"
+                      title="Revoke all sessions"
+                      onClick={() => void revokeSessions(user)}
+                    >
+                      ⏻
+                    </button>
                     <button
                       type="button"
                       className="db-icon-btn db-icon-danger"

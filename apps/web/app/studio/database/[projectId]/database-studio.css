@@ -923,3 +923,8 @@
     width: 190px;
   }
 }
+
+.db-flag-warn {
+  color: #ffd166;
+  border-color: rgba(255, 209, 102, 0.45);
+}

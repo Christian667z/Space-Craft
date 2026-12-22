@@ -719,6 +719,7 @@ export default function BackendStudio({
             <FunctionBuilder
               projectId={projectId}
               initialFunctions={initialFunctions}
+              roles={initialRoles}
             />
           )}
           {view === "auth" && (

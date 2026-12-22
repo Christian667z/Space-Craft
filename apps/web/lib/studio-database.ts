@@ -1,5 +1,5 @@
 import { canWriteProject, getProject, type StoredProject } from "./projects";
-import { getDb } from "./db";
+import { getDb, type Db } from "./db";
 
 /**
  * Database Studio : tables logiques et enregistrements d'un projet Space Craft.
@@ -862,6 +862,7 @@ async function validateRecord(
   table: StudioTable,
   input: Record<string, unknown>,
   recordId?: string,
+  dbOverride?: Db,
 ): Promise<Record<string, unknown>> {
   const knownKeys = new Set(table.columns.map((column) => column.key));
   for (const key of Object.keys(input)) {
@@ -869,7 +870,7 @@ async function validateRecord(
       throw new StudioError(`Unknown field "${key}"`, "invalid");
     }
   }
-  const database = await getDb();
+  const database = dbOverride ?? (await getDb());
   const clean: Record<string, unknown> = {};
 
   for (const column of table.columns) {
@@ -993,7 +994,12 @@ export async function duplicateTable(
 
 // ---------- Import / Export ----------
 
-export type ImportResult = { imported: number; errors: string[] };
+export type ImportResult = {
+  imported: number;
+  errors: string[];
+  /** Import atomique annulé (tout ou rien) : rien n'a été écrit. */
+  aborted?: boolean;
+};
 
 function csvEscape(value: unknown): string {
   if (value === undefined || value === null) return "";
@@ -1087,7 +1093,11 @@ export async function importRecords(
   tableId: string,
   format: "csv" | "json",
   content: string,
-  options: { mapping?: Record<string, string | null> } = {},
+  options: {
+    mapping?: Record<string, string | null>;
+    /** atomic = tout ou rien ; partial = lignes valides + rapport. */
+    mode?: "atomic" | "partial";
+  } = {},
 ): Promise<ImportResult> {
   await requireWrite(owner, projectId);
   const table = await getTable(owner, projectId, tableId);
@@ -1128,6 +1138,35 @@ export async function importRecords(
     records.push(data);
   });
 
+  if (options.mode === "atomic") {
+    // Tout ou rien : chaque insertion partage la même transaction.
+    const failures: string[] = [];
+    try {
+      const db = await getDb();
+      await db.transaction(async (tx) => {
+        for (let index = 0; index < records.length; index++) {
+          try {
+            await createRecord(owner, projectId, tableId, records[index], tx);
+          } catch (error) {
+            failures.push(
+              `Row ${index + 1}: ${error instanceof Error ? error.message : "invalid"}`,
+            );
+            // Lève pour déclencher le ROLLBACK de tout l'import.
+            throw new ImportAborted();
+          }
+        }
+      });
+    } catch (error) {
+      if (!(error instanceof ImportAborted)) throw error;
+      return {
+        imported: 0,
+        aborted: true,
+        errors: [...errors, ...failures].slice(0, 20),
+      };
+    }
+    return { imported: records.length, errors: errors.slice(0, 20) };
+  }
+
   let imported = 0;
   for (let index = 0; index < records.length; index++) {
     try {
@@ -1140,6 +1179,14 @@ export async function importRecords(
     }
   }
   return { imported, errors: errors.slice(0, 20) };
+}
+
+/** Signal interne : annule la transaction d'un import atomique. */
+class ImportAborted extends Error {
+  constructor() {
+    super("Import aborted");
+    this.name = "ImportAborted";
+  }
 }
 
 /** Parse un contenu d'import en en-têtes + lignes (sans écrire en base). */
@@ -1288,13 +1335,14 @@ export async function createRecord(
   projectId: string,
   tableId: string,
   input: Record<string, unknown>,
+  dbOverride?: Db,
 ): Promise<StudioRecord> {
   await requireWrite(owner, projectId);
   const table = await getTable(owner, projectId, tableId);
-  const data = await validateRecord(table, input);
+  const db = dbOverride ?? (await getDb());
+  const data = await validateRecord(table, input, undefined, db);
   const now = new Date().toISOString();
   const id = newId("rec");
-  const db = await getDb();
   await db.run(
     "INSERT INTO studio_records (id, table_id, data, created_at, updated_at) VALUES (?, ?, ?, ?, ?)",
     [id, tableId, JSON.stringify(data), now, now],

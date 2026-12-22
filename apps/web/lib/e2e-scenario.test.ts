@@ -181,7 +181,6 @@ describe("E2E scenario: project → database → backend → design → form", (
     const fn = await executeFunction(projectId, "GET", "/shop", {
       query: {},
       body: null,
-      user: null,
     });
     expect(fn?.ok).toBe(true);
     expect((fn?.body as { shop: string }).shop).toBe("Space Shop");

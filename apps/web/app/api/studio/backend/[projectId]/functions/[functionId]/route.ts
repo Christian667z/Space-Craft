@@ -5,7 +5,7 @@ import {
   getFunction,
   updateFunction,
 } from "@/lib/studio-functions";
-import type { BackendMethod } from "@/lib/studio-backend";
+import type { BackendAccess, BackendMethod } from "@/lib/studio-backend";
 
 type Context = { params: Promise<{ projectId: string; functionId: string }> };
 
@@ -32,6 +32,8 @@ export async function PATCH(request: Request, context: Context) {
     path?: string;
     code?: string;
     timeoutMs?: number;
+    access?: BackendAccess;
+    requiredRole?: string | null;
   } | null;
   try {
     const fn = await updateFunction(owner, projectId, functionId, body ?? {});

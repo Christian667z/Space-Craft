@@ -450,6 +450,20 @@ export async function executeRoute(
       body: { error: "Unauthorized", message: "Sign in required" },
     };
   }
+  if (
+    route.access === "authenticated" &&
+    !identity &&
+    appIdentity &&
+    !appIdentity.emailVerified
+  ) {
+    return {
+      status: 403,
+      body: {
+        error: "email_not_verified",
+        message: "Confirm your email address to use this endpoint.",
+      },
+    };
+  }
   if (route.access === "admin") {
     if (!identity) {
       return {

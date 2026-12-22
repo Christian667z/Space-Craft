@@ -24,10 +24,12 @@ export default function ImportDialog({
   const [preview, setPreview] = useState<ImportPreview | null>(null);
   const [mapping, setMapping] = useState<Record<string, string | null>>({});
   const [busy, setBusy] = useState(false);
+  const [atomic, setAtomic] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<{
     imported: number;
     errors: string[];
+    aborted?: boolean;
   } | null>(null);
 
   const loadPreview = async (text: string, kind: "csv" | "json") => {
@@ -84,11 +86,16 @@ export default function ImportDialog({
         {
           method: "POST",
           headers: { "content-type": "application/json" },
-          body: JSON.stringify({ format, content, mapping }),
+          body: JSON.stringify({
+            format,
+            content,
+            mapping,
+            mode: atomic ? "atomic" : "partial",
+          }),
         },
       );
       const data = (await response.json().catch(() => null)) as
-        | { imported: number; errors: string[]; message?: string }
+        | { imported: number; errors: string[]; aborted?: boolean; message?: string }
         | null;
       if (!response.ok || !data) {
         throw new Error(data?.message ?? "Import failed");
@@ -189,6 +196,15 @@ export default function ImportDialog({
               </p>
             )}
 
+            <label className="db-check">
+              <input
+                type="checkbox"
+                checked={atomic}
+                onChange={(event) => setAtomic(event.target.checked)}
+              />
+              All or nothing (rollback everything on the first invalid row)
+            </label>
+
             <p className="db-section-label">Preview</p>
             <div className="db-table-wrap db-import-preview">
               <table className="db-table">
@@ -221,7 +237,16 @@ export default function ImportDialog({
         {result && (
           <div className="db-import-result">
             <p>
-              Imported <strong>{result.imported}</strong> record(s).
+              {result.aborted ? (
+                <>
+                  Import <strong>aborted</strong> - nothing was written
+                  (all-or-nothing).
+                </>
+              ) : (
+                <>
+                  Imported <strong>{result.imported}</strong> record(s).
+                </>
+              )}
               {result.errors.length > 0
                 ? ` ${result.errors.length} error(s):`
                 : ""}

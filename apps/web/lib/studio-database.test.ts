@@ -276,6 +276,40 @@ describe("Database Studio", () => {
     expect(partial.errors[0]).toContain("required");
   });
 
+  it("imports atomically (all or nothing) or partially", async () => {
+    await setupProject("prj_db_10");
+    const table = await createTable(owner, "prj_db_10", {
+      name: "Atomic",
+      columns: [
+        { key: "name", label: "Name", type: "text", required: true },
+        { key: "price", label: "Price", type: "number" },
+      ],
+    });
+    const csv = "name,price\nGood,10\nBad,abc\n";
+
+    // Mode atomique : la 2e ligne invalide annule tout.
+    const atomic = await importRecords(owner, "prj_db_10", table.id, "csv", csv, {
+      mode: "atomic",
+    });
+    expect(atomic.imported).toBe(0);
+    expect(atomic.aborted).toBe(true);
+    expect(atomic.errors[0]).toContain("Row 2");
+    expect(
+      await listRecords(owner, "prj_db_10", table.id, { limit: 10 }),
+    ).toMatchObject({ total: 0 });
+
+    // Mode partiel : la ligne valide est conservée avec un rapport.
+    const partial = await importRecords(owner, "prj_db_10", table.id, "csv", csv, {
+      mode: "partial",
+    });
+    expect(partial.imported).toBe(1);
+    expect(partial.aborted).toBeUndefined();
+    expect(partial.errors).toHaveLength(1);
+    expect(
+      await listRecords(owner, "prj_db_10", table.id, { limit: 10 }),
+    ).toMatchObject({ total: 1 });
+  });
+
   it("previews a schema migration before applying it", async () => {
     await setupProject("prj_db_9");
     const table = await createTable(owner, "prj_db_9", {

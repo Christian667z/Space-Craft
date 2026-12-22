@@ -85,3 +85,41 @@ export async function sendVerificationEmail(
   );
   return sendEmail({ to, subject: "Confirm your Space Craft email", html });
 }
+
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+/**
+ * Email d'authentification pour les applications créées avec Space Craft
+ * (vérification d'adresse ou récupération de mot de passe).
+ */
+export async function sendAppAuthEmail(
+  to: string,
+  input: { appName: string; kind: "verify" | "reset"; url: string },
+): Promise<boolean> {
+  const app = escapeHtml(input.appName);
+  const verify = input.kind === "verify";
+  const title = verify ? "Confirm your email" : "Reset your password";
+  const html = layout(
+    title,
+    `<p style="margin: 0 0 18px; color: #33333A; line-height: 1.6">
+       ${
+         verify
+           ? `Welcome to ${app}! Confirm your email address to activate your account. This link is valid for 24 hours.`
+           : `Someone requested a password reset for your ${app} account. This link is valid for one hour and can be used once.`
+       }
+     </p>
+     <a href="${escapeHtml(input.url)}" style="display: inline-block; padding: 12px 22px; border-radius: 999px; background: ${BRAND_RED}; color: #FFFFFF; font-weight: 700; text-decoration: none">
+       ${verify ? "Confirm my email" : "Choose a new password"}
+     </a>
+     <p style="margin: 18px 0 0; font-size: 13px; color: #6B6B76">
+       If you did not request this, you can safely ignore this email.
+     </p>`,
+  );
+  return sendEmail({ to, subject: `${title} - ${input.appName}`, html });
+}
