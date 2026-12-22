@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Space Craft · Présentation</title>
+<title>Space Craft · Présentation de la plateforme</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
 <style>
 :root{
   --red:#F42902; --red-dark:#C91F00; --lime:#C6FB00; --paper:#FDFDFF;
@@ -49,16 +49,73 @@ body{
 }
 @keyframes drift{to{transform:translate(60px,-40px)}}
 
-/* ── scènes ───────────────────────────────────── */
+/* ── scènes & chapitre ───────────────────────── */
 .scene{
   position:absolute; inset:0;
   display:flex; flex-direction:column; align-items:center; justify-content:center;
+  gap:22px;
   opacity:0; transition:opacity .6s ease;
   pointer-events:none;
 }
 .scene.on{opacity:1}
 
-/* ── scène 1 : intro ──────────────────────────── */
+.chapter{
+  display:flex; align-items:center; gap:12px;
+  font-family:'JetBrains Mono',monospace; font-size:12px;
+  letter-spacing:.16em; text-transform:uppercase; color:#6b6b76;
+}
+.chapter .ch-n{color:var(--red)}
+.chapter .ch-t{color:#d8d8de}
+.tag{
+  font-family:'JetBrains Mono',monospace; font-size:10px; letter-spacing:.1em;
+  padding:4px 10px; border-radius:999px;
+  border:1px solid #34343d; color:#a0a0aa; text-transform:uppercase;
+}
+.tag.mvp{background:var(--lime);border-color:var(--lime);color:var(--ink);font-weight:600}
+.tag.v1{background:var(--paper);border-color:var(--paper);color:var(--ink);font-weight:600}
+.tag.v2{background:#2a2a32;border-color:#3c3c46;color:#d8d8de}
+.tag.road{border-style:dashed;color:#8b8b96}
+.tag.later{border-style:dashed;color:#74747f}
+
+/* ── fenêtre de navigateur ───────────────────── */
+.win{
+  display:flex; flex-direction:column;
+  width:1220px; height:690px;
+  background:var(--paper); border-radius:18px; overflow:hidden;
+  position:relative; color:var(--ink);
+  box-shadow:0 50px 140px rgba(0,0,0,.6), 0 0 0 1px rgba(253,253,255,.08);
+  opacity:0; transform:translateY(50px) scale(.97);
+  transition:opacity .7s ease .1s, transform .8s cubic-bezier(.2,.9,.25,1) .1s;
+}
+.scene.on .win{opacity:1;transform:none}
+.win-bar{height:42px;flex:none;background:#17171b;display:flex;align-items:center;gap:7px;padding:0 16px}
+.wd{width:9px;height:9px;border-radius:50%}
+.wd.r{background:var(--red)} .wd.y{background:var(--lime)} .wd.g{background:#3a3a44}
+.win-url{
+  margin:0 auto; min-width:380px; text-align:center;
+  font-family:'JetBrains Mono',monospace; font-size:11px; color:#8b8b96;
+  background:#101013; border:1px solid #2a2a31; border-radius:7px;
+  padding:5px 16px; white-space:nowrap;
+}
+.win-body{flex:1;min-height:0;position:relative}
+
+/* ── primitives de maquette ─────────────────── */
+.brand{display:flex;align-items:center;gap:8px;font-family:'Space Grotesk';font-weight:700;letter-spacing:-.02em}
+.brand svg{width:22px;height:19px;flex:none}
+.brand b{color:var(--red)}
+.mbtn{
+  display:inline-flex; align-items:center; justify-content:center; gap:7px;
+  font-weight:700; font-size:11px; padding:8px 15px; border-radius:999px;
+  white-space:nowrap; line-height:1;
+}
+.mbtn.red{background:var(--red);color:#fff}
+.mbtn.lime{background:var(--lime);color:var(--ink)}
+.mbtn.ghost{border:1.5px solid rgba(17,17,20,.25);color:var(--ink)}
+.mbtn.ghostlight{border:1.5px solid rgba(253,253,255,.3);color:var(--paper)}
+.mbtn.block{width:100%}
+.mbtn.sm{font-size:10px;padding:6px 12px}
+
+/* ── 01 · intro ─────────────────────────────── */
 .intro{gap:30px}
 .logo-big svg{width:210px;height:182px;overflow:visible;animation:floaty 6s ease-in-out infinite}
 @keyframes floaty{50%{transform:translateY(-8px)}}
@@ -71,7 +128,6 @@ body{
 .s-red{fill:var(--red);transform:translate(100px,40px) rotate(18deg) scale(.5);transition-delay:.28s}
 .s-lime1{fill:var(--lime);transform:translate(-30px,90px) rotate(8deg) scale(.5);transition-delay:.46s}
 .intro.on .shard{opacity:1;transform:none}
-
 .wordmark{
   display:flex; align-items:center; gap:22px;
   font-family:'Space Grotesk',Inter,sans-serif; font-weight:700;
@@ -91,226 +147,188 @@ body{
 }
 .intro.on .tagline{opacity:1;transform:none}
 
-/* ── scène 2 : studio ────────────────────────── */
-.studio{gap:26px}
-.browser{
-  position:relative; width:1080px; height:600px;
-  background:var(--paper); border-radius:20px; overflow:hidden;
-  color:var(--ink);
-  box-shadow:0 50px 140px rgba(0,0,0,.6), 0 0 0 1px rgba(253,253,255,.09);
-  opacity:0; transform:translateY(60px) scale(.96);
-  transition:opacity .7s ease .15s, transform .8s cubic-bezier(.2,.9,.25,1) .15s;
+/* ── 02 · parcours ──────────────────────────── */
+.journey{gap:30px}
+.kicker{font-family:'JetBrains Mono',monospace;font-size:12px;letter-spacing:.32em;text-transform:uppercase;color:var(--red)}
+.scene-title{font-family:'Space Grotesk';font-weight:700;font-size:54px;letter-spacing:-.03em;text-align:center;line-height:1.05}
+.steps{position:relative;display:grid;grid-template-columns:repeat(6,1fr);width:1420px;margin-top:8px}
+.jline{position:absolute;top:27px;left:7%;right:7%;height:2px;background:#26262e}
+.jline i{display:block;height:100%;width:0;background:var(--lime)}
+.journey.on .jline i{width:100%;transition:width 3.4s cubic-bezier(.3,.7,.3,1) .5s}
+.step{display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;opacity:0;transform:translateY(14px);transition:opacity .5s,transform .5s}
+.journey.on .step{opacity:1;transform:none;transition-delay:var(--d)}
+.step b{
+  width:54px; height:54px; border-radius:50%; display:grid; place-items:center;
+  font-family:'Space Grotesk'; font-size:17px; color:#8b8b96;
+  background:var(--ink); border:2px solid #2f2f38; position:relative; z-index:1;
+  transition:background .4s,color .4s,border-color .4s,box-shadow .4s;
 }
-.studio.on .browser{opacity:1;transform:none}
-.bbar{
-  height:46px; background:var(--surface); border-bottom:1px solid #e8e8ee;
-  display:flex; align-items:center; gap:14px; padding:0 18px;
+.journey.on .step b{
+  background:var(--lime); border-color:var(--lime); color:var(--ink);
+  box-shadow:0 0 26px rgba(198,251,0,.35); transition-delay:var(--d);
 }
-.dots{display:flex;gap:6px}
-.dot{width:10px;height:10px;border-radius:50%;display:block}
-.dot.r{background:var(--red)} .dot.y{background:var(--lime)} .dot.g{background:#d8d8e0}
-.url{
-  flex:1; max-width:430px; margin:0 auto;
-  background:#fff; border:1px solid #e8e8ee; border-radius:8px;
-  padding:6px 14px; text-align:center;
-  font-family:'JetBrains Mono',monospace; font-size:12.5px; color:var(--grey);
-}
-.bbody{display:grid;grid-template-columns:250px 1fr;height:calc(100% - 46px)}
-.side{
-  background:var(--surface); border-right:1px solid #e8e8ee;
-  padding:20px 18px; display:flex; flex-direction:column; gap:14px;
-}
-.side h4{font-family:'Space Grotesk';font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--grey)}
-.tpls{display:flex;flex-direction:column;gap:10px}
-.tpl{
-  position:relative; display:flex; align-items:center; gap:12px;
-  background:#fff; border:1px solid #ececf1; border-radius:12px; padding:9px;
-  transition:border-color .3s, box-shadow .3s;
-}
-.thumb{
-  width:62px; height:46px; border-radius:8px; background:#f2f2f6;
-  position:relative; overflow:hidden; flex:none;
-}
-.thumb::before{
-  content:''; position:absolute; left:9px; right:9px; top:8px; height:7px;
-  border-radius:3px; background:currentColor; opacity:.9;
-}
-.thumb::after{
-  content:''; position:absolute; left:9px; right:9px; bottom:8px; height:16px;
-  border-radius:4px; background:rgba(17,17,20,.14);
-}
-.t1{color:var(--red)} .t2{color:var(--ink)} .t3{color:#9a9aa4}
-.tpl b{display:block;font-family:'Space Grotesk';font-size:14px;line-height:1.2}
-.tpl span{font-size:11px;color:var(--grey)}
-.studio.pick-tpl #tpl-2{border-color:var(--red);box-shadow:0 0 0 3px rgba(244,41,2,.14)}
-.studio.pick-tpl #tpl-2::after{
-  content:'✓'; position:absolute; right:-7px; top:-7px;
-  width:19px; height:19px; border-radius:50%;
-  background:var(--red); color:#fff; font-size:11px; font-weight:700;
-  display:grid; place-items:center;
-}
-.side-note{margin-top:auto;font-family:'JetBrains Mono',monospace;font-size:11px;line-height:1.6;color:var(--grey)}
+.step span{font-family:'Space Grotesk';font-weight:600;font-size:16px}
+.step em{font-style:normal;font-size:11px;color:var(--grey);max-width:150px;line-height:1.4}
 
-.canvas{position:relative;padding:26px 30px}
-.preview{
-  height:100%; background:#fff; border:1px solid #ececf1; border-radius:14px;
-  overflow:hidden; display:flex; flex-direction:column;
-  --accent:var(--red);
-}
-.pv-nav{
-  height:50px; flex:none; display:flex; align-items:center; justify-content:space-between;
-  padding:0 20px; border-bottom:1px solid #f0f0f4;
-}
-.pv-logo{display:flex;align-items:center;gap:9px;font-family:'Space Grotesk';font-weight:700;font-size:15px}
-.pv-logo .sq{width:15px;height:15px;border-radius:4px;background:var(--accent);transition:background .45s}
-.pv-menu{display:flex;gap:12px}
-.pv-menu span{width:36px;height:6px;border-radius:3px;background:#e5e5ec}
-.pv-hero{
-  flex:1; display:flex; flex-direction:column; justify-content:center; gap:16px;
-  padding:0 48px;
-  background:radial-gradient(620px 320px at 18% 12%, color-mix(in srgb, var(--accent) 13%, transparent), transparent 70%);
-  transition:background .45s;
-}
-.pv-eyebrow{font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:.28em;color:var(--grey)}
-.pv-title{font-family:'Space Grotesk';font-weight:700;font-size:50px;line-height:1.02;letter-spacing:-.03em}
-.pv-title em{font-style:normal;color:var(--accent);transition:color .45s}
-.pv-sub{font-size:14px;color:var(--grey);max-width:360px;line-height:1.5}
-.pv-btn{
-  align-self:flex-start; display:inline-flex; align-items:center; gap:10px;
-  background:var(--accent); color:#fff;
-  font-family:'Space Grotesk'; font-weight:700; font-size:15px;
-  padding:13px 24px; border-radius:10px;
-  box-shadow:0 10px 26px color-mix(in srgb, var(--accent) 32%, transparent);
-  transition:background .45s, color .45s;
-}
-.studio.c-lime .preview{--accent:var(--lime)}
-.studio.c-red .preview{--accent:var(--red)}
-.studio.c-lime .pv-btn{color:var(--ink)}
-.studio.press-cta .pv-btn{animation:press .4s ease}
-@keyframes press{0%{transform:scale(1)}40%{transform:scale(.93)}100%{transform:scale(1)}}
+/* ── 03 · accueil public ───────────────────── */
+.home-win{width:1280px;height:700px}
+.home{display:flex;flex-direction:column;height:100%}
+.home-nav{height:52px;flex:none;display:flex;align-items:center;gap:18px;padding:0 26px;border-bottom:1px solid #ececf1}
+.home-nav .brand{font-size:14px}
+.home-nav nav{display:flex;gap:16px;font-size:11px;color:#4a4a55;margin-left:8px}
+.home-nav-actions{margin-left:auto;display:flex;align-items:center;gap:14px}
+.home-nav-actions .link{font-size:11px;color:#4a4a55}
+.home-hero{display:grid;grid-template-columns:1.05fr .95fr;gap:30px;padding:24px 30px 20px;align-items:center}
+.badge-pill{display:inline-flex;align-items:center;gap:8px;font-size:10px;font-weight:600;color:#4a4a55;background:#f2f2f6;border-radius:999px;padding:5px 11px}
+.badge-pill i{width:6px;height:6px;border-radius:50%;background:var(--lime);box-shadow:0 0 0 3px rgba(198,251,0,.2)}
+.home-copy h2{font-family:'Space Grotesk';font-size:44px;line-height:1.02;letter-spacing:-.04em;margin:14px 0 12px}
+.home-copy h2 em{font-style:normal;color:var(--red)}
+.home-copy p{font-size:12px;line-height:1.6;color:var(--grey);max-width:420px}
+.home-copy .row{display:flex;gap:10px;margin-top:16px}
+.home-proof{display:flex;gap:18px;margin-top:16px;font-size:10px;color:var(--grey)}
+.home-proof b{color:var(--ink)}
+.home-visual{position:relative}
+.hv-window{background:#fff;border:1px solid #e6e6ec;border-radius:12px;overflow:hidden;box-shadow:0 24px 60px rgba(17,17,20,.14)}
+.hv-bar{height:22px;background:var(--surface);border-bottom:1px solid #ececf1;display:flex;align-items:center;gap:5px;padding:0 10px}
+.hv-bar i{width:5px;height:5px;border-radius:50%;background:var(--red)}
+.hv-bar i:nth-child(2){background:var(--lime)}
+.hv-bar i:nth-child(3){background:#d8d8e0}
+.hv-body{display:grid;grid-template-columns:70px 1fr;height:220px}
+.hv-side{background:#17171b;padding:12px 8px;display:flex;flex-direction:column;gap:7px}
+.hv-side::before{content:'';height:8px;width:40px;border-radius:3px;background:var(--lime)}
+.hv-side::after{content:'';height:6px;width:46px;border-radius:3px;background:#3a3a44;box-shadow:0 12px 0 #3a3a44,0 24px 0 #2a2a32,0 36px 0 #2a2a32}
+.hv-page{padding:12px;display:flex;flex-direction:column;gap:8px}
+.hv-hero{height:88px;border-radius:8px;background:linear-gradient(135deg,#111114 55%, #2a2a32);position:relative;overflow:hidden}
+.hv-hero::after{content:'';position:absolute;left:14px;top:24px;width:120px;height:10px;border-radius:4px;background:#fff;box-shadow:0 18px 0 -2px var(--red),0 34px 0 -2px #3a3a44}
+.hv-row{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;flex:1}
+.hv-row i{border-radius:6px;background:var(--surface);border:1px solid #ececf1}
+.hv-float{position:absolute;background:#fff;border:1px solid #ececf1;border-radius:10px;padding:7px 10px;font-size:9.5px;font-weight:600;display:flex;align-items:center;gap:6px;box-shadow:0 12px 30px rgba(17,17,20,.14)}
+.hv-float.f1{top:-12px;right:-14px}
+.hv-float.f2{bottom:-16px;left:-20px}
+.home-marquee{margin-top:2px;height:30px;flex:none;background:var(--ink);color:var(--paper);display:flex;align-items:center;overflow:hidden;font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:.2em;white-space:nowrap}
+.home-marquee span{padding-left:16px}
+.home-tpl{padding:16px 30px 20px;display:flex;flex-direction:column;gap:10px;flex:1;min-height:0}
+.ht-head{display:flex;align-items:center;justify-content:space-between}
+.ht-head b{font-family:'Space Grotesk';font-size:15px}
+.ht-head span{font-size:10px;color:var(--grey)}
+.ht-row{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;flex:1}
+.ht-card{border:1px solid #ececf1;border-radius:9px;overflow:hidden;display:flex;flex-direction:column;background:#fff}
+.ht-thumb{flex:1;min-height:52px;position:relative;overflow:hidden}
+.ht-thumb::after{content:'';position:absolute;inset:10px 12px auto;height:8px;border-radius:3px;background:rgba(255,255,255,.85)}
+.ht-thumb.a{background:linear-gradient(135deg,#111114,#F42902)}
+.ht-thumb.b{background:linear-gradient(135deg,#F42902,#FF8A5C)}
+.ht-thumb.c{background:linear-gradient(135deg,#C6FB00,#111114)}
+.ht-meta{display:flex;justify-content:space-between;align-items:center;padding:7px 10px;font-size:10px;border-top:1px solid #f0f0f4}
+.ht-meta b{font-family:'Space Grotesk';font-size:11px}
+.ht-meta span{font-weight:700}
 
-.swatches{
-  position:absolute; right:26px; bottom:20px;
-  display:flex; align-items:center; gap:10px;
-  background:#fff; border-radius:14px; padding:10px 12px;
-  box-shadow:0 14px 44px rgba(17,17,20,.2);
+/* ── 04 · inscription → dashboard ──────────── */
+.dash-body{position:absolute;inset:0}
+.auth-card{
+  position:absolute; left:50%; top:50%; transform:translate(-50%,-50%);
+  width:400px; background:#fff; border:1px solid #ececf1; border-radius:16px;
+  box-shadow:0 30px 80px rgba(17,17,20,.18); padding:28px;
+  display:flex; flex-direction:column; align-items:center; gap:10px;
+  transition:.55s ease; z-index:3;
 }
-.sw{position:relative;width:26px;height:26px;border-radius:8px;display:block}
-.sw.red{background:var(--red)} .sw.lime{background:var(--lime)}
-.sw.ink{background:var(--ink)} .sw.paper{background:var(--paper);box-shadow:inset 0 0 0 1.5px #e2e2e8}
-.sw::after{
-  content:''; position:absolute; inset:-6px; border-radius:11px;
-  border:2px solid var(--ink); opacity:0; transform:scale(.85); transition:.25s;
+.dash.signed .auth-card{opacity:0;transform:translate(-50%,-56%) scale(.97)}
+.auth-card svg{width:40px;height:35px}
+.auth-card h3{font-family:'Space Grotesk';font-size:20px;letter-spacing:-.02em}
+.auth-card > p{font-size:11px;color:var(--grey)}
+.uinput{width:100%;border:1px solid #e2e2e8;border-radius:9px;padding:10px 12px;font-size:11px;color:#4a4a55;display:flex;align-items:center;justify-content:space-between;background:#fff}
+.or{display:flex;align-items:center;gap:10px;width:100%;font-size:9px;color:#9a9aa4;text-transform:uppercase;letter-spacing:.15em}
+.or::before,.or::after{content:'';flex:1;height:1px;background:#ececf1}
+.auth-foot{font-size:10px;color:var(--grey)}
+.auth-foot b{color:var(--red)}
+.appwin{
+  position:absolute; inset:0; display:grid; grid-template-columns:200px 1fr;
+  background:var(--paper); opacity:0; transform:translateY(24px);
+  transition:.6s ease .15s;
 }
-.studio.c-lime .sw.lime::after,
-.studio.c-red .sw.red::after{opacity:1;transform:none}
+.dash.signed .appwin{opacity:1;transform:none}
+.aw-side{background:var(--ink);color:var(--paper);display:flex;flex-direction:column;padding:16px 12px;gap:16px}
+.aw-side .brand{font-size:13px;padding:0 6px}
+.aw-side .brand b{color:var(--lime)}
+.aw-side nav{display:flex;flex-direction:column;gap:2px;font-size:11px}
+.aw-side nav span{padding:8px 10px;border-radius:8px;color:#a0a0aa;display:flex;align-items:center;gap:8px}
+.aw-side nav span.on{background:#1d1d24;color:var(--paper)}
+.aw-side nav span.on::before{content:'';width:6px;height:6px;border-radius:50%;background:var(--lime)}
+.aw-bottom{margin-top:auto;display:flex;flex-direction:column;gap:10px}
+.plan-mini{background:#1a1a20;border:1px solid #2a2a32;border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:3px}
+.plan-mini b{font-size:10px}
+.plan-mini span{font-size:9px;color:#8b8b96}
+.user-mini{display:flex;align-items:center;gap:8px;font-size:10px;color:#c9c9d2}
+.avatar{width:22px;height:22px;border-radius:50%;background:var(--red);color:#fff;display:grid;place-items:center;font-size:9px;font-weight:700;flex:none}
+.aw-main{padding:20px 24px;display:flex;flex-direction:column;gap:16px;min-width:0}
+.aw-head{display:flex;align-items:center;justify-content:space-between}
+.aw-head h3{font-family:'Space Grotesk';font-size:21px;letter-spacing:-.02em}
+.aw-head p{font-size:10px;color:var(--grey);margin-top:2px}
+.stats-row{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.stat2{background:#fff;border:1px solid #ececf1;border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:2px}
+.stat2 b{font-family:'Space Grotesk';font-size:20px}
+.stat2 span{font-size:9.5px;color:var(--grey)}
+.dash-cols{display:grid;grid-template-columns:1.6fr 1fr;gap:14px;flex:1;min-height:0}
+.sec-head{display:flex;justify-content:space-between;align-items:center;font-size:11px;margin-bottom:8px}
+.sec-head b{font-family:'Space Grotesk';font-size:12px}
+.sec-head span{color:var(--grey);font-size:9.5px}
+.dash-cols > div{display:flex;flex-direction:column;min-height:0}
+.proj-row{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;flex:1;min-height:0}
+.proj{background:#fff;border:1px solid #ececf1;border-radius:10px;overflow:hidden;display:flex;flex-direction:column}
+.proj-thumb{flex:1;height:auto;min-height:74px;position:relative}
+.proj-thumb.a{background:linear-gradient(135deg,#111114 40%,#F42902)}
+.proj-thumb.b{background:linear-gradient(135deg,#C6FB00,#111114)}
+.proj-thumb.c{background:linear-gradient(135deg,#F42902,#FF8A5C)}
+.proj-meta{padding:8px 10px;display:flex;flex-direction:column;gap:5px}
+.proj-meta b{font-size:10px}
+.badge{font-size:8px;font-weight:700;padding:2px 7px;border-radius:999px;width:max-content}
+.badge.ok{background:rgba(198,251,0,.25);color:#3f5200}
+.badge.draft{background:#f0f0f4;color:#6b6b76}
+.act-list{background:#fff;border:1px solid #ececf1;border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:10px}
+.live-list{display:flex;flex-direction:column;gap:8px}
+.live{display:flex;gap:8px;align-items:center;background:#fff;border:1px solid #ececf1;border-radius:9px;padding:8px 10px}
+.live i{width:7px;height:7px;border-radius:50%;background:#3f8f2f;flex:none}
+.live b{display:block;font-size:9.5px}
+.live span{font-size:8.5px;color:var(--grey)}
+.act{display:flex;gap:9px;align-items:flex-start;font-size:9.5px}
+.act i{width:18px;height:18px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:8px;flex:none}
+.act i.lime{background:rgba(198,251,0,.3);color:#3f5200}
+.act i.red{background:rgba(244,41,2,.12);color:var(--red)}
+.act i.grey{background:#f0f0f4;color:#6b6b76}
+.act b{display:block;font-size:10px}
+.act span{color:var(--grey);font-size:9px}
 
-.cursor{
-  position:absolute; left:0; top:0; z-index:6;
-  transform:translate(820px,420px);
-  transition:transform .75s cubic-bezier(.3,.8,.3,1);
-  filter:drop-shadow(0 6px 14px rgba(0,0,0,.35));
-  pointer-events:none;
-}
-.cursor::after{
-  content:''; position:absolute; left:-8px; top:-8px;
-  width:36px; height:36px; border-radius:50%;
-  border:2px solid var(--red); opacity:0;
-}
-.studio.pick-tpl .cursor::after{animation:clickPulse .55s ease forwards}
-@keyframes clickPulse{0%{opacity:.9;transform:scale(.4)}100%{opacity:0;transform:scale(1.5)}}
-
-.caption{
-  font-family:'JetBrains Mono',monospace; font-size:15px;
-  letter-spacing:.24em; text-transform:uppercase; color:var(--grey);
-  opacity:0; transform:translateY(12px);
-  transition:opacity .6s ease .5s, transform .6s ease .5s;
-}
-.studio.on .caption{opacity:1;transform:none}
-
-/* ── scène 3 : export ────────────────────────── */
-.export{gap:30px}
-.cta{
-  display:flex; align-items:center; gap:16px;
-  background:var(--red); color:#fff;
-  font-family:'Space Grotesk'; font-weight:700; font-size:34px;
-  padding:22px 46px; border-radius:18px;
-  box-shadow:0 24px 70px rgba(244,41,2,.45), inset 0 1px 0 rgba(255,255,255,.18);
-  opacity:0; transform:translateY(30px) scale(.92);
-  transition:opacity .55s ease, transform .6s cubic-bezier(.2,.9,.25,1);
-}
-.export.cta-on .cta{opacity:1;transform:none}
-.export.press .cta{animation:press .45s ease}
-
-.codebox{
-  width:840px; background:#17171c; border:1px solid #282832;
-  border-radius:16px; overflow:hidden;
-  box-shadow:0 40px 100px rgba(0,0,0,.55);
-  opacity:0; transform:translateY(26px) scale(.97);
-  transition:opacity .6s ease .15s, transform .6s ease .15s;
-}
-.export.burst .codebox{opacity:1;transform:none}
-.code-head{
-  height:38px; display:flex; align-items:center; gap:7px;
-  padding:0 16px; background:#1d1d24; border-bottom:1px solid #282832;
-}
-.code-name{margin-left:8px;font-family:'JetBrains Mono',monospace;font-size:12px;color:#7c7c8a}
-.code{padding:18px 24px;font-family:'JetBrains Mono',monospace;font-size:16px;line-height:1.95}
-.code-line{
-  opacity:0; transform:translateX(-18px); white-space:pre;
-  transition:opacity .45s ease, transform .45s ease;
-  transition-delay:calc(var(--i) * 110ms + 250ms);
-}
-.export.burst .code-line{opacity:1;transform:none}
-.k{color:#ff8a6b} .s{color:var(--lime)} .p{color:#6f6f7d}
-.t{color:#fff} .c{color:#7c7c8a}
-
-.chips{
-  display:flex; gap:12px;
-  opacity:0; transform:translateY(12px);
-  transition:opacity .5s ease, transform .5s ease;
-}
-.export.chips-on .chips{opacity:1;transform:none}
-.chip{
-  display:flex; align-items:center; gap:8px;
-  font-family:'JetBrains Mono',monospace; font-size:14px; color:#d9d9e2;
-  background:#1c1c23; border:1px solid #2c2c36; border-radius:10px;
-  padding:9px 15px;
-}
-.chip i{width:8px;height:8px;border-radius:50%;display:block}
-
-/* ── scène 4 : fin ──────────────────────────── */
-.endcard{gap:36px}
-.end-logo{
-  display:flex; align-items:center; gap:16px;
-  opacity:0; transform:translateY(16px);
-  transition:opacity .6s ease .1s, transform .6s ease .1s;
-}
-.endcard.on .end-logo{opacity:1;transform:none}
-.end-logo span{font-family:'Space Grotesk';font-weight:700;font-size:38px;letter-spacing:-.02em}
-.endcard h1{
-  font-family:'Space Grotesk'; font-weight:700;
-  font-size:88px; line-height:1.04; letter-spacing:-.04em;
-  text-align:center;
-}
-.endcard h1 span{display:block}
-.l1{opacity:0;transform:translateY(44px);transition:opacity .7s cubic-bezier(.2,.9,.25,1), transform .7s cubic-bezier(.2,.9,.25,1)}
-.l2{opacity:0;transform:translateY(44px);transition:opacity .7s cubic-bezier(.2,.9,.25,1) .12s, transform .7s cubic-bezier(.2,.9,.25,1) .12s}
-.endcard.line1 .l1,
-.endcard.line2 .l2{opacity:1;transform:none}
-.l2 em{font-style:normal;color:var(--lime)}
-.end-meta{
-  display:flex; align-items:center; gap:12px;
-  font-family:'JetBrains Mono',monospace; font-size:13px;
-  letter-spacing:.26em; color:var(--grey);
-  opacity:0; transition:opacity .6s ease;
-}
-.endcard.meta-on .end-meta{opacity:1}
-.end-colors{display:flex;gap:8px;opacity:0;transition:opacity .6s ease .15s}
-.endcard.meta-on .end-colors{opacity:1}
-.end-colors i{width:26px;height:10px;border-radius:5px;display:block}
-.end-colors i.outline{box-shadow:inset 0 0 0 1.5px var(--paper)}
-.endcard.on.fade{opacity:0;transition:opacity .7s ease}
+/* ── 05 · marketplace ──────────────────────── */
+.market-win{width:1280px;height:700px}
+.mk-top{height:52px;display:flex;align-items:center;gap:16px;padding:0 24px;border-bottom:1px solid #ececf1}
+.mk-top .brand{font-size:14px}
+.mk-search{flex:1;max-width:380px;margin-left:auto;background:var(--surface);border:1px solid #e6e6ec;border-radius:999px;padding:8px 14px;font-size:10.5px;color:#8b8b96}
+.mk-body{padding:18px 24px 22px;display:flex;flex-direction:column;gap:14px;height:calc(100% - 52px)}
+.mk-head{display:flex;align-items:flex-end;justify-content:space-between}
+.mk-head h3{font-family:'Space Grotesk';font-size:24px;letter-spacing:-.02em}
+.mk-head p{font-size:10px;color:var(--grey);margin-top:2px}
+.filters{display:flex;gap:7px;align-items:center}
+.fchip{font-size:9.5px;font-weight:600;padding:5px 11px;border-radius:999px;border:1px solid #e2e2e8;color:#5b5b66;background:#fff}
+.fchip.on{background:var(--ink);border-color:var(--ink);color:var(--paper)}
+.fchip.price{margin-left:auto;border-style:dashed}
+.tgrid2{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;flex:1;min-height:0}
+.tcard2{background:#fff;border:1px solid #ececf1;border-radius:12px;overflow:hidden;display:flex;flex-direction:column;position:relative}
+.tprev{flex:1;min-height:90px;position:relative;overflow:hidden}
+.tprev::before{content:'';position:absolute;left:12px;right:12px;top:12px;height:10px;border-radius:4px;background:rgba(255,255,255,.9)}
+.tprev::after{content:'';position:absolute;left:12px;right:52%;bottom:14px;height:26px;border-radius:5px;background:rgba(255,255,255,.75)}
+.tprev.a{background:linear-gradient(135deg,#111114 30%,#F42902)}
+.tprev.b{background:linear-gradient(135deg,#F42902,#FF8A5C)}
+.tprev.c{background:linear-gradient(135deg,#C6FB00,#111114)}
+.tprev.d{background:linear-gradient(135deg,#FDFDFF,#C6FB00)}
+.tprev.e{background:linear-gradient(135deg,#6B6B76,#111114)}
+.tprev.f{background:linear-gradient(135deg,#111114,#C6FB00)}
+.tbadge{position:absolute;top:10px;left:10px;font-size:8px;font-weight:700;background:var(--lime);color:var(--ink);padding:3px 7px;border-radius:999px;z-index:1}
+.tinfo{padding:9px 11px;display:flex;align-items:center;gap:8px}
+.tinfo div{min-width:0}
+.tinfo b{display:block;font-size:10.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tinfo span{font-size:8.5px;color:var(--grey)}
+.tinfo em{margin-left:auto;font-style:normal;font-family:'Space Grotesk';font-weight:700;font-size:11px}
+.tinfo .heart{color:#c9c9d2;font-size:11px}
+.mnote{font-size:9px;color:var(--grey);text-align:center}
 
 /* ── divers ─────────────────────────────────── */
 .hint{
@@ -328,26 +346,11 @@ body{
 }
 .seek .hint{display:none}
 
-/* ── Studio v2 · mockup fidèle au vrai éditeur ───────────── */
-.studio .browser{
-  width:1240px; height:700px;
-  background:#141417; color:#e8e8ec; border-radius:18px;
-}
-.studio .bbar{height:40px;background:#1b1b20;border-bottom:1px solid #26262c;gap:12px;padding:0 16px}
-.studio .bbar .dot{width:9px;height:9px}
-.studio .bbar .url{
-  flex:1; max-width:520px; margin:0 auto;
-  background:#131316; border:1px solid #2a2a31; color:#8b8b96;
-  font-size:11.5px; padding:4px 12px;
-}
-.app{height:calc(100% - 40px);display:flex;flex-direction:column;background:#141417;font-family:Inter,system-ui,sans-serif}
-
-/* barre d'outils de l'app */
-.appbar{
-  height:48px; flex:none; display:flex; align-items:center; gap:12px;
-  padding:0 14px; background:#17171b; border-bottom:1px solid #26262c;
-  white-space:nowrap;
-}
+/* ── 06 · studio ─────────────────────────────── */
+.studio-win{width:1240px;height:700px}
+.studio-win .win-bar{border-bottom:1px solid #26262c}
+.studio .app{flex:1;min-height:0;display:flex;flex-direction:column;background:#141417;font-family:Inter,system-ui,sans-serif;color:#e8e8ec}
+.appbar{height:48px;flex:none;display:flex;align-items:center;gap:12px;padding:0 14px;background:#17171b;border-bottom:1px solid #26262c;white-space:nowrap}
 .app-brand{display:flex;align-items:center;gap:8px;font-family:'Space Grotesk';font-weight:700;font-size:13px;letter-spacing:-.01em}
 .app-brand svg{width:20px;height:18px}
 .app-brand b{color:var(--lime);font-weight:700}
@@ -363,51 +366,28 @@ body{
 .abtn.red{background:var(--red);color:#fff;padding:6px 11px;border-radius:7px}
 .abtn.line{border:1px solid #35353d;padding:5px 10px;border-radius:7px}
 .studio.published .abtn.red{animation:press .4s ease}
-.studio.export-hover #export-btn{
-  background:var(--lime); color:var(--ink); border-color:var(--lime);
-  box-shadow:0 0 18px rgba(198,251,0,.35);
-}
+.studio.export-hover #export-btn{background:var(--lime);color:var(--ink);border-color:var(--lime);box-shadow:0 0 18px rgba(198,251,0,.35)}
+@keyframes press{0%{transform:scale(1)}40%{transform:scale(.93)}100%{transform:scale(1)}}
 
-/* corps : 3 panneaux */
 .app-body{flex:1;min-height:0;display:grid;grid-template-columns:236px 1fr 284px}
-.lpanel{
-  background:#101013; border-right:1px solid #26262c;
-  padding:12px 12px 16px; overflow:hidden;
-  display:flex; flex-direction:column; gap:10px;
-}
+.lpanel{background:#101013;border-right:1px solid #26262c;padding:12px 12px 16px;overflow:hidden;display:flex;flex-direction:column;gap:10px}
 .ltabs{display:flex;gap:14px;font-size:11px;font-weight:600;color:#8b8b96;border-bottom:1px solid #26262c;padding-bottom:9px}
 .ltabs .on{color:#fff;position:relative}
 .ltabs .on::after{content:'';position:absolute;left:0;right:0;bottom:-10px;height:2px;background:var(--lime)}
-.search{background:#17171b;border:1px solid #2a2a31;border-radius:7px;padding:7px 9px;font-size:10px;color:#74747f}
+.search2{background:#17171b;border:1px solid #2a2a31;border-radius:7px;padding:7px 9px;font-size:10px;color:#74747f}
 .l-label{font-size:8.5px;letter-spacing:.22em;text-transform:uppercase;color:#74747f;margin-top:2px}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:7px}
-.satool{
-  background:#17171b; border:1px solid #26262c; border-radius:8px;
-  padding:8px; font-size:9.5px; font-weight:600; color:#c9c9d2;
-  display:flex; flex-direction:column; gap:6px; line-height:1.25;
-  transition:.25s;
-}
+.satool{background:#17171b;border:1px solid #26262c;border-radius:8px;padding:8px;font-size:9.5px;font-weight:600;color:#c9c9d2;display:flex;flex-direction:column;gap:6px;line-height:1.25;transition:.25s}
 .satool .ic{font-size:11px;color:#9a9aa4;line-height:1}
 .studio.pick-hero #sec-hero{border-color:var(--lime);box-shadow:0 0 0 2px rgba(198,251,0,.18)}
 .studio.pick-hero #sec-hero .ic{color:var(--lime)}
 
-/* canvas central */
 .ccenter{background:#e9e9ec;display:flex;flex-direction:column;min-width:0;position:relative}
 .page-tabs{height:40px;flex:none;display:flex;align-items:center;gap:8px;padding:0 16px;color:var(--ink)}
 .ptab{font-size:10.5px;font-weight:600;padding:4px 10px;border-radius:6px;color:#5b5b66}
 .ptab.on{background:#fff;color:var(--ink);box-shadow:0 2px 8px rgba(17,17,20,.12)}
-.cwrap{
-  flex:1; min-height:0; overflow:hidden; padding:0 18px 18px;
-  background-image:radial-gradient(circle,#cfcfd6 1px,transparent 1.2px);
-  background-size:16px 16px;
-  display:flex; justify-content:center;
-}
-.site{
-  width:100%; max-width:560px; background:#fff; color:var(--ink);
-  box-shadow:0 10px 34px rgba(17,17,20,.16);
-  display:flex; flex-direction:column; overflow:hidden;
-  transition:max-width .65s cubic-bezier(.2,.9,.25,1);
-}
+.cwrap{flex:1;min-height:0;overflow:hidden;padding:0 18px 18px;background-image:radial-gradient(circle,#cfcfd6 1px,transparent 1.2px);background-size:16px 16px;display:flex;justify-content:center}
+.site{width:100%;max-width:560px;background:#fff;color:var(--ink);box-shadow:0 10px 34px rgba(17,17,20,.16);display:flex;flex-direction:column;overflow:hidden;transition:max-width .65s cubic-bezier(.2,.9,.25,1)}
 .studio.mobile .site{max-width:320px}
 .site-nav{height:42px;flex:none;display:flex;align-items:center;gap:16px;padding:0 18px;font-size:10px;background:#fff}
 .site-nav b{font-family:'Space Grotesk';font-size:12px;margin-right:auto}
@@ -417,11 +397,7 @@ body{
 .site-hero p{font-size:10.5px;color:#cfcfd6;margin:10px 0 16px}
 .whatsapp{display:inline-block;background:var(--lime);color:var(--ink);font-weight:700;font-size:10px;padding:8px 16px;border-radius:20px}
 .studio.pick-hero .site-hero{outline:2px solid var(--lime);outline-offset:-2px}
-.sel-label{
-  position:absolute; top:0; left:0; background:var(--lime); color:var(--ink);
-  font-size:8.5px; font-weight:700; padding:2px 6px; border-radius:0 0 4px 0;
-  opacity:0; transition:.3s;
-}
+.sel-label{position:absolute;top:0;left:0;background:var(--lime);color:var(--ink);font-size:8.5px;font-weight:700;padding:2px 6px;border-radius:0 0 4px 0;opacity:0;transition:.3s}
 .studio.pick-hero .sel-label{opacity:1}
 .site-menu{padding:20px 22px 18px;background:#fff}
 .site-menu h4{font-family:'Space Grotesk';font-size:24px;letter-spacing:-.02em}
@@ -435,7 +411,6 @@ body{
 .studio.mobile .dish-img{width:44px;height:34px;margin:0;flex:none}
 .site-foot{background:#0d0d0f;color:#8b8b96;font-size:8.5px;text-align:center;padding:8px}
 
-/* panneau droit */
 .rpanel{background:#101013;border-left:1px solid #26262c;padding:12px 14px;overflow:hidden}
 .r-label{font-size:8.5px;letter-spacing:.22em;text-transform:uppercase;color:#74747f;margin:4px 0 8px}
 .field{margin-bottom:9px}
@@ -449,22 +424,302 @@ body{
 .t-sw{width:18px;height:18px;border-radius:5px;background:var(--c);box-shadow:inset 0 0 0 1px rgba(253,253,255,.14)}
 .t-sw.on{outline:2px solid #fff;outline-offset:2px}
 
-/* toast de publication */
-.toast{
-  position:absolute; left:50%; bottom:18px; transform:translate(-50%,14px);
-  background:#1c1c22; border:1px solid #32323c; color:#fff;
-  font-size:10.5px; font-weight:600; padding:8px 14px; border-radius:9px;
-  display:flex; align-items:center; gap:7px; opacity:0;
-  transition:.4s ease; box-shadow:0 14px 40px rgba(0,0,0,.4); z-index:7;
-}
+.toast{position:absolute;left:50%;bottom:18px;transform:translate(-50%,14px);background:#1c1c22;border:1px solid #32323c;color:#fff;font-size:10.5px;font-weight:600;padding:8px 14px;border-radius:9px;display:flex;align-items:center;gap:7px;opacity:0;transition:.4s ease;box-shadow:0 14px 40px rgba(0,0,0,.4);z-index:7}
 .toast i{color:var(--lime);font-style:normal}
 .studio.published .toast{opacity:1;transform:translate(-50%,0)}
 
-/* états devices + curseur */
 .studio.mobile #dev-desktop{background:transparent;color:#9a9aa4}
 .studio.mobile #dev-mobile{background:var(--lime);color:var(--ink)}
-.studio .cursor{opacity:0;transition:transform .75s cubic-bezier(.3,.8,.3,1), opacity .3s}
+.studio .cursor{position:absolute;left:0;top:0;z-index:6;opacity:0;transform:translate(1120px,600px);transition:transform .75s cubic-bezier(.3,.8,.3,1),opacity .3s;filter:drop-shadow(0 6px 14px rgba(0,0,0,.35));pointer-events:none}
 .studio.moving .cursor{opacity:1}
+.studio.pick-hero .cursor::after{animation:clickPulse .55s ease forwards}
+.cursor::after{content:'';position:absolute;left:-8px;top:-8px;width:36px;height:36px;border-radius:50%;border:2px solid var(--red);opacity:0}
+@keyframes clickPulse{0%{opacity:.9;transform:scale(.4)}100%{opacity:0;transform:scale(1.5)}}
+
+/* ── 07 · la plateforme partout ─────────────── */
+.frames{gap:26px}
+.frames-row{display:flex;align-items:flex-end;gap:44px}
+.frames .device{display:flex;flex-direction:column;align-items:center;gap:14px;opacity:0;transform:translateY(30px);transition:opacity .6s ease,transform .6s ease}
+.frames.on .device{opacity:1;transform:none}
+.frames.on .device:nth-child(1){transition-delay:.15s}
+.frames.on .device:nth-child(2){transition-delay:.3s}
+.frames.on .device:nth-child(3){transition-delay:.45s}
+.dev-label{font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:#8b8b96}
+.dev-screen{background:#17171b;border:1px solid #2a2a32;box-shadow:0 30px 70px rgba(0,0,0,.45);overflow:hidden}
+.desktop .dev-screen{width:720px;height:410px;border-radius:14px;padding:10px}
+.tablet .dev-screen{width:300px;height:380px;border-radius:24px;padding:12px;border-width:6px;border-color:#1f1f25}
+.phone .dev-screen{width:190px;height:360px;border-radius:24px;padding:8px;border-width:6px;border-color:#1f1f25;position:relative}
+.mini-app{display:grid;grid-template-columns:120px 1fr;height:100%;background:var(--paper);border-radius:7px;overflow:hidden}
+.mini-side{background:var(--ink);padding:12px 9px;display:flex;flex-direction:column;gap:7px}
+.mini-side i{height:7px;border-radius:3px;background:#2f2f38;display:block}
+.mini-side i.on{background:var(--lime)}
+.mini-main{padding:12px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.mini-head{display:flex;justify-content:space-between;align-items:center}
+.mini-head span{width:90px;height:10px;border-radius:4px;background:#dcdce4}
+.mini-head b{width:54px;height:16px;border-radius:999px;background:var(--red)}
+.mini-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.mini-stats i{height:38px;border-radius:6px;background:#fff;border:1px solid #ececf1}
+.mini-cards{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;flex:1}
+.mini-cards i{border-radius:6px;background:linear-gradient(135deg,#f0f0f4,#e2e2e9);border:1px solid #ececf1}
+.tablet .mini-app{grid-template-columns:46px 1fr}
+.tablet .mini-side{padding:12px 8px}
+.tablet .mini-side i{height:10px}
+.tablet .mini-stats{grid-template-columns:1fr 1fr}
+.tablet .mini-cards{grid-template-columns:1fr 1fr}
+.phone .mini-app{display:flex;flex-direction:column;border-radius:16px}
+.phone .dev-screen::before{content:'';position:absolute;top:14px;left:50%;transform:translateX(-50%);width:64px;height:10px;border-radius:999px;background:#08080a;z-index:2}
+.mini-top{height:34px;background:var(--ink);display:flex;align-items:center;justify-content:space-between;padding:0 12px;flex:none}
+.mini-top span{width:54px;height:8px;border-radius:3px;background:#3a3a44}
+.mini-top i{width:14px;height:14px;border-radius:50%;background:var(--red)}
+.phone .mini-main{padding:10px;gap:8px;flex:1}
+.phone .mini-stats{grid-template-columns:1fr 1fr}
+.phone .mini-stats i{height:44px}
+.phone .mini-cards{grid-template-columns:1fr;flex:1}
+.phone .mini-cards i{min-height:34px}
+.phone .mini-cards i:last-child{display:none}
+.mini-bottom{height:40px;background:var(--ink);display:flex;align-items:center;justify-content:space-around;flex:none}
+.mini-bottom i{width:16px;height:5px;border-radius:3px;background:#3a3a44}
+.mini-bottom i.on{background:var(--lime)}
+
+/* ── 08 · galerie de sites ──────────────────── */
+.gallery{gap:24px}
+.gl-head{text-align:center;display:flex;flex-direction:column;gap:8px;align-items:center}
+.gl-head .scene-title{font-size:40px}
+.gl-sub{font-size:12px;color:var(--grey)}
+.gl-row{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;width:1320px}
+.site-card{
+  background:#fff; border-radius:12px; overflow:hidden; color:var(--ink);
+  box-shadow:0 24px 60px rgba(0,0,0,.45);
+  display:flex; flex-direction:column;
+  opacity:0; transform:translateY(26px);
+  transition:opacity .55s ease, transform .55s ease;
+}
+.gallery.on .site-card{opacity:1;transform:none}
+.gallery.on .site-card:nth-child(1){transition-delay:.15s}
+.gallery.on .site-card:nth-child(2){transition-delay:.28s}
+.gallery.on .site-card:nth-child(3){transition-delay:.41s}
+.gallery.on .site-card:nth-child(4){transition-delay:.54s}
+.sc-bar{height:20px;background:var(--surface);border-bottom:1px solid #ececf1;display:flex;align-items:center;gap:4px;padding:0 8px}
+.sc-bar i{width:4px;height:4px;border-radius:50%;background:var(--red)}
+.sc-bar i:nth-child(2){background:var(--lime)}
+.sc-bar i:nth-child(3){background:#d8d8e0}
+.sc-site{height:300px;display:flex;flex-direction:column;overflow:hidden}
+.sc-nav{height:26px;flex:none;display:flex;align-items:center;gap:7px;padding:0 10px;font-size:6.5px;background:#fff}
+.sc-nav b{font-family:'Space Grotesk';font-size:8px;margin-right:auto}
+.sc-hero{flex:none;padding:18px 12px;text-align:center}
+.sc-hero h4{font-family:'Space Grotesk';font-size:22px;line-height:1;letter-spacing:-.03em}
+.sc-hero p{font-size:6.5px;margin:5px 0 8px}
+.sc-btn{display:inline-block;font-size:6px;font-weight:700;padding:4px 9px;border-radius:999px}
+.sc-sec{flex:1;padding:10px 12px;background:#fff}
+.sc-sec b{font-family:'Space Grotesk';font-size:9px;display:block;margin-bottom:6px}
+.sc-dishes{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
+.sc-dishes i{height:26px;border-radius:4px;background:#f0f0f4;border:1px solid #ececf1;display:block}
+.sc-meta{padding:9px 11px;border-top:1px solid #f0f0f4;display:flex;justify-content:space-between;align-items:center;background:#fff}
+.sc-meta b{font-size:9px}
+.sc-meta span{font-size:7.5px;color:var(--grey)}
+/* palettes */
+.rest .sc-hero{background:#0d0d0f;color:#fff}
+.rest .sc-hero p{color:#cfcfd6}
+.rest .sc-btn{background:var(--lime);color:var(--ink)}
+.rest .sc-nav b{color:var(--ink)}
+.port .sc-hero{background:var(--paper);color:var(--ink);text-align:left;padding:16px 12px}
+.port .sc-hero h4{font-size:26px;letter-spacing:-.04em}
+.port .sc-hero h4::after{content:'';display:block;width:36px;height:4px;background:var(--red);margin-top:6px}
+.port .sc-btn{background:var(--ink);color:#fff}
+.port .sc-sec{background:var(--surface)}
+.port .sc-dishes i{height:32px;background:linear-gradient(135deg,#111114,#F42902)}
+.port .sc-dishes i:nth-child(2){background:linear-gradient(135deg,#F42902,#FF8A5C)}
+.port .sc-dishes i:nth-child(3){background:linear-gradient(135deg,#C6FB00,#111114)}
+.church .sc-hero{background:linear-gradient(135deg,#f4ecdd,#e9dcc4);color:#3d3121}
+.church .sc-hero h4{font-size:20px}
+.church .sc-btn{background:#7c5c2e;color:#fff}
+.church .sc-sec{background:#faf5eb}
+.church .sc-dishes i{background:#efe4cf;border-color:#e6d9bf}
+.church .sc-meta{background:#faf5eb}
+.salon .sc-hero{background:#fbe9ec;color:#5b2a33}
+.salon .sc-hero h4{font-size:20px}
+.salon .sc-btn{background:#5b2a33;color:#fff}
+.salon .sc-sec{background:#fff8f9}
+.salon .sc-dishes i{background:#f7dfe3;border-color:#f0d2d8;border-radius:999px}
+
+/* ── 09 · publication & hébergement ────────── */
+.pub-win{width:1180px;height:660px}
+.pub-bg{position:absolute;inset:0;padding:26px;display:grid;grid-template-columns:180px 1fr;gap:18px}
+.pb-side{background:#e6e6ec;border-radius:10px}
+.pb-main{display:flex;flex-direction:column;gap:14px}
+.pb-top{height:36px;background:#e6e6ec;border-radius:8px;width:40%}
+.pb-row{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.pb-card{height:150px;background:#ededf2;border-radius:10px}
+.pb-line{height:14px;background:#ededf2;border-radius:6px;width:70%}
+.pub-overlay{position:absolute;inset:0;background:rgba(253,253,255,.62)}
+.pub-modal{
+  position:absolute; left:50%; top:50%;
+  width:560px; background:#fff; border-radius:16px; border:1px solid #ececf1;
+  box-shadow:0 40px 120px rgba(17,17,20,.28); padding:22px;
+  display:flex; flex-direction:column; gap:12px;
+  opacity:0; transform:translate(-50%,-46%) scale(.97);
+  transition:.5s ease .2s;
+}
+.publish.on .pub-modal{opacity:1;transform:translate(-50%,-50%) scale(1)}
+.pub-head{display:flex;align-items:center;justify-content:space-between;font-family:'Space Grotesk';font-size:16px;font-weight:700}
+.pub-head span{font-size:12px;color:#9a9aa4;font-weight:400}
+.pub-proj{display:flex;align-items:center;gap:10px;background:var(--surface);border-radius:9px;padding:8px 10px}
+.pub-thumb{width:34px;height:34px;border-radius:7px;background:linear-gradient(135deg,#111114,#F42902);flex:none}
+.pub-proj b{display:block;font-size:11px}
+.pub-proj span{font-size:9px;color:var(--grey)}
+.pub-proj .tag{margin-left:auto}
+.pub-field label{display:block;font-size:8.5px;letter-spacing:.14em;text-transform:uppercase;color:#8b8b96;margin-bottom:5px}
+.pub-input{display:flex;align-items:center;justify-content:space-between;gap:10px;border:1px solid #e2e2e8;border-radius:8px;padding:9px 11px;font-size:10.5px;color:#4a4a55}
+.pub-input b{color:var(--red);font-size:9px}
+.https{background:rgba(198,251,0,.28);color:#3f5200;font-size:8px;font-weight:700;padding:2px 7px;border-radius:999px}
+.versions{display:flex;flex-direction:column;gap:6px}
+.ver{display:flex;align-items:center;gap:9px;font-size:9.5px;border:1px solid #ececf1;border-radius:8px;padding:7px 10px}
+.ver b{font-family:'Space Grotesk';font-size:10px}
+.ver span{color:var(--grey);font-size:9px}
+.ver i{margin-left:auto;font-style:normal;font-size:8px;color:#3f5200;background:rgba(198,251,0,.28);padding:2px 7px;border-radius:999px}
+.ver button{margin-left:auto;font-size:8.5px;font-weight:700;border:1px solid #e2e2e8;background:#fff;border-radius:999px;padding:3px 9px;color:var(--ink)}
+.pub-foot{display:flex;justify-content:flex-end;gap:8px;margin-top:2px}
+.pub-ok{display:none}
+.publish.done .pub-now{display:none}
+.publish.done .pub-ok{display:inline}
+.publish.done .pub-foot .mbtn.red{background:var(--lime);color:var(--ink)}
+.pub-toast{
+  position:absolute; left:50%; bottom:26px; transform:translate(-50%,10px);
+  opacity:0; transition:.4s; background:#1c1c22; color:#fff;
+  font-size:10px; font-weight:600; padding:8px 14px; border-radius:9px;
+  display:flex; gap:6px; align-items:center;
+}
+.pub-toast i{color:var(--lime);font-style:normal}
+.publish.done .pub-toast{opacity:1;transform:translate(-50%,0)}
+
+/* ── 10 · export du code ───────────────────── */
+.export-win{width:1220px;height:690px}
+.exp{display:grid;grid-template-columns:320px 1fr;height:100%;background:#0f0f13;color:#d8d8de}
+.exp-tree{background:#101013;border-right:1px solid #26262c;padding:16px;display:flex;flex-direction:column;gap:2px;font-family:'JetBrains Mono',monospace;font-size:11.5px;min-width:0}
+.tree-head{display:flex;align-items:center;justify-content:space-between;font-size:12px;color:#fff;padding:4px 6px 10px;border-bottom:1px solid #26262c;margin-bottom:8px}
+.tree-head span{font-size:8px;background:var(--lime);color:var(--ink);padding:2px 6px;border-radius:4px;font-weight:700}
+.tree-item{display:flex;align-items:center;gap:8px;padding:4px 6px;border-radius:5px;color:#a8a8b2;opacity:0;transform:translateX(-8px);transition:.35s;transition-delay:calc(var(--i) * 80ms + .3s)}
+.export.on .tree-item{opacity:1;transform:none}
+.tree-item i{font-style:normal;font-size:10px;color:#6b6b76}
+.tree-item.dir{color:#e8e8ec;font-weight:600}
+.tree-item .fhtml{color:#ff8a6b}.tree-item .fcss{color:#8ab4ff}.tree-item .fjs{color:var(--lime)}
+.tree-item.ind{padding-left:22px}
+.tree-item.ind2{padding-left:38px}
+.zipcard{margin-top:auto;background:#17171b;border:1px solid #2a2a32;border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:6px;font-family:Inter,sans-serif;opacity:0;transform:translateY(8px);transition:.45s 1.2s}
+.export.on .zipcard{opacity:1;transform:none}
+.zipcard b{font-size:11px;color:#fff;display:flex;justify-content:space-between}
+.zipcard b span{color:var(--lime);font-size:9px}
+.zipcard p{font-size:9px;color:#8b8b96}
+.exp-code{display:flex;flex-direction:column;min-width:0}
+.code-tabs{height:38px;display:flex;align-items:center;gap:2px;padding:0 14px;background:#141419;border-bottom:1px solid #26262c;font-family:'JetBrains Mono',monospace;font-size:11px}
+.code-tabs span{padding:6px 12px;border-radius:6px;color:#8b8b96}
+.code-tabs span.on{background:#1d1d24;color:#fff}
+.code-tabs .copy{margin-left:auto;color:#8b8b96}
+.code-view{padding:18px 20px;font-family:'JetBrains Mono',monospace;font-size:13.5px;line-height:2.05;overflow:hidden}
+.code-line{white-space:pre;opacity:0;transform:translateX(-10px);transition:.4s;transition-delay:calc(var(--i) * 90ms + .3s)}
+.export.on .code-line{opacity:1;transform:none}
+.ck{color:#ff8a6b}.cs{color:var(--lime)}.cp{color:#8b8b96}.ct{color:#fff}.cc{color:#7c7c8a}.ca{color:#8ab4ff}
+
+/* ── 11 · compte & médias ──────────────────── */
+.acct-win{width:1220px;height:690px}
+.acct-top{height:54px;display:flex;align-items:center;gap:16px;padding:0 24px;border-bottom:1px solid #ececf1}
+.acct-top .brand{font-size:14px}
+.acct-tabs{display:flex;gap:4px;margin-left:auto;font-size:10.5px;font-weight:600;color:#6b6b76}
+.acct-tabs span{padding:5px 10px;border-radius:7px}
+.acct-tabs span.on{background:var(--ink);color:var(--paper)}
+.acct-body{height:calc(100% - 54px);display:grid;grid-template-columns:1fr 1.15fr;gap:18px;padding:20px 24px}
+.acct-card{background:#fff;border:1px solid #ececf1;border-radius:12px;padding:18px;display:flex;flex-direction:column;gap:12px;min-height:0}
+.acct-head{display:flex;align-items:center;gap:12px}
+.acct-avatar{width:44px;height:44px;border-radius:50%;background:var(--red);color:#fff;display:grid;place-items:center;font-family:'Space Grotesk';font-weight:700;font-size:16px}
+.acct-head b{display:block;font-family:'Space Grotesk';font-size:15px}
+.acct-head span{font-size:10px;color:var(--grey)}
+.fieldline{display:flex;align-items:center;justify-content:space-between;font-size:10px;border-bottom:1px solid #f0f0f4;padding-bottom:9px}
+.fieldline span{color:#6b6b76;display:flex;align-items:center;gap:6px}
+.fieldline b{font-weight:600;color:var(--ink);font-size:10px}
+.okbadge{font-size:8px;font-weight:700;background:rgba(198,251,0,.3);color:#3f5200;padding:2px 6px;border-radius:999px}
+.toggle{width:26px;height:14px;border-radius:999px;background:#dcdce4;position:relative}
+.toggle.on{background:var(--lime)}
+.toggle::after{content:'';position:absolute;top:2px;left:2px;width:10px;height:10px;border-radius:50%;background:#fff;transition:.2s}
+.toggle.on::after{left:14px}
+.media-head{display:flex;align-items:center;justify-content:space-between}
+.media-head b{font-family:'Space Grotesk';font-size:15px}
+.media-search{background:var(--surface);border:1px solid #e6e6ec;border-radius:8px;padding:7px 10px;font-size:10px;color:#8b8b96}
+.folder-row{display:flex;gap:6px;font-size:9px}
+.folder-row span{padding:4px 9px;border-radius:999px;border:1px solid #e2e2e8;color:#5b5b66}
+.folder-row span.on{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.media-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;flex:1;min-height:0}
+.mthumb{border-radius:8px;border:1px solid #ececf1;position:relative;overflow:hidden;min-height:58px}
+.mthumb.a{background:linear-gradient(135deg,#111114,#F42902)}
+.mthumb.b{background:linear-gradient(135deg,#C6FB00,#111114)}
+.mthumb.c{background:linear-gradient(135deg,#F42902,#FF8A5C)}
+.mthumb.d{background:linear-gradient(135deg,#6B6B76,#111114)}
+.mthumb.e{background:linear-gradient(135deg,#FDFDFF,#C6FB00)}
+.mthumb.f{background:linear-gradient(135deg,#111114,#6B6B76)}
+.mthumb.g{background:linear-gradient(135deg,#F42902,#C6FB00)}
+.mthumb.h{background:linear-gradient(135deg,#2a2a32,#FDFDFF)}
+.mthumb.up{border:1.5px dashed #d8d8e0;display:grid;place-items:center;color:#8b8b96;font-size:10px;background:#fafafb}
+.mthumb span{position:absolute;left:5px;bottom:4px;font-size:7px;color:#fff;background:rgba(17,17,20,.55);padding:1px 4px;border-radius:3px}
+
+/* ── 12 · abonnements & facturation ────────── */
+.billing{gap:24px}
+.bill-title{text-align:center}
+.bill-title h2{font-family:'Space Grotesk';font-size:46px;letter-spacing:-.03em}
+.bill-title h2 em{font-style:normal;color:var(--lime)}
+.bill-title p{color:var(--grey);font-size:13px;margin-top:6px}
+.bplans{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;width:1300px}
+.bplan{position:relative;background:#1a1a20;border:1px solid rgba(255,255,255,.1);border-radius:16px;padding:22px;display:flex;flex-direction:column;gap:10px;opacity:0;transform:translateY(24px);transition:.5s}
+.billing.on .bplan{opacity:1;transform:none}
+.billing.on .bplan:nth-child(2){transition-delay:.1s}
+.billing.on .bplan:nth-child(3){transition-delay:.2s}
+.billing.on .bplan:nth-child(4){transition-delay:.3s}
+.bplan h3{font-size:11px;text-transform:uppercase;letter-spacing:.12em;color:rgba(255,255,255,.55)}
+.bprice{font-family:'Space Grotesk';font-size:38px;font-weight:700;letter-spacing:-.03em;line-height:1}
+.bprice span{font-family:Inter;font-size:10px;font-weight:500;color:rgba(255,255,255,.45);margin-left:4px}
+.bplan p{font-size:10px;color:rgba(255,255,255,.5)}
+.bplan ul{list-style:none;display:flex;flex-direction:column;gap:5px;font-size:10px;color:rgba(255,255,255,.75);margin:2px 0 8px}
+.bplan li::before{content:'✓';color:var(--lime);font-weight:700;margin-right:6px}
+.bplan .mbtn{margin-top:auto}
+.bplan.feat{background:var(--paper);color:var(--ink);border:2px solid var(--lime)}
+.bplan.feat h3{color:var(--red)}
+.bplan.feat p{color:var(--grey)}
+.bplan.feat ul{color:#3a3a44}
+.bplan.feat li::before{color:var(--red)}
+.bplan .flag{position:absolute;top:-11px;left:18px;background:var(--lime);color:var(--ink);font-size:8px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;padding:4px 9px;border-radius:999px}
+.invoice{width:1300px;display:flex;align-items:center;gap:12px;background:#17171b;border:1px solid #2a2a32;border-radius:10px;padding:10px 14px;font-size:10px;color:#a0a0aa;opacity:0;transition:.5s .4s}
+.billing.on .invoice{opacity:1}
+.invoice b{color:#fff}
+.invoice span:last-child{margin-left:auto;color:var(--lime);font-weight:600}
+
+/* ── 13 · capacités ────────────────────────── */
+.caps{gap:24px}
+.caps-title{text-align:center}
+.caps-title h2{font-family:'Space Grotesk';font-size:44px;letter-spacing:-.03em}
+.caps-title p{color:var(--grey);font-size:12px;margin-top:6px}
+.cap-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;width:1320px}
+.cap{background:#17171b;border:1px solid #26262c;border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:7px;min-height:100px;opacity:0;transform:translateY(18px);transition:.45s}
+.caps.on .cap{opacity:1;transform:none;transition-delay:calc(var(--i) * 70ms + .1s)}
+.cap i{font-style:normal;font-size:16px;color:var(--lime);line-height:1}
+.cap b{font-family:'Space Grotesk';font-size:13px}
+.cap .tag{align-self:flex-start;margin-top:auto}
+.caps-note{font-size:11px;color:var(--grey)}
+
+/* ── 14 · fin ──────────────────────────────── */
+.endcard{gap:34px}
+.end-logo{display:flex;align-items:center;gap:16px;opacity:0;transform:translateY(16px);transition:.6s ease .1s}
+.endcard.on .end-logo{opacity:1;transform:none}
+.end-logo span{font-family:'Space Grotesk';font-weight:700;font-size:38px;letter-spacing:-.02em}
+.endcard h1{font-family:'Space Grotesk';font-weight:700;font-size:88px;line-height:1.04;letter-spacing:-.04em;text-align:center}
+.endcard h1 span{display:block}
+.l1{opacity:0;transform:translateY(44px);transition:opacity .7s cubic-bezier(.2,.9,.25,1) .3s, transform .7s cubic-bezier(.2,.9,.25,1) .3s}
+.l2{opacity:0;transform:translateY(44px);transition:opacity .7s cubic-bezier(.2,.9,.25,1) .55s, transform .7s cubic-bezier(.2,.9,.25,1) .55s}
+.endcard.on .l1,.endcard.on .l2{opacity:1;transform:none}
+.l2 em{font-style:normal;color:var(--lime)}
+.end-meta{display:flex;align-items:center;gap:12px;font-family:'JetBrains Mono',monospace;font-size:13px;letter-spacing:.26em;color:var(--grey);opacity:0;transition:opacity .6s ease 1s}
+.endcard.on .end-meta{opacity:1}
+.end-colors{display:flex;gap:8px;opacity:0;transition:opacity .6s ease 1.15s}
+.endcard.on .end-colors{opacity:1}
+.end-colors i{width:26px;height:10px;border-radius:5px;display:block}
+.end-colors i.outline{box-shadow:inset 0 0 0 1.5px var(--paper)}
 </style>
 </head>
 <body>
@@ -482,7 +737,7 @@ body{
   <div class="glow glow-red"></div>
   <div class="glow glow-lime"></div>
 
-  <!-- 1 · intro -->
+  <!-- 01 · intro -->
   <section class="scene intro">
     <div class="logo-big">
       <svg viewBox="0 0 120 104" aria-label="Space Craft">
@@ -492,19 +747,215 @@ body{
       </svg>
     </div>
     <div class="wordmark">
-      <span class="space">Space</span>
+      <span>Space</span>
       <span class="craft">Craft</span>
       <span class="caret"></span>
     </div>
     <div class="tagline">Sites statiques · personnalisables · à ton image</div>
   </section>
 
-  <!-- 2 · studio -->
+  <!-- 02 · parcours -->
+  <section class="scene journey">
+    <p class="kicker">Le parcours complet</p>
+    <h2 class="scene-title">De l'idée au site en ligne.</h2>
+    <div class="steps">
+      <div class="jline"><i></i></div>
+      <div class="step" style="--d:.5s"><b>1</b><span>S'inscrire</span><em>Compte · lien magique</em></div>
+      <div class="step" style="--d:1.1s"><b>2</b><span>Choisir</span><em>Template ou section</em></div>
+      <div class="step" style="--d:1.7s"><b>3</b><span>Personnaliser</span><em>Studio visuel</em></div>
+      <div class="step" style="--d:2.3s"><b>4</b><span>Aperçu</span><em>Bureau · tablette · mobile</em></div>
+      <div class="step" style="--d:2.9s"><b>5</b><span>Payer</span><em>Stripe · MonCash (v1)</em></div>
+      <div class="step" style="--d:3.5s"><b>6</b><span>Publier &amp; exporter</span><em>ZIP complet</em></div>
+    </div>
+    <div class="chapter"><span class="ch-n">02</span><span class="ch-t">Parcours utilisateur</span><span class="tag mvp">Parcours</span></div>
+  </section>
+
+  <!-- 03 · accueil public -->
+  <section class="scene home">
+    <div class="win home-win">
+      <div class="win-bar">
+        <span class="wd r"></span><span class="wd y"></span><span class="wd g"></span>
+        <span class="win-url">spacecraft.site</span>
+      </div>
+      <div class="win-body">
+        <div class="home">
+          <header class="home-nav">
+            <div class="brand">
+              <svg viewBox="0 0 120 104"><use href="#mark"/></svg>
+              <span>Space<b>Craft</b></span>
+            </div>
+            <nav><span>Templates</span><span>Fonctionnalités</span><span>Tarifs</span><span>FAQ</span><span>Marketplace</span><span>Studio</span></nav>
+            <div class="home-nav-actions">
+              <span class="link">Se connecter</span>
+              <span class="mbtn red sm">Commencer</span>
+            </div>
+          </header>
+          <div class="home-hero">
+            <div class="home-copy">
+              <div class="badge-pill"><i></i>Sites statiques · vrai code</div>
+              <h2>Crée ton espace.<br><em>Garde ton code.</em></h2>
+              <p>Choisis un template, personnalise-le en direct et télécharge tout le HTML, CSS et JS. Héberge-le où tu veux, sans lock-in.</p>
+              <div class="row"><span class="mbtn red">Voir les templates</span><span class="mbtn ghost">Comment ça marche</span></div>
+              <div class="home-proof"><span><b>100 %</b> code réel</span><span><b>3 étapes</b> jusqu'en ligne</span><span><b>Tous</b> les fichiers à toi</span></div>
+            </div>
+            <div class="home-visual">
+              <div class="hv-window">
+                <div class="hv-bar"><i></i><i></i><i></i></div>
+                <div class="hv-body">
+                  <div class="hv-side"></div>
+                  <div class="hv-page">
+                    <div class="hv-hero"></div>
+                    <div class="hv-row"><i></i><i></i><i></i></div>
+                  </div>
+                </div>
+              </div>
+              <div class="hv-float f1">⚡ Statique &amp; rapide</div>
+              <div class="hv-float f2">🔓 Zéro lock-in</div>
+            </div>
+          </div>
+          <div class="home-marquee"><span>HTML · CSS · JS · ZÉRO LOCK-IN · PRIX UNIQUE · DÉPLOIE PARTOUT · TON CODE, TES RÈGLES ·</span></div>
+          <div class="home-tpl">
+            <div class="ht-head"><b>Templates</b><span>Explorer la marketplace ↗</span></div>
+            <div class="ht-row">
+              <div class="ht-card"><div class="ht-thumb a"></div><div class="ht-meta"><b>Restaurant Classic</b><span>$39</span></div></div>
+              <div class="ht-card"><div class="ht-thumb b"></div><div class="ht-meta"><b>Agency Showcase</b><span>$19</span></div></div>
+              <div class="ht-card"><div class="ht-thumb c"></div><div class="ht-meta"><b>Developer Portfolio</b><span>$29</span></div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="chapter"><span class="ch-n">03</span><span class="ch-t">Accueil public</span><span class="tag mvp">MVP</span></div>
+  </section>
+
+  <!-- 04 · inscription → dashboard -->
+  <section class="scene dash">
+    <div class="win">
+      <div class="win-bar">
+        <span class="wd r"></span><span class="wd y"></span><span class="wd g"></span>
+        <span class="win-url">spacecraft.site/signin → /dashboard</span>
+      </div>
+      <div class="win-body dash-body">
+        <div class="auth-card">
+          <svg viewBox="0 0 120 104"><use href="#mark"/></svg>
+          <h3>Bienvenue sur Space Craft.</h3>
+          <p>Connecte-toi pour continuer.</p>
+          <div class="uinput">space@exemple.com <span>✉</span></div>
+          <div class="mbtn lime block">Recevoir un lien magique</div>
+          <div class="or">ou</div>
+          <div class="mbtn ghost block">Continuer avec Google</div>
+          <p class="auth-foot">Pas de compte ? <b>Créer un compte</b></p>
+        </div>
+        <div class="appwin">
+          <aside class="aw-side">
+            <div class="brand">
+              <svg viewBox="0 0 120 104"><use href="#mark"/></svg>
+              <span>Space<b>Craft</b></span>
+            </div>
+            <nav>
+              <span class="on">Tableau de bord</span>
+              <span>Projets</span>
+              <span>Sites</span>
+              <span>Marketplace</span>
+              <span>Médias</span>
+              <span>Équipe</span>
+              <span>Activité</span>
+              <span>Paramètres</span>
+            </nav>
+            <div class="aw-bottom">
+              <div class="plan-mini"><b>Plan Personnel</b><span>5 projets · export</span></div>
+              <div class="user-mini"><i class="avatar">S</i> Space</div>
+            </div>
+          </aside>
+          <main class="aw-main">
+            <div class="aw-head">
+              <div><h3>Espace de travail de Space</h3><p>Bon retour parmi nous.</p></div>
+              <span class="mbtn red sm">+ Nouveau projet</span>
+            </div>
+            <div class="stats-row">
+              <div class="stat2"><b>4</b><span>Projets</span></div>
+              <div class="stat2"><b>2</b><span>Sites publiés</span></div>
+              <div class="stat2"><b>1</b><span>Brouillon</span></div>
+              <div class="stat2"><b>128</b><span>Téléchargements</span></div>
+            </div>
+            <div class="dash-cols">
+              <div>
+                <div class="sec-head"><b>Projets récents</b><span>Tout voir</span></div>
+                <div class="proj-row">
+                  <div class="proj"><div class="proj-thumb a"></div><div class="proj-meta"><b>Chez Marie</b><span class="badge ok">Publié</span></div></div>
+                  <div class="proj"><div class="proj-thumb b"></div><div class="proj-meta"><b>Portfolio dev</b><span class="badge draft">Brouillon</span></div></div>
+                  <div class="proj"><div class="proj-thumb c"></div><div class="proj-meta"><b>Église Espérance</b><span class="badge ok">Publié</span></div></div>
+                </div>
+              </div>
+              <div>
+                <div class="sec-head"><b>Activité</b><span>Aujourd'hui</span></div>
+                <div class="act-list">
+                  <div class="act"><i class="lime">✓</i><div><b>Site publié</b><span>Chez Marie · il y a 2 min</span></div></div>
+                  <div class="act"><i class="red">$</i><div><b>Template acheté</b><span>Restaurant Classic · 39 $</span></div></div>
+                  <div class="act"><i class="grey">⧉</i><div><b>Projet dupliqué</b><span>Portfolio dev · hier</span></div></div>
+                  <div class="act"><i class="lime">↓</i><div><b>Code téléchargé</b><span>chez-marie.zip · hier</span></div></div>
+                  <div class="act"><i class="red">$</i><div><b>Paiement reçu</b><span>Facture #1042 · 39 $ · 12 déc.</span></div></div>
+                  <div class="act"><i class="grey">↻</i><div><b>Template mis à jour</b><span>Neige · v1.2 · 10 déc.</span></div></div>
+                </div>
+                <div class="sec-head" style="margin-top:14px"><b>Sites publiés</b><span>2 en ligne</span></div>
+                <div class="live-list">
+                  <div class="live"><i></i><div><b>chez-marie.spacecraft.site</b><span>Publié il y a 2 min</span></div></div>
+                  <div class="live"><i></i><div><b>esperance.spacecraft.site</b><span>Publié hier</span></div></div>
+                </div>
+              </div>
+            </div>
+          </main>
+        </div>
+      </div>
+    </div>
+    <div class="chapter"><span class="ch-n">04</span><span class="ch-t">Connexion &amp; tableau de bord</span><span class="tag mvp">MVP</span></div>
+  </section>
+
+  <!-- 05 · marketplace -->
+  <section class="scene market">
+    <div class="win market-win">
+      <div class="win-bar">
+        <span class="wd r"></span><span class="wd y"></span><span class="wd g"></span>
+        <span class="win-url">spacecraft.site/marketplace</span>
+      </div>
+      <div class="win-body">
+        <div class="mk-top">
+          <div class="brand"><svg viewBox="0 0 120 104"><use href="#mark"/></svg><span>Space<b>Craft</b></span></div>
+          <div class="mk-search">Rechercher un template, un créateur…</div>
+          <span class="mbtn ghost sm">Mes achats</span>
+          <span class="mbtn red sm">Vendre un template</span>
+        </div>
+        <div class="mk-body">
+          <div class="mk-head">
+            <div><h3>Marketplace</h3><p>Des sites prêts à personnaliser, par des créateurs.</p></div>
+            <span class="mbtn ghost sm">Trier : populaires ▾</span>
+          </div>
+          <div class="filters">
+            <span class="fchip on">Tous</span><span class="fchip">Restaurant</span><span class="fchip">Portfolio</span>
+            <span class="fchip">Église</span><span class="fchip">Salon</span><span class="fchip">Boutique</span>
+            <span class="fchip price">Prix · Langue · Style ▾</span>
+          </div>
+          <div class="tgrid2">
+            <div class="tcard2"><span class="tbadge">Populaire</span><div class="tprev a"></div><div class="tinfo"><div><b>Restaurant Classic</b><span>par Space Craft</span></div><em>$39</em><span class="heart">♥</span></div></div>
+            <div class="tcard2"><div class="tprev b"></div><div class="tinfo"><div><b>Agency Showcase</b><span>par Space Craft</span></div><em>$19</em><span class="heart">♥</span></div></div>
+            <div class="tcard2"><div class="tprev c"></div><div class="tinfo"><div><b>Developer Portfolio</b><span>par Space Craft</span></div><em>$29</em><span class="heart">♥</span></div></div>
+            <div class="tcard2"><div class="tprev d"></div><div class="tinfo"><div><b>Église Lumière</b><span>par @lumiere</span></div><em>$25</em><span class="heart">♥</span></div></div>
+            <div class="tcard2"><span class="tbadge" style="background:#fff">Nouveau</span><div class="tprev e"></div><div class="tinfo"><div><b>Salon Éclat</b><span>par @eclat</span></div><em>$25</em><span class="heart">♥</span></div></div>
+            <div class="tcard2"><div class="tprev f"></div><div class="tinfo"><div><b>Boutique Artisan</b><span>par @artizan</span></div><em>$35</em><span class="heart">♥</span></div></div>
+          </div>
+          <div class="mnote">Les créateurs gardent 80 % de chaque vente · Space Craft 20 %</div>
+        </div>
+      </div>
+    </div>
+    <div class="chapter"><span class="ch-n">05</span><span class="ch-t">Marketplace</span><span class="tag road">Roadmap</span></div>
+  </section>
+
+  <!-- 06 · studio -->
   <section class="scene studio">
-    <div class="browser">
-      <div class="bbar">
-        <div class="dots"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span></div>
-        <div class="url">localhost:3000/studio</div>
+    <div class="win studio-win">
+      <div class="win-bar">
+        <span class="wd r"></span><span class="wd y"></span><span class="wd g"></span>
+        <span class="win-url">localhost:3000/studio</span>
       </div>
       <div class="app">
         <header class="appbar">
@@ -512,53 +963,53 @@ body{
             <svg viewBox="0 0 120 104"><use href="#mark"/></svg>
             <span>Space Craft <b>Studio</b></span>
           </div>
-          <div class="project">Restaurant (copy)</div>
+          <div class="project">Restaurant (copie)</div>
           <div class="devices">
-            <span class="device on" id="dev-desktop">Desktop</span>
-            <span class="device" id="dev-tablet">Tablet</span>
+            <span class="device on" id="dev-desktop">Bureau</span>
+            <span class="device" id="dev-tablet">Tablette</span>
             <span class="device" id="dev-mobile">Mobile</span>
           </div>
           <div class="app-actions">
-            <span class="saved"><i>✓</i> Saved</span>
+            <span class="saved"><i>✓</i> Enregistré</span>
             <span class="icon-btn">↺</span>
             <span class="icon-btn">↻</span>
-            <span class="abtn">Check</span>
-            <span class="abtn">Preview</span>
-            <span class="abtn">Save</span>
-            <span class="abtn red" id="publish">Publish</span>
-            <span class="abtn line" id="export-btn">Export HTML</span>
+            <span class="abtn">Vérifier</span>
+            <span class="abtn">Aperçu</span>
+            <span class="abtn">Enregistrer</span>
+            <span class="abtn red" id="publish">Publier</span>
+            <span class="abtn line" id="export-btn">Exporter HTML</span>
           </div>
         </header>
         <div class="app-body">
           <aside class="lpanel">
-            <div class="ltabs"><span class="on">Add</span><span>Layers</span><span>Starters</span><span>Cloud</span></div>
-            <div class="search">Search: image, gallery, hero...</div>
-            <div class="l-label">Recently used</div>
+            <div class="ltabs"><span class="on">Ajouter</span><span>Calques</span><span>Modèles</span><span>Cloud</span></div>
+            <div class="search2">Rechercher : image, galerie, héros...</div>
+            <div class="l-label">Récemment utilisés</div>
             <div class="grid2">
-              <div class="satool"><span class="ic">◌</span>Button</div>
-              <div class="satool"><span class="ic">$</span>Pricing</div>
-              <div class="satool"><span class="ic">✉</span>Form</div>
-              <div class="satool"><span class="ic">⌘</span>Custom HTML</div>
+              <div class="satool"><span class="ic">◌</span>Bouton</div>
+              <div class="satool"><span class="ic">$</span>Tarifs</div>
+              <div class="satool"><span class="ic">✉</span>Formulaire</div>
+              <div class="satool"><span class="ic">⌘</span>HTML perso</div>
             </div>
             <div class="l-label">Sections</div>
             <div class="grid2">
-              <div class="satool" id="sec-hero"><span class="ic">▮</span>Hero<br>centered</div>
-              <div class="satool"><span class="ic">▮</span>Hero split</div>
-              <div class="satool"><span class="ic">▤</span>About</div>
+              <div class="satool" id="sec-hero"><span class="ic">▮</span>Héros<br>centré</div>
+              <div class="satool"><span class="ic">▮</span>Héros divisé</div>
+              <div class="satool"><span class="ic">▤</span>À propos</div>
               <div class="satool"><span class="ic">▤</span>Services</div>
-              <div class="satool"><span class="ic">$</span>Pricing</div>
+              <div class="satool"><span class="ic">$</span>Tarifs</div>
               <div class="satool"><span class="ic">?</span>FAQ</div>
-              <div class="satool"><span class="ic">❝</span>Testimonials</div>
+              <div class="satool"><span class="ic">❝</span>Témoignages</div>
               <div class="satool"><span class="ic">✉</span>Contact</div>
             </div>
           </aside>
           <main class="ccenter">
-            <div class="page-tabs"><span class="ptab on">Home</span><span class="ptab">+ Page</span></div>
+            <div class="page-tabs"><span class="ptab on">Accueil</span><span class="ptab">+ Page</span></div>
             <div class="cwrap">
               <div class="site">
                 <div class="site-nav"><b>Chez Marie</b><span>Menu</span><span>Contact</span></div>
                 <div class="site-hero">
-                  <span class="sel-label">Hero centered</span>
+                  <span class="sel-label">Héros centré</span>
                   <h3>Chez Marie</h3>
                   <p>Cuisine haïtienne authentique, préparée avec amour.</p>
                   <span class="whatsapp">Commander sur WhatsApp</span>
@@ -577,17 +1028,17 @@ body{
             <div class="toast"><i>✓</i> Site publié</div>
           </main>
           <aside class="rpanel">
-            <div class="r-label">Page settings</div>
-            <div class="field"><label>Name</label><div class="input">Home</div></div>
-            <div class="field"><label>Path</label><div class="input">/</div></div>
-            <div class="field"><label>SEO title <span>38/60</span></label><div class="input">Chez Marie – Cuisine haïtienne</div></div>
-            <div class="field"><label>SEO description <span>77/160</span></label><div class="textarea">Griot, poul ak nwa, soup joumou – la tradition haïtienne dans votre assiette.</div></div>
-            <p class="hint-txt">Select an element on the canvas to edit its content, styles, animations and responsive visibility.</p>
-            <div class="r-label">Site settings</div>
-            <div class="field"><label>Favicon URL</label><div class="input muted">https://.../favicon.png</div></div>
-            <div class="field"><label>Social preview image</label><div class="input muted">https://.../og-image.png</div></div>
-            <div class="field"><label>Language</label><div class="input">English ▾</div></div>
-            <div class="r-label">Theme</div>
+            <div class="r-label">Réglages de la page</div>
+            <div class="field"><label>Nom</label><div class="input">Accueil</div></div>
+            <div class="field"><label>Chemin</label><div class="input">/</div></div>
+            <div class="field"><label>Titre SEO <span>38/60</span></label><div class="input">Chez Marie – Cuisine haïtienne</div></div>
+            <div class="field"><label>Description SEO <span>77/160</span></label><div class="textarea">Griot, poul ak nwa, soup joumou – la tradition haïtienne dans votre assiette.</div></div>
+            <p class="hint-txt">Sélectionne un élément sur le canvas pour éditer son contenu, ses styles, ses animations et sa visibilité responsive.</p>
+            <div class="r-label">Réglages du site</div>
+            <div class="field"><label>URL favicon</label><div class="input muted">https://.../favicon.png</div></div>
+            <div class="field"><label>Image de partage</label><div class="input muted">https://.../og-image.png</div></div>
+            <div class="field"><label>Langue</label><div class="input">Français ▾</div></div>
+            <div class="r-label">Thème</div>
             <div class="theme-row">
               <span class="t-sw on" style="--c:#F42902"></span>
               <span class="t-sw" style="--c:#C6FB00"></span>
@@ -602,41 +1053,314 @@ body{
               fill="#FDFDFF" stroke="#111114" stroke-width="1.4" stroke-linejoin="round"/>
       </svg>
     </div>
-    <div class="caption">Éditeur visuel · responsive · publication</div>
+    <div class="chapter"><span class="ch-n">06</span><span class="ch-t">Studio · éditeur visuel</span><span class="tag mvp">MVP</span></div>
   </section>
 
-  <!-- 3 · export -->
+  <!-- 07 · la plateforme partout -->
+  <section class="scene frames">
+    <div class="frames-row">
+      <div class="device desktop">
+        <div class="dev-screen">
+          <div class="mini-app">
+            <div class="mini-side"><i class="on"></i><i></i><i></i><i></i><i></i><i></i></div>
+            <div class="mini-main">
+              <div class="mini-head"><span></span><b></b></div>
+              <div class="mini-stats"><i></i><i></i><i></i><i></i></div>
+              <div class="mini-cards"><i></i><i></i><i></i></div>
+            </div>
+          </div>
+        </div>
+        <span class="dev-label">Bureau · 1440</span>
+      </div>
+      <div class="device tablet">
+        <div class="dev-screen">
+          <div class="mini-app">
+            <div class="mini-side"><i class="on"></i><i></i><i></i><i></i><i></i></div>
+            <div class="mini-main">
+              <div class="mini-head"><span></span><b></b></div>
+              <div class="mini-stats"><i></i><i></i></div>
+              <div class="mini-cards"><i></i><i></i></div>
+            </div>
+          </div>
+        </div>
+        <span class="dev-label">Tablette · 768</span>
+      </div>
+      <div class="device phone">
+        <div class="dev-screen">
+          <div class="mini-app">
+            <div class="mini-top"><span></span><i></i></div>
+            <div class="mini-main">
+              <div class="mini-stats"><i></i><i></i></div>
+              <div class="mini-cards"><i></i><i></i><i></i></div>
+            </div>
+            <div class="mini-bottom"><i class="on"></i><i></i><i></i><i></i></div>
+          </div>
+        </div>
+        <span class="dev-label">Mobile · 390</span>
+      </div>
+    </div>
+    <div class="chapter"><span class="ch-n">07</span><span class="ch-t">La plateforme partout</span><span class="tag mvp">MVP</span></div>
+  </section>
+
+  <!-- 08 · galerie de sites finis -->
+  <section class="scene gallery">
+    <div class="gl-head">
+      <p class="kicker">Templates</p>
+      <h2 class="scene-title">Des sites finis, prêts à héberger.</h2>
+      <p class="gl-sub">3 templates au MVP · 10 prévus en v1 · français / créole / anglais</p>
+    </div>
+    <div class="gl-row">
+      <div class="site-card">
+        <div class="sc-bar"><i></i><i></i><i></i></div>
+        <div class="sc-site rest">
+          <div class="sc-nav"><b>Chez Marie</b><span>Menu</span><span>Contact</span></div>
+          <div class="sc-hero"><h4>Chez Marie</h4><p>Cuisine haïtienne authentique</p><span class="sc-btn">Commander sur WhatsApp</span></div>
+          <div class="sc-sec"><b>Notre menu</b><div class="sc-dishes"><i></i><i></i><i></i></div></div>
+        </div>
+        <div class="sc-meta"><b>Restaurant Classic</b><span>Restaurant · $39</span></div>
+      </div>
+      <div class="site-card">
+        <div class="sc-bar"><i></i><i></i><i></i></div>
+        <div class="sc-site port">
+          <div class="sc-nav"><b>Noir Studio</b><span>Projets</span><span>Contact</span></div>
+          <div class="sc-hero"><h4>NOIR<br>STUDIO</h4><p>Design &amp; développement web</p><span class="sc-btn">Voir les projets</span></div>
+          <div class="sc-sec"><b>Projets</b><div class="sc-dishes"><i></i><i></i><i></i></div></div>
+        </div>
+        <div class="sc-meta"><b>Developer Portfolio</b><span>Portfolio · $29</span></div>
+      </div>
+      <div class="site-card">
+        <div class="sc-bar"><i></i><i></i><i></i></div>
+        <div class="sc-site church">
+          <div class="sc-nav"><b>Espérance</b><span>Cultes</span><span>Contact</span></div>
+          <div class="sc-hero"><h4>Église Espérance</h4><p>Une communauté, une espérance.</p><span class="sc-btn">Horaires des cultes</span></div>
+          <div class="sc-sec"><b>Nos rendez-vous</b><div class="sc-dishes"><i></i><i></i><i></i></div></div>
+        </div>
+        <div class="sc-meta"><b>Church Light</b><span>Église · $25</span></div>
+      </div>
+      <div class="site-card">
+        <div class="sc-bar"><i></i><i></i><i></i></div>
+        <div class="sc-site salon">
+          <div class="sc-nav"><b>Éclat</b><span>Soins</span><span>Réserver</span></div>
+          <div class="sc-hero"><h4>Salon Éclat</h4><p>Coiffure &amp; beauté à domicile</p><span class="sc-btn">Réserver</span></div>
+          <div class="sc-sec"><b>Nos soins</b><div class="sc-dishes"><i></i><i></i><i></i></div></div>
+        </div>
+        <div class="sc-meta"><b>Beauty Salon</b><span>Salon · $25</span></div>
+      </div>
+    </div>
+    <div class="chapter"><span class="ch-n">08</span><span class="ch-t">Exemples de sites finis</span><span class="tag mvp">Templates · MVP</span><span class="tag v1">10 en v1</span></div>
+  </section>
+
+  <!-- 09 · publication -->
+  <section class="scene publish">
+    <div class="win pub-win">
+      <div class="win-bar">
+        <span class="wd r"></span><span class="wd y"></span><span class="wd g"></span>
+        <span class="win-url">spacecraft.site/chez-marie</span>
+      </div>
+      <div class="win-body">
+        <div class="pub-bg">
+          <div class="pb-side"></div>
+          <div class="pb-main">
+            <div class="pb-top"></div>
+            <div class="pb-row"><div class="pb-card"></div><div class="pb-card"></div><div class="pb-card"></div></div>
+            <div class="pb-line"></div>
+          </div>
+        </div>
+        <div class="pub-overlay"></div>
+        <div class="pub-modal">
+          <div class="pub-head">Publier le site <span>✕</span></div>
+          <div class="pub-proj">
+            <div class="pub-thumb"></div>
+            <div><b>Chez Marie</b><span>restaurant-classic · v3</span></div>
+            <span class="tag mvp">Prêt</span>
+          </div>
+          <div class="pub-field">
+            <label>URL publique</label>
+            <div class="pub-input"><span>https://chez-marie.spacecraft.site</span><b>Copier</b></div>
+          </div>
+          <div class="pub-field">
+            <label>Domaine personnalisé</label>
+            <div class="pub-input"><span>chezmarie.ht</span><span class="https">✓ HTTPS</span></div>
+          </div>
+          <div class="versions">
+            <div class="ver"><b>v3</b><span>Publiée il y a 2 min</span><i>Actuelle</i></div>
+            <div class="ver"><b>v2</b><span>Hier · 18:40</span><button>Restaurer</button></div>
+            <div class="ver"><b>v1</b><span>12 déc.</span><button>Restaurer</button></div>
+          </div>
+          <div class="pub-foot">
+            <span class="mbtn ghost">Aperçu</span>
+            <span class="mbtn red"><span class="pub-now">Publier</span><span class="pub-ok">Publié ✓</span></span>
+          </div>
+        </div>
+        <div class="pub-toast"><i>✓</i> Site publié · chez-marie.spacecraft.site</div>
+      </div>
+    </div>
+    <div class="chapter"><span class="ch-n">09</span><span class="ch-t">Publication &amp; hébergement</span><span class="tag mvp">MVP</span><span class="tag v2">Domaine managé · v2</span></div>
+  </section>
+
+  <!-- 10 · export -->
   <section class="scene export">
-    <div class="cta">
-      <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-           stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M12 3v12"/><path d="m6 10 6 6 6-6"/><path d="M4 21h16"/>
-      </svg>
-      Télécharger le code
-    </div>
-    <div class="codebox">
-      <div class="code-head">
-        <span class="dot r"></span><span class="dot y"></span><span class="dot g"></span>
-        <span class="code-name">mon-site/index.html</span>
+    <div class="win export-win">
+      <div class="win-bar">
+        <span class="wd r"></span><span class="wd y"></span><span class="wd g"></span>
+        <span class="win-url">spacecraft.site/export</span>
       </div>
-      <div class="code">
-        <div class="code-line" style="--i:0"><span class="p">&lt;</span><span class="t">template</span> <span class="k">id</span><span class="p">=</span><span class="s">"studio-punk"</span><span class="p">&gt;</span></div>
-        <div class="code-line" style="--i:1">  <span class="p">&lt;</span><span class="t">hero</span> <span class="k">accent</span><span class="p">=</span><span class="s">"#F42902"</span> <span class="p">/&gt;</span></div>
-        <div class="code-line" style="--i:2"><span class="k">:root</span> <span class="p">{</span> <span class="k">--brand</span><span class="p">:</span> <span class="s">#F42902</span><span class="p">;</span> <span class="p">}</span></div>
-        <div class="code-line" style="--i:3"><span class="p">.</span><span class="t">btn</span> <span class="p">{</span> <span class="k">background</span><span class="p">:</span> <span class="s">var(--brand)</span><span class="p">;</span> <span class="p">}</span></div>
-        <div class="code-line" style="--i:4">hero<span class="p">.</span><span class="k">classList</span><span class="p">.</span><span class="k">add</span><span class="p">(</span><span class="s">'ready'</span><span class="p">);</span></div>
-        <div class="code-line" style="--i:5"><span class="k">export default</span> monSite<span class="p">;</span> <span class="c">// prêt à héberger</span></div>
+      <div class="win-body">
+        <div class="exp">
+          <aside class="exp-tree">
+            <div class="tree-head">mon-site/ <span>ZIP</span></div>
+            <div class="tree-item" style="--i:0"><i>▤</i><span class="fhtml">index.html</span></div>
+            <div class="tree-item" style="--i:1"><i>▤</i><span class="fhtml">&lt;html&gt;</span></div>
+            <div class="tree-item" style="--i:2"><i>▤</i><span class="fcss">style.css</span></div>
+            <div class="tree-item" style="--i:3"><i>▤</i><span class="fjs">main.js</span></div>
+            <div class="tree-item dir" style="--i:4"><i>▸</i>assets/</div>
+            <div class="tree-item ind" style="--i:5"><i>▧</i>hero.webp</div>
+            <div class="tree-item ind" style="--i:6"><i>▧</i>logo.svg</div>
+            <div class="tree-item" style="--i:7"><i>▤</i>README.md</div>
+            <div class="tree-item" style="--i:8"><i>▤</i>LICENSE.txt</div>
+            <div class="zipcard">
+              <b>mon-site.zip <span>✓ prêt</span></b>
+              <p>2,4 Mo · envoyé à space@exemple.com</p>
+            </div>
+          </aside>
+          <div class="exp-code">
+            <div class="code-tabs"><span class="on">index.html</span><span>style.css</span><span>main.js</span><span class="copy">⧉ Copier</span></div>
+            <div class="code-view">
+              <div class="code-line" style="--i:0"><span class="cp">&lt;!doctype html&gt;</span></div>
+              <div class="code-line" style="--i:1"><span class="cp">&lt;</span><span class="ct">html</span> <span class="ck">lang</span><span class="cp">=</span><span class="cs">"fr"</span><span class="cp">&gt;</span></div>
+              <div class="code-line" style="--i:2"><span class="cp">&lt;</span><span class="ct">head</span><span class="cp">&gt;</span></div>
+              <div class="code-line" style="--i:3">  <span class="cp">&lt;</span><span class="ct">title</span><span class="cp">&gt;</span>Chez Marie – Cuisine haïtienne<span class="cp">&lt;/</span><span class="ct">title</span><span class="cp">&gt;</span></div>
+              <div class="code-line" style="--i:4">  <span class="cp">&lt;</span><span class="ct">link</span> <span class="ck">rel</span><span class="cp">=</span><span class="cs">"stylesheet"</span> <span class="ck">href</span><span class="cp">=</span><span class="cs">"style.css"</span> <span class="cp">/&gt;</span></div>
+              <div class="code-line" style="--i:5">  <span class="cp">&lt;</span><span class="ct">style</span><span class="cp">&gt;</span>:root { <span class="ck">--brand</span>: <span class="cs">#F42902</span>; }<span class="cp">&lt;/</span><span class="ct">style</span><span class="cp">&gt;</span></div>
+              <div class="code-line" style="--i:6"><span class="cp">&lt;/</span><span class="ct">head</span><span class="cp">&gt;</span></div>
+              <div class="code-line" style="--i:7"><span class="cp">&lt;</span><span class="ct">body</span><span class="cp">&gt;</span></div>
+              <div class="code-line" style="--i:8">  <span class="cp">&lt;</span><span class="ct">section</span> <span class="ck">class</span><span class="cp">=</span><span class="cs">"hero"</span><span class="cp">&gt;</span></div>
+              <div class="code-line" style="--i:9">    <span class="cp">&lt;</span><span class="ct">h1</span><span class="cp">&gt;</span>Chez Marie<span class="cp">&lt;/</span><span class="ct">h1</span><span class="cp">&gt;</span></div>
+              <div class="code-line" style="--i:10">    <span class="cp">&lt;</span><span class="ct">a</span> <span class="ck">class</span><span class="cp">=</span><span class="cs">"btn"</span> <span class="ck">href</span><span class="cp">=</span><span class="cs">"https://wa.me/50946966290"</span><span class="cp">&gt;</span></div>
+              <div class="code-line" style="--i:11">      Commander sur WhatsApp</div>
+              <div class="code-line" style="--i:12">    <span class="cp">&lt;/</span><span class="ct">a</span><span class="cp">&gt;</span> <span class="cc">&lt;!-- licence incluse --&gt;</span></div>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
-    <div class="chips">
-      <span class="chip"><i style="background:#F42902"></i>index.html</span>
-      <span class="chip"><i style="background:#C6FB00"></i>style.css</span>
-      <span class="chip"><i style="background:#FDFDFF"></i>script.js</span>
-      <span class="chip"><i style="background:#6B6B76"></i>assets/</span>
-    </div>
+    <div class="chapter"><span class="ch-n">10</span><span class="ch-t">Export du code</span><span class="tag mvp">MVP</span></div>
   </section>
 
-  <!-- 4 · fin -->
+  <!-- 11 · compte & médias -->
+  <section class="scene account">
+    <div class="win acct-win">
+      <div class="win-bar">
+        <span class="wd r"></span><span class="wd y"></span><span class="wd g"></span>
+        <span class="win-url">spacecraft.site/account</span>
+      </div>
+      <div class="win-body">
+        <div class="acct-top">
+          <div class="brand"><svg viewBox="0 0 120 104"><use href="#mark"/></svg><span>Space<b>Craft</b></span></div>
+          <div class="acct-tabs"><span class="on">Profil</span><span>Sécurité</span><span>Notifications</span><span>Médias</span></div>
+          <div class="avatar">S</div>
+        </div>
+        <div class="acct-body">
+          <div class="acct-card">
+            <div class="acct-head">
+              <div class="acct-avatar">S</div>
+              <div><b>Space</b><span>space@exemple.com</span></div>
+            </div>
+            <div class="fieldline"><span>Email</span><b class="okbadge">Vérifié ✓</b></div>
+            <div class="fieldline"><span>Connexion Google</span><b>Lié</b></div>
+            <div class="fieldline"><span>Mot de passe</span><b>Modifier</b></div>
+            <div class="fieldline"><span>Notifications</span><span class="toggle on"></span></div>
+            <div class="fieldline"><span>Sessions</span><b>2 appareils</b></div>
+            <div class="fieldline"><span>Plan actuel</span><b>Personnel</b></div>
+          </div>
+          <div class="acct-card">
+            <div class="media-head"><b>Médiathèque</b><span class="mbtn red sm">Importer</span></div>
+            <div class="media-search">Rechercher une image, une vidéo…</div>
+            <div class="folder-row"><span class="on">Tout</span><span>Projets</span><span>Templates</span><span>Logos</span></div>
+            <div class="media-grid">
+              <div class="mthumb a"><span>hero.webp</span></div>
+              <div class="mthumb b"><span>logo.svg</span></div>
+              <div class="mthumb c"><span>griot.jpg</span></div>
+              <div class="mthumb d"><span>equipe.jpg</span></div>
+              <div class="mthumb e"><span>banniere.png</span></div>
+              <div class="mthumb f"><span>salle.jpg</span></div>
+              <div class="mthumb g"><span>menu.pdf</span></div>
+              <div class="mthumb h"><span>og-image.png</span></div>
+              <div class="mthumb up">+ Importer</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="chapter"><span class="ch-n">11</span><span class="ch-t">Compte &amp; médias</span><span class="tag mvp">Compte · MVP</span><span class="tag road">Médiathèque · Roadmap</span></div>
+  </section>
+
+  <!-- 12 · abonnements -->
+  <section class="scene billing">
+    <div class="bill-title">
+      <h2>Des plans simples. <em>Grandis à ton rythme.</em></h2>
+      <p>Abonnements mensuels · Stripe · MonCash en v1</p>
+    </div>
+    <div class="bplans">
+      <article class="bplan">
+        <h3>Gratuit</h3>
+        <div class="bprice">0 $<span>/mois</span></div>
+        <p>Découvrir Space Craft.</p>
+        <ul><li>1 projet</li><li>Éditeur visuel</li><li>Templates gratuits</li><li>Sous-domaine avec branding</li></ul>
+        <span class="mbtn ghostlight">Commencer</span>
+      </article>
+      <article class="bplan">
+        <h3>Personnel</h3>
+        <div class="bprice">39 $<span>/mois</span></div>
+        <p>Pour les indépendants.</p>
+        <ul><li>5 projets</li><li>Export HTML/CSS/JS</li><li>Domaine personnalisé</li><li>Licence personnelle</li></ul>
+        <span class="mbtn ghostlight">Choisir Personnel</span>
+      </article>
+      <article class="bplan feat">
+        <span class="flag">Le plus populaire</span>
+        <h3>Commercial</h3>
+        <div class="bprice">99 $<span>/mois</span></div>
+        <p>Pour les freelances.</p>
+        <ul><li>Tout Personnel</li><li>Licence client</li><li>Composants réutilisables</li><li>Droits commerciaux étendus</li></ul>
+        <span class="mbtn lime">Choisir Commercial</span>
+      </article>
+      <article class="bplan">
+        <h3>Agence</h3>
+        <div class="bprice">200 $<span>/mois</span></div>
+        <p>Pour les équipes.</p>
+        <ul><li>Tout Commercial</li><li>Projets illimités (fair use)</li><li>Équipe &amp; collaborateurs</li><li>Support prioritaire</li></ul>
+        <span class="mbtn ghostlight">Choisir Agence</span>
+      </article>
+    </div>
+    <div class="invoice"><span>Dernière facture</span><b>#1042</b><span>39,00 $</span><span>12 déc. 2026</span><span>Télécharger le PDF ↓</span></div>
+    <div class="chapter"><span class="ch-n">12</span><span class="ch-t">Abonnements &amp; facturation</span><span class="tag road">Roadmap</span><span class="tag v2">Stripe · MonCash v1</span></div>
+  </section>
+
+  <!-- 13 · capacités -->
+  <section class="scene caps">
+    <div class="caps-title">
+      <h2>Tout ce qu'il faut pour livrer un vrai site.</h2>
+      <p>Ce qui existe, ce qui arrive : chaque fonctionnalité est étiquetée honnêtement.</p>
+    </div>
+    <div class="cap-grid">
+      <div class="cap" style="--i:0"><i>▦</i><b>Responsive</b><span class="tag mvp">MVP</span></div>
+      <div class="cap" style="--i:1"><i>⌕</i><b>SEO &amp; partage</b><span class="tag road">Roadmap</span></div>
+      <div class="cap" style="--i:2"><i>✦</i><b>Animations</b><span class="tag road">Roadmap</span></div>
+      <div class="cap" style="--i:3"><i>▣</i><b>Composants</b><span class="tag mvp">MVP</span></div>
+      <div class="cap" style="--i:4"><i>▤</i><b>Formulaires</b><span class="tag road">Roadmap</span></div>
+      <div class="cap" style="--i:5"><i>✎</i><b>Blog / CMS</b><span class="tag v1">v1</span></div>
+      <div class="cap" style="--i:6"><i>◫</i><b>Collaboration</b><span class="tag v2">v2</span></div>
+      <div class="cap" style="--i:7"><i>↺</i><b>Historique</b><span class="tag mvp">MVP</span></div>
+      <div class="cap" style="--i:8"><i>◔</i><b>Analytics</b><span class="tag road">Roadmap</span></div>
+      <div class="cap" style="--i:9"><i>⇄</i><b>Intégrations &amp; API</b><span class="tag road">Roadmap</span></div>
+      <div class="cap" style="--i:10"><i>↓</i><b>Export HTML/CSS/JS</b><span class="tag mvp">MVP</span></div>
+      <div class="cap" style="--i:11"><i>⌂</i><b>E-commerce</b><span class="tag later">Plus tard</span></div>
+    </div>
+    <p class="caps-note">E-commerce : hors périmètre au lancement · à planifier (v3).</p>
+    <div class="chapter"><span class="ch-n">13</span><span class="ch-t">Capacités de la plateforme</span><span class="tag mvp">Réel</span><span class="tag road">Roadmap</span></div>
+  </section>
+
+  <!-- 14 · fin -->
   <section class="scene endcard">
     <div class="end-logo">
       <svg width="56" height="48" aria-label="Space Craft"><use href="#mark"/></svg>
@@ -665,13 +1389,13 @@ body{
 <script>
 (() => {
   const stage = document.getElementById('stage');
-  const cursor = document.querySelector('.cursor');
-  const browserEl = document.querySelector('.browser');
-  const intro = document.querySelector('.intro');
-  const studio = document.querySelector('.studio');
-  const exportS = document.querySelector('.export');
-  const endcard = document.querySelector('.endcard');
-  const LOOP = 19000;
+  const scenes = {};
+  document.querySelectorAll('.scene').forEach(el => {
+    const name = [...el.classList].find(c => c !== 'scene');
+    scenes[name] = el;
+  });
+
+  const LOOP = 86500;
 
   function fit(){
     const s = Math.min(innerWidth / 1600, innerHeight / 900);
@@ -681,16 +1405,41 @@ body{
   fit();
 
   function reset(){
-    intro.className = 'scene intro';
-    studio.className = 'scene studio';
-    exportS.className = 'scene export';
-    endcard.className = 'scene endcard';
+    for (const [name, el] of Object.entries(scenes)) el.className = 'scene ' + name;
+    const cur = document.querySelector('.studio .cursor');
+    if (cur) cur.style.transform = '';
   }
+
+  const TIMELINE = [
+    ['intro', 0, 3300],
+    ['journey', 3600, 8400],
+    ['home', 8700, 15000],
+    ['dash', 15300, 23600],
+    ['market', 23900, 30100],
+    ['studio', 30400, 40600],
+    ['frames', 40900, 45300],
+    ['gallery', 45600, 51100],
+    ['publish', 51400, 57100],
+    ['export', 57400, 62600],
+    ['account', 62900, 68900],
+    ['billing', 69200, 74900],
+    ['caps', 75200, 80900],
+    ['endcard', 81200, 86100],
+  ];
+
+  const events = [];
+  for (const [name, start, end] of TIMELINE){
+    events.push([start, () => scenes[name].classList.add('on')]);
+    events.push([end, () => scenes[name].classList.remove('on')]);
+  }
+
+  const studioBrowser = document.querySelector('.studio-win');
+  const cursor = document.querySelector('.studio .cursor');
 
   function pointAt(sel){
     const el = document.querySelector(sel);
     if (!el) return;
-    const b = browserEl.getBoundingClientRect();
+    const b = studioBrowser.getBoundingClientRect();
     const r = el.getBoundingClientRect();
     const s = stage.getBoundingClientRect().width / 1600;
     const x = (r.left + r.width / 2 - b.left) / s;
@@ -698,34 +1447,22 @@ body{
     cursor.style.transform = `translate(${x - 3}px, ${y - 2}px)`;
   }
 
-  const events = [
-    [0,     () => intro.classList.add('on')],
-    [3200,  () => intro.classList.remove('on')],
-    [3500,  () => studio.classList.add('on')],
-    [4600,  () => studio.classList.add('moving')],
-    [4700,  () => pointAt('#sec-hero')],
-    [5200,  () => studio.classList.add('pick-hero')],
-    [5900,  () => pointAt('#dev-mobile')],
-    [6300,  () => studio.classList.add('mobile')],
-    [7400,  () => pointAt('#dev-desktop')],
-    [7800,  () => studio.classList.remove('mobile')],
-    [8600,  () => pointAt('#publish')],
-    [9000,  () => studio.classList.add('published')],
-    [9900,  () => pointAt('#export-btn')],
-    [10300, () => studio.classList.add('export-hover')],
-    [10700, () => studio.classList.remove('on')],
-    [11000, () => exportS.classList.add('on')],
-    [11300, () => exportS.classList.add('cta-on')],
-    [11800, () => exportS.classList.add('press')],
-    [12100, () => exportS.classList.add('burst')],
-    [13000, () => exportS.classList.add('chips-on')],
-    [13900, () => exportS.classList.remove('on')],
-    [14200, () => endcard.classList.add('on')],
-    [14400, () => endcard.classList.add('line1')],
-    [14900, () => endcard.classList.add('line2')],
-    [15600, () => endcard.classList.add('meta-on')],
-    [17600, () => endcard.classList.add('fade')],
-  ];
+  const ST = 30400;
+  events.push(
+    [18300, () => scenes.dash.classList.add('signed')],
+    [54800, () => scenes.publish.classList.add('done')],
+    [ST + 1200, () => scenes.studio.classList.add('moving')],
+    [ST + 1300, () => pointAt('#sec-hero')],
+    [ST + 1800, () => scenes.studio.classList.add('pick-hero')],
+    [ST + 2500, () => pointAt('#dev-mobile')],
+    [ST + 2900, () => scenes.studio.classList.add('mobile')],
+    [ST + 4000, () => pointAt('#dev-desktop')],
+    [ST + 4400, () => scenes.studio.classList.remove('mobile')],
+    [ST + 5200, () => pointAt('#publish')],
+    [ST + 5600, () => scenes.studio.classList.add('published')],
+    [ST + 6500, () => pointAt('#export-btn')],
+    [ST + 6900, () => scenes.studio.classList.add('export-hover')],
+  );
 
   let start = performance.now();
   let lastT = 0;

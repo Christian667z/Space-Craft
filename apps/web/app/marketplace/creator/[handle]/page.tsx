@@ -10,6 +10,7 @@ import {
   listTemplatesWithDocuments,
 } from "@/lib/marketplace";
 import { ensureTemplatePreviews } from "@/lib/preview";
+import { getProfile } from "@/lib/profiles";
 import "../../marketplace-browser.css";
 import SiteThumb from "../../../components/site-thumb";
 
@@ -29,6 +30,7 @@ export default async function CreatorProfilePage({
   if (!templates.length) notFound();
 
   const creator = creatorDisplayName(templates[0].creator);
+  const creatorProfile = getProfile(templates[0].creator);
 
   return (
     <main className="mkt-page">
@@ -50,6 +52,7 @@ export default async function CreatorProfilePage({
         <p className="mkt-hero-sub">
           @{creatorHandle(templates[0].creator)} · {templates.length} template
           {templates.length === 1 ? "" : "s"} published
+          {creatorProfile?.bio ? ` · ${creatorProfile.bio}` : ""}
         </p>
       </div>
 

@@ -185,6 +185,25 @@
   border-color: var(--s-red);
 }
 
+/* ---------- Guest banner ---------- */
+.studio-guest-banner {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  padding: 7px 14px;
+  background: rgba(198, 251, 0, 0.1);
+  border-bottom: 1px solid rgba(198, 251, 0, 0.25);
+  color: rgba(255, 255, 255, 0.75);
+  font-size: 0.76rem;
+}
+
+.studio-guest-banner a {
+  color: var(--s-yellow);
+  font-weight: 700;
+}
+
 /* ---------- Body ---------- */
 .studio-body {
   display: flex;

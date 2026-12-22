@@ -381,6 +381,13 @@ export default function StudioApp({
           setMobilePanel((value) => (value === "right" ? null : "right"))
         }
       />
+      {!user && (
+        <div className="studio-guest-banner">
+          Guest mode - your work is saved in this browser only.{" "}
+          <a href="/signin">Sign in</a> to save it to the cloud and export the
+          code.
+        </div>
+      )}
       <div className="studio-body">
         <StudioLeftPanel
           root={page.root}

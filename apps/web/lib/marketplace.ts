@@ -11,7 +11,7 @@ import { getProfile } from "./profiles";
 export { TEMPLATE_CATEGORIES } from "./marketplace-constants";
 export type { TemplateCategory } from "./marketplace-constants";
 
-export type TemplateStatus = "pending" | "approved" | "rejected";
+export type TemplateStatus = "draft" | "pending" | "approved" | "rejected";
 
 export type MarketplaceTemplate = {
   id: string;
@@ -23,6 +23,11 @@ export type MarketplaceTemplate = {
   license: string;
   status: TemplateStatus;
   thumbnail: string;
+  tags: string[];
+  /** Raison du rejet (si status = rejected). */
+  reviewNote?: string;
+  /** Miniature HTML mise en cache. */
+  previewHtml?: string;
   createdAt: string;
   updatedAt: string;
 };
@@ -61,6 +66,8 @@ type TemplateRow = {
   license: string;
   status: TemplateStatus;
   thumbnail: string;
+  tags: string | null;
+  review_note: string | null;
   document: string;
   preview_html: string | null;
   created_at: string;
@@ -78,7 +85,7 @@ type PurchaseRow = {
 };
 
 const TEMPLATE_COLUMNS =
-  "id, creator, name, description, category, price, license, status, thumbnail, created_at, updated_at";
+  "id, creator, name, description, category, price, license, status, thumbnail, tags, review_note, preview_html, created_at, updated_at";
 
 function rowToTemplate(row: Omit<TemplateRow, "document">): MarketplaceTemplate {
   return {
@@ -91,6 +98,9 @@ function rowToTemplate(row: Omit<TemplateRow, "document">): MarketplaceTemplate 
     license: row.license,
     status: row.status,
     thumbnail: row.thumbnail,
+    tags: row.tags ? (JSON.parse(row.tags) as string[]) : [],
+    reviewNote: row.review_note ?? undefined,
+    previewHtml: row.preview_html ?? undefined,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };
@@ -237,7 +247,7 @@ const DEMO_SEEDS: SeedSpec[] = [
     name: "Restaurant Classic",
     description: "Menu cards, WhatsApp ordering, warm atmosphere.",
     category: "Restaurant",
-    price: 0,
+    price: 39,
     thumbnail: "linear-gradient(135deg, #111114, #F42902)",
     build: () => createTemplateProject("restaurant") as Project,
   },
@@ -535,15 +545,19 @@ export function createTemplateSubmission(input: {
   description: string;
   category: string;
   price: number;
+  license?: string;
+  tags?: string[];
+  status?: "draft" | "pending";
   thumbnail?: string;
+  previewHtml?: string;
   projectDocument: unknown;
 }): MarketplaceTemplate {
   const id = newId("tpl");
   const now = new Date().toISOString();
   getDatabase()
     .prepare(
-      `INSERT INTO templates (id, creator, name, description, category, price, license, status, thumbnail, document, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO templates (id, creator, name, description, category, price, license, status, thumbnail, tags, document, preview_html, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     )
     .run(
       id,
@@ -552,10 +566,12 @@ export function createTemplateSubmission(input: {
       input.description,
       input.category,
       input.price,
-      "commercial",
-      "pending",
+      input.license ?? "commercial",
+      input.status ?? "pending",
       input.thumbnail ?? "linear-gradient(135deg, #C6FB00, #F42902)",
+      JSON.stringify(input.tags ?? []),
       JSON.stringify(input.projectDocument),
+      input.previewHtml ?? null,
       now,
       now,
     );
@@ -583,11 +599,76 @@ export function listTemplatesByStatus(status: TemplateStatus): MarketplaceTempla
   return rows.map(rowToTemplate);
 }
 
-export function setTemplateStatus(id: string, status: TemplateStatus): boolean {
+export function setTemplateStatus(
+  id: string,
+  status: TemplateStatus,
+  note?: string,
+): boolean {
   const result = getDatabase()
-    .prepare("UPDATE templates SET status = ?, updated_at = ? WHERE id = ?")
-    .run(status, new Date().toISOString(), id);
+    .prepare(
+      "UPDATE templates SET status = ?, review_note = ?, updated_at = ? WHERE id = ?",
+    )
+    .run(status, note ?? null, new Date().toISOString(), id);
   return Number(result.changes) > 0;
+}
+
+/** Nombre de ventes complétées d'un créateur. */
+export function countCreatorSales(creator: string): number {
+  const row = getDatabase()
+    .prepare(
+      `SELECT COUNT(*) AS n FROM purchases p
+       JOIN templates t ON t.id = p.template_id
+       WHERE t.creator = ? AND p.status = 'completed'`,
+    )
+    .get(creator) as { n: number };
+  return Number(row.n);
+}
+
+/** Supprime un template du créateur (brouillon ou refusé uniquement). */
+export function deleteCreatorTemplate(creator: string, id: string): boolean {
+  const database = getDatabase();
+  const row = database
+    .prepare("SELECT status FROM templates WHERE id = ? AND creator = ?")
+    .get(id, creator) as { status: string } | undefined;
+  if (!row) return false;
+  if (row.status === "approved" || row.status === "pending") return false;
+  database.prepare("DELETE FROM templates WHERE id = ?").run(id);
+  return true;
+}
+
+/** Duplique un template en brouillon privé. */
+export function duplicateCreatorTemplate(
+  creator: string,
+  id: string,
+): MarketplaceTemplate | undefined {
+  const template = getTemplate(id);
+  if (!template || template.creator !== creator) return undefined;
+  const copyId = newId("tpl");
+  const now = new Date().toISOString();
+  getDatabase()
+    .prepare(
+      `INSERT INTO templates (id, creator, name, description, category, price, license, status, thumbnail, tags, document, preview_html, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, 'draft', ?, ?, ?, ?, ?, ?)`,
+    )
+    .run(
+      copyId,
+      creator,
+      `${template.name} (copy)`,
+      template.description,
+      template.category,
+      template.price,
+      template.license,
+      template.thumbnail,
+      JSON.stringify(template.tags),
+      JSON.stringify(template.document),
+      template.previewHtml ?? null,
+      now,
+      now,
+    );
+  const created = getTemplate(copyId);
+  if (!created) return undefined;
+  const { document: _document, ...meta } = created;
+  return meta;
 }
 
 export function hasPurchased(owner: string, templateId: string): boolean {

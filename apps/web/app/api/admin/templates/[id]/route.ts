@@ -13,12 +13,15 @@ export async function POST(request: Request, context: Context) {
   const { id } = await context.params;
   const body = (await request.json().catch(() => null)) as {
     action?: "approve" | "reject";
+    note?: string;
   } | null;
   if (body?.action !== "approve" && body?.action !== "reject") {
     return Response.json({ error: "Invalid action" }, { status: 400 });
   }
   const status = body.action === "approve" ? "approved" : "rejected";
-  const updated = setTemplateStatus(id, status);
+  const note =
+    body.action === "reject" ? (body.note ?? "").trim().slice(0, 300) : undefined;
+  const updated = setTemplateStatus(id, status, note || undefined);
   if (!updated) {
     return Response.json({ error: "Not found" }, { status: 404 });
   }

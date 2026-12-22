@@ -1,4 +1,5 @@
 import { auth } from "@/auth";
+import { renderProjectPreview } from "@/lib/preview";
 import { getProject } from "@/lib/projects";
 import {
   createTemplateSubmission,
@@ -42,6 +43,9 @@ export async function POST(request: Request) {
     category?: string;
     price?: number;
     projectId?: string;
+    tags?: string[];
+    license?: string;
+    mode?: "draft" | "submit";
   } | null;
 
   const name = (body?.name ?? "").trim();
@@ -73,12 +77,24 @@ export async function POST(request: Request) {
     return Response.json({ error: "Project not found" }, { status: 404 });
   }
 
+  const tags = Array.isArray(body?.tags)
+    ? body.tags
+        .filter((tag): tag is string => typeof tag === "string")
+        .map((tag) => tag.trim())
+        .filter(Boolean)
+        .slice(0, 8)
+    : [];
+
   const template = createTemplateSubmission({
     creator: owner,
     name,
     description,
     category,
     price,
+    tags,
+    license: body?.license === "personal" ? "personal" : "commercial",
+    status: body?.mode === "draft" ? "draft" : "pending",
+    previewHtml: renderProjectPreview(project.document),
     projectDocument: project.document,
   });
   return Response.json({ template }, { status: 201 });

@@ -89,6 +89,18 @@ export default async function TemplateDetailPage({
 
         <div className="prod-layout">
           <div className="prod-main">
+            <div className="prod-badges">
+              <span className="prod-badge">Clean HTML/CSS</span>
+              <span className="prod-badge">
+                Last updated {new Date(template.updatedAt).toLocaleDateString()}
+              </span>
+              <span className="prod-badge">
+                {breakpointOverrides > 0
+                  ? "Custom breakpoints"
+                  : "Fluid responsive layout"}
+              </span>
+            </div>
+
             <TemplatePreview project={project} />
 
             <section className="prod-section">
@@ -111,6 +123,22 @@ export default async function TemplateDetailPage({
                   </li>
                 ))}
               </ul>
+            </section>
+
+            <section className="prod-section">
+              <h2>What you get</h2>
+              <p className="prod-muted">
+                The exported ZIP - real files, no lock-in:
+              </p>
+              <pre className="code-tree">
+{`chez-marie.zip
+├─ ${project.pages.map((page) => (page.path === "/" ? "index.html" : `${page.path.replace(/^\//, "").replace(/\//g, "-")}.html`)).join("\n├─ ")}
+├─ assets/
+│  ├─ css/style.css
+│  └─ js/main.js
+├─ README.md
+└─ LICENSE.txt`}
+              </pre>
             </section>
 
             <section className="prod-section">

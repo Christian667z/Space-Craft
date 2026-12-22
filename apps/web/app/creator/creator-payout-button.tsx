@@ -5,15 +5,17 @@ import { useState } from "react";
 
 export default function RequestPayoutButton({
   disabled,
+  minimum,
 }: {
   disabled: boolean;
+  minimum: number;
 }) {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const router = useRouter();
 
   const request = async () => {
-    if (busy) return;
+    if (busy || disabled) return;
     setBusy(true);
     setMessage(null);
     try {
@@ -36,9 +38,19 @@ export default function RequestPayoutButton({
         className="btn btn-primary btn-sm"
         onClick={request}
         disabled={disabled || busy}
+        title={
+          disabled
+            ? `$${minimum.toFixed(2)} minimum to withdraw`
+            : "Request a payout"
+        }
       >
         {busy ? "Requesting…" : "Request payout"}
       </button>
+      {disabled && (
+        <p className="creator-payout-hint">
+          ${minimum.toFixed(2)} minimum to withdraw
+        </p>
+      )}
       {message && <p className="auth-note">{message}</p>}
     </div>
   );

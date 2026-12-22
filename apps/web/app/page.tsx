@@ -14,7 +14,7 @@ const TEMPLATE_SOURCES = [
     source: "restaurant",
     name: "Restaurant Classic",
     category: "Restaurant",
-    price: "$0",
+    price: "$39",
     tags: ["Menu", "WhatsApp", "Ordering"],
   },
   {
@@ -65,8 +65,8 @@ const features = [
   },
   {
     n: "04",
-    title: "Monthly, cancel anytime",
-    text: "Plans that scale with you. Your exported code stays yours, whatever happens to your subscription.",
+    title: "Cancel anytime, keep the code",
+    text: "Plans are monthly and scale with you - but every site you export is yours forever, subscription or not.",
   },
 ];
 
@@ -202,9 +202,8 @@ export default async function Home() {
                 <span className="hl">Own your code.</span>
               </h1>
               <p className="lede">
-                Pick a template, customize it live, pay once - and download the
-                full HTML, CSS and JS. Host it anywhere, edit anything, no
-                lock-in.
+                Pick a template, customize it live, and download the full
+                HTML, CSS and JS. Host it anywhere, edit anything, no lock-in.
               </p>
               <div className="hero-actions">
                 <a className="btn btn-primary" href="#templates">
@@ -215,7 +214,7 @@ export default async function Home() {
                 </a>
               </div>
               <p className="hero-note">
-                No subscription · No vendor lock-in · Your files, forever
+                No vendor lock-in · Your files, forever
               </p>
               <div className="hero-proof" aria-label="Platform benefits">
                 <div>

@@ -1181,6 +1181,11 @@ h4 {
 /* Les CTA restent alignés sur la même ligne, quelle que soit la carte. */
 .plan .btn-block {
   margin-top: auto;
+  padding: 12px 14px;
+  min-height: 46px;
+  font-size: 0.84rem;
+  line-height: 1.2;
+  white-space: nowrap;
 }
 
 .plan h3 {
@@ -1607,10 +1612,6 @@ html.js [data-reveal].is-visible {
   --reveal-delay: 180ms;
 }
 
-.features-grid .feature:nth-child(4) {
-  --reveal-delay: 270ms;
-}
-
 /* Le surlignage jaune se dessine */
 html.js [data-reveal] .hl::after {
   transform: skewX(-10deg) rotate(-1deg) scaleX(0);
@@ -1809,7 +1810,7 @@ html.js [data-reveal].is-visible .hl::after {
 
 .feature:hover {
   transform: translateY(-3px);
-  border-color: rgba(244, 41, 2, 0.35);
+  border-color: rgba(17, 17, 20, 0.28);
 }
 
 .step {

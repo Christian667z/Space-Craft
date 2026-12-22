@@ -170,3 +170,18 @@
   font-size: 0.78rem;
   color: var(--muted);
 }
+
+.moderate-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.moderate-note {
+  padding: 6px 10px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: var(--paper);
+  font: inherit;
+  font-size: 0.76rem;
+}

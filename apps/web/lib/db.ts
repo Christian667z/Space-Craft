@@ -287,6 +287,12 @@ export function getDatabase(): DatabaseSync {
   if (!templateColumns.some((column) => column.name === "preview_html")) {
     database.exec("ALTER TABLE templates ADD COLUMN preview_html TEXT");
   }
+  if (!templateColumns.some((column) => column.name === "tags")) {
+    database.exec("ALTER TABLE templates ADD COLUMN tags TEXT");
+  }
+  if (!templateColumns.some((column) => column.name === "review_note")) {
+    database.exec("ALTER TABLE templates ADD COLUMN review_note TEXT");
+  }
 
   globalForDb.spacecraftDb = database;
   return database;
