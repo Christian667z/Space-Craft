@@ -32,7 +32,8 @@ export default async function StudioPage({
     <StudioApp
       user={owner}
       initialProject={initialProject}
-      planId={getEffectivePlanId(owner)}
+      planId={await getEffectivePlanId(owner)}
+      projectId={projectId ?? null}
     />
   );
 }

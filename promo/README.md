@@ -1,5 +1,15 @@
 # Space Craft · présentation de la plateforme (HTML animé)
 
+## Vidéos générées
+
+| Fichier | Contenu |
+|---|---|
+| `spacecraft-presentation.mp4` | 1600×900, 30 fps, 2 min 02, **muet** |
+| `spacecraft-presentation-voix-off.mp4` | même vidéo + **voix off française** (Remy, voix neuronale multilingue) |
+| `spacecraft-presentation-voix-off-vivienne.mp4` | variante de la voix off (Vivienne, voix neuronale multilingue) |
+
+La narration est détaillée dans `narration.md`.
+
 `presentation.html` est un tour complet de **122,5 s en boucle** (16:9), en 18 scènes.
 Il mélange **captures réelles** de l'app (pages publiques rendues par le serveur) et
 **maquettes de démonstration** clairement étiquetées (données fictives).

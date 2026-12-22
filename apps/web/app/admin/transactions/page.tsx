@@ -13,7 +13,7 @@ export const metadata: Metadata = { title: "Admin - Transactions" };
 export default async function AdminTransactionsPage() {
   const session = await auth();
   const owner = session?.user?.email;
-  const role = getAdminRole(owner);
+  const role = await getAdminRole(owner);
   if (!role) {
     return (
       <main className="dash">
@@ -24,7 +24,7 @@ export default async function AdminTransactionsPage() {
     );
   }
 
-  const transactions = listAllTransactions();
+  const transactions = await listAllTransactions();
 
   return (
     <main className="dash">

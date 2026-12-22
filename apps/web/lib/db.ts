@@ -1,11 +1,37 @@
-import { mkdirSync } from "node:fs";
+import { existsSync, mkdirSync } from "node:fs";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
+import { getPool, postgresUrl } from "./postgres";
 
 /**
- * Base de données locale du dev (SQLite via node:sqlite).
- * En production : remplacer par PostgreSQL derrière les mêmes repositories.
+ * Couche d'accès aux données partagée.
+ * - développement / tests : SQLite local (node:sqlite) ;
+ * - production : PostgreSQL (DATABASE_URL) via `pg` ;
+ * - tests PostgreSQL : PGlite (PostgreSQL réel compilé en WASM).
+ *
+ * Les repositories ne parlent que l'interface `Db` (asynchrone) : le même
+ * code fonctionne sur les deux moteurs.
  */
+
+export type DbRow = Record<string, unknown>;
+
+export interface Db {
+  readonly dialect: "sqlite" | "postgres";
+  all<T = DbRow>(sql: string, params?: unknown[]): Promise<T[]>;
+  get<T = DbRow>(sql: string, params?: unknown[]): Promise<T | undefined>;
+  run(sql: string, params?: unknown[]): Promise<{ changes: number }>;
+  exec(sql: string): Promise<void>;
+  transaction<T>(fn: (db: Db) => Promise<T>): Promise<T>;
+  /** Expression portable pour lire un champ JSON (data->'key'). */
+  jsonExtract(column: string, key: string): string;
+  /** Valeur à lier pour comparer avec jsonExtract. */
+  jsonParam(value: unknown): unknown;
+  /** Colonne castée en texte (recherche LIKE sur un JSON). */
+  textExpr(column: string): string;
+}
+
+type SqlValue = string | number | bigint | null | Uint8Array;
+
 const DATA_DIR = path.join(process.cwd(), "data");
 // Configurable pour les tests (base isolée) ; par défaut la base locale de dev.
 const DB_FILE =
@@ -15,10 +41,74 @@ const globalForDb = globalThis as unknown as {
   spacecraftDb?: DatabaseSync;
 };
 
-export function getDatabase(): DatabaseSync {
+// ---------- Driver SQLite (développement & tests) ----------
+
+class SqliteDb implements Db {
+  readonly dialect = "sqlite" as const;
+
+  constructor(private readonly database: DatabaseSync) {}
+
+  async all<T = DbRow>(sql: string, params: unknown[] = []): Promise<T[]> {
+    return this.database
+      .prepare(sql)
+      .all(...(params as SqlValue[])) as T[];
+  }
+
+  async get<T = DbRow>(
+    sql: string,
+    params: unknown[] = [],
+  ): Promise<T | undefined> {
+    return this.database
+      .prepare(sql)
+      .get(...(params as SqlValue[])) as T | undefined;
+  }
+
+  async run(sql: string, params: unknown[] = []): Promise<{ changes: number }> {
+    const result = this.database
+      .prepare(sql)
+      .run(...(params as SqlValue[]));
+    return { changes: Number(result.changes) };
+  }
+
+  async exec(sql: string): Promise<void> {
+    this.database.exec(sql);
+  }
+
+  async transaction<T>(fn: (db: Db) => Promise<T>): Promise<T> {
+    this.database.exec("BEGIN");
+    try {
+      const result = await fn(this);
+      this.database.exec("COMMIT");
+      return result;
+    } catch (error) {
+      this.database.exec("ROLLBACK");
+      throw error;
+    }
+  }
+
+  jsonExtract(column: string, key: string): string {
+    return `json_extract(${column}, '$."${key.replace(/"/g, '\\"')}"')`;
+  }
+
+  jsonParam(value: unknown): unknown {
+    return typeof value === "boolean" ? (value ? 1 : 0) : value;
+  }
+
+  textExpr(column: string): string {
+    return column;
+  }
+}
+
+function createSqliteDatabase(): DatabaseSync {
   if (globalForDb.spacecraftDb) return globalForDb.spacecraftDb;
   mkdirSync(path.dirname(DB_FILE), { recursive: true });
   const database = new DatabaseSync(DB_FILE);
+  initializeSqlite(database);
+  globalForDb.spacecraftDb = database;
+  return database;
+}
+
+function initializeSqlite(database: DatabaseSync): void {
   database.exec(`
     PRAGMA journal_mode = WAL;
 
@@ -165,6 +255,19 @@ export function getDatabase(): DatabaseSync {
       created_at TEXT NOT NULL
     );
 
+    -- Variables d'environnement des projets (valeurs chiffrées).
+    CREATE TABLE IF NOT EXISTS project_env_vars (
+      id TEXT PRIMARY KEY,
+      project_id TEXT NOT NULL,
+      key TEXT NOT NULL,
+      value TEXT NOT NULL,
+      environment TEXT NOT NULL DEFAULT 'development',
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    );
+    CREATE UNIQUE INDEX IF NOT EXISTS project_env_vars_unique_idx
+      ON project_env_vars(project_id, key, environment);
+
     -- Database Studio : tables logiques et enregistrements d'un projet.
     CREATE TABLE IF NOT EXISTS studio_tables (
       id TEXT PRIMARY KEY,
@@ -185,6 +288,20 @@ export function getDatabase(): DatabaseSync {
     );
     CREATE INDEX IF NOT EXISTS studio_records_table_idx ON studio_records(table_id);
 
+    -- Historique des migrations de schéma du Database Studio.
+    CREATE TABLE IF NOT EXISTS studio_migrations (
+      id TEXT PRIMARY KEY,
+      project_id TEXT NOT NULL,
+      table_id TEXT,
+      action TEXT NOT NULL,
+      before TEXT,
+      after TEXT,
+      created_at TEXT NOT NULL,
+      rolled_back_at TEXT
+    );
+    CREATE INDEX IF NOT EXISTS studio_migrations_project_idx
+      ON studio_migrations(project_id);
+
     -- Backend Studio : routes API du projet et journal d'exécution.
     CREATE TABLE IF NOT EXISTS backend_routes (
       id TEXT PRIMARY KEY,
@@ -194,6 +311,7 @@ export function getDatabase(): DatabaseSync {
       table_id TEXT,
       operation TEXT NOT NULL,
       auth_required INTEGER NOT NULL DEFAULT 0,
+      access TEXT NOT NULL DEFAULT 'public',
       created_at TEXT NOT NULL,
       updated_at TEXT NOT NULL
     );
@@ -233,6 +351,72 @@ export function getDatabase(): DatabaseSync {
       count INTEGER NOT NULL,
       reset_at INTEGER NOT NULL
     );
+
+    -- Backend Studio avancé : fonctions exécutées en sandbox.
+    CREATE TABLE IF NOT EXISTS backend_functions (
+      id TEXT PRIMARY KEY,
+      project_id TEXT NOT NULL,
+      name TEXT NOT NULL,
+      path TEXT NOT NULL,
+      method TEXT NOT NULL DEFAULT 'POST',
+      code TEXT NOT NULL,
+      timeout_ms INTEGER NOT NULL DEFAULT 2000,
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    );
+    CREATE UNIQUE INDEX IF NOT EXISTS backend_functions_unique_idx
+      ON backend_functions(project_id, method, path);
+
+    -- Authentication Builder : identités propres à l'application.
+    CREATE TABLE IF NOT EXISTS app_users (
+      id TEXT PRIMARY KEY,
+      project_id TEXT NOT NULL,
+      email TEXT NOT NULL,
+      password_hash TEXT NOT NULL,
+      name TEXT,
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    );
+    CREATE UNIQUE INDEX IF NOT EXISTS app_users_email_idx
+      ON app_users(project_id, email);
+
+    CREATE TABLE IF NOT EXISTS app_sessions (
+      token_hash TEXT PRIMARY KEY,
+      project_id TEXT NOT NULL,
+      app_user_id TEXT NOT NULL,
+      expires_at TEXT NOT NULL,
+      created_at TEXT NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS app_sessions_user_idx ON app_sessions(app_user_id);
+
+    CREATE TABLE IF NOT EXISTS app_roles (
+      id TEXT PRIMARY KEY,
+      project_id TEXT NOT NULL,
+      name TEXT NOT NULL,
+      created_at TEXT NOT NULL
+    );
+    CREATE UNIQUE INDEX IF NOT EXISTS app_roles_name_idx
+      ON app_roles(project_id, name);
+
+    CREATE TABLE IF NOT EXISTS app_user_roles (
+      app_user_id TEXT NOT NULL,
+      role_id TEXT NOT NULL,
+      PRIMARY KEY (app_user_id, role_id)
+    );
+
+    -- Middleware appliqué aux endpoints à l'exécution.
+    CREATE TABLE IF NOT EXISTS backend_middleware (
+      id TEXT PRIMARY KEY,
+      project_id TEXT NOT NULL,
+      name TEXT NOT NULL,
+      type TEXT NOT NULL,
+      config TEXT NOT NULL,
+      position INTEGER NOT NULL DEFAULT 0,
+      enabled INTEGER NOT NULL DEFAULT 1,
+      created_at TEXT NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS backend_middleware_project_idx
+      ON backend_middleware(project_id);
   `);
   // Migrations légères : ajout de colonnes si absentes.
   const projectColumns = database
@@ -327,6 +511,18 @@ export function getDatabase(): DatabaseSync {
     "CREATE UNIQUE INDEX IF NOT EXISTS profiles_handle_idx ON profiles(handle) WHERE handle IS NOT NULL",
   );
 
+  const backendColumns = database
+    .prepare("PRAGMA table_info(backend_routes)")
+    .all() as Array<{ name: string }>;
+  if (!backendColumns.some((column) => column.name === "access")) {
+    database.exec(
+      "ALTER TABLE backend_routes ADD COLUMN access TEXT NOT NULL DEFAULT 'public'",
+    );
+  }
+  if (!backendColumns.some((column) => column.name === "required_role")) {
+    database.exec("ALTER TABLE backend_routes ADD COLUMN required_role TEXT");
+  }
+
   const templateColumns = database
     .prepare("PRAGMA table_info(templates)")
     .all() as Array<{ name: string }>;
@@ -339,7 +535,238 @@ export function getDatabase(): DatabaseSync {
   if (!templateColumns.some((column) => column.name === "review_note")) {
     database.exec("ALTER TABLE templates ADD COLUMN review_note TEXT");
   }
+}
 
-  globalForDb.spacecraftDb = database;
-  return database;
+// ---------- Driver PostgreSQL (production & tests PGlite) ----------
+
+export type SqlClient = {
+  query: (
+    sql: string,
+    params?: unknown[],
+  ) => Promise<{ rows: DbRow[]; rowCount?: number | null }>;
+};
+
+/** Pool capable de réserver une connexion pour une transaction. */
+export type SqlPool = {
+  connect: () => Promise<{
+    query: SqlClient["query"];
+    release: () => void;
+  }>;
+};
+
+/**
+ * Traduit les placeholders `?` en `$1, $2…` pour PostgreSQL, en ignorant
+ * les ? situés dans des chaînes ou des commentaires SQL.
+ */
+export function translatePlaceholders(sql: string): string {
+  let result = "";
+  let index = 0;
+  let counter = 0;
+  let quote: "'" | '"' | null = null;
+  while (index < sql.length) {
+    const char = sql[index];
+    const next = sql[index + 1];
+    if (quote) {
+      result += char;
+      if (char === quote) {
+        if (next === quote) {
+          result += next;
+          index += 2;
+          continue;
+        }
+        quote = null;
+      }
+      index++;
+      continue;
+    }
+    if (char === "'" || char === '"') {
+      quote = char;
+      result += char;
+      index++;
+      continue;
+    }
+    if (char === "-" && next === "-") {
+      const end = sql.indexOf("\n", index);
+      const stop = end === -1 ? sql.length : end;
+      result += sql.slice(index, stop);
+      index = stop;
+      continue;
+    }
+    if (char === "/" && next === "*") {
+      const end = sql.indexOf("*/", index + 2);
+      const stop = end === -1 ? sql.length : end + 2;
+      result += sql.slice(index, stop);
+      index = stop;
+      continue;
+    }
+    if (char === "?") {
+      counter++;
+      result += `$${counter}`;
+      index++;
+      continue;
+    }
+    result += char;
+    index++;
+  }
+  return result;
+}
+
+class PostgresDb implements Db {
+  readonly dialect = "postgres" as const;
+
+  constructor(
+    private readonly client: SqlClient,
+    private readonly pool?: SqlPool,
+  ) {}
+
+  private async query(sql: string, params: unknown[] = []) {
+    const clean = params.map((value) => (value === undefined ? null : value));
+    return this.client.query(translatePlaceholders(sql), clean);
+  }
+
+  async all<T = DbRow>(sql: string, params: unknown[] = []): Promise<T[]> {
+    const result = await this.query(sql, params);
+    return result.rows as T[];
+  }
+
+  async get<T = DbRow>(
+    sql: string,
+    params: unknown[] = [],
+  ): Promise<T | undefined> {
+    const rows = await this.all<T>(sql, params);
+    return rows[0];
+  }
+
+  async run(sql: string, params: unknown[] = []): Promise<{ changes: number }> {
+    const result = await this.query(sql, params);
+    return { changes: result.rowCount ?? 0 };
+  }
+
+  async exec(sql: string): Promise<void> {
+    await this.client.query(sql);
+  }
+
+  async transaction<T>(fn: (db: Db) => Promise<T>): Promise<T> {
+    // Sur un pool, la transaction doit tenir sur UNE seule connexion.
+    if (this.pool) {
+      const client = await this.pool.connect();
+      try {
+        await client.query("BEGIN");
+        const tx = new PostgresDb({ query: client.query });
+        const result = await fn(tx);
+        await client.query("COMMIT");
+        return result;
+      } catch (error) {
+        await client.query("ROLLBACK");
+        throw error;
+      } finally {
+        client.release();
+      }
+    }
+    await this.client.query("BEGIN");
+    try {
+      const result = await fn(this);
+      await this.client.query("COMMIT");
+      return result;
+    } catch (error) {
+      await this.client.query("ROLLBACK");
+      throw error;
+    }
+  }
+
+  jsonExtract(column: string, key: string): string {
+    return `(${column} -> '${key.replace(/'/g, "''")}')`;
+  }
+
+  jsonParam(value: unknown): unknown {
+    return JSON.stringify(value);
+  }
+
+  textExpr(column: string): string {
+    return `(${column})::text`;
+  }
+}
+
+let cachedDb: Promise<Db> | undefined;
+
+/** Base de données courante : SQLite en dev/tests, PostgreSQL en production. */
+export function getDb(): Promise<Db> {
+  cachedDb ??= createDb();
+  return cachedDb;
+}
+
+async function createDb(): Promise<Db> {
+  if (process.env.SPACECRAFT_TEST_DRIVER === "postgres") {
+    return createPgliteDb();
+  }
+  if (postgresUrl()) {
+    const pool = getPool();
+    return new PostgresDb(
+      { query: (sql, params) => pool.query(sql, params) },
+      {
+        connect: async () => {
+          const client = await pool.connect();
+          return {
+            query: (sql, params) => client.query(sql, params),
+            release: () => client.release(),
+          };
+        },
+      },
+    );
+  }
+  return new SqliteDb(createSqliteDatabase());
+}
+
+function migrationsDirectory(): string {
+  let current = process.cwd();
+  for (let depth = 0; depth < 6; depth++) {
+    const candidate = path.join(current, "db", "migrations", "postgres");
+    if (existsSync(candidate)) return candidate;
+    current = path.dirname(current);
+  }
+  throw new Error("db/migrations/postgres not found from " + process.cwd());
+}
+
+/**
+ * PostgreSQL réel en mémoire (WASM) pour rejouer la suite de tests sur le
+ * driver PostgreSQL, sans serveur externe.
+ */
+async function createPgliteDb(): Promise<Db> {
+  const { PGlite } = await import("@electric-sql/pglite");
+  const { readdirSync, readFileSync } = await import("node:fs");
+  const { sortMigrationFiles } = await import("./postgres-migrate");
+  const pglite = await PGlite.create();
+  const directory = migrationsDirectory();
+  for (const file of sortMigrationFiles(readdirSync(directory))) {
+    await pglite.exec(readFileSync(path.join(directory, file), "utf8"));
+  }
+  return new PostgresDb({
+    query: async (sql, params) => {
+      const result = await pglite.query(sql, params);
+      // Même contrat que SQLite : JSON en texte (les repositories font
+      // JSON.parse), dates en ISO.
+      const rows = (result.rows as DbRow[]).map((row) => {
+        const normalized: DbRow = {};
+        for (const [key, value] of Object.entries(row)) {
+          if (value instanceof Date) {
+            normalized[key] = value.toISOString();
+          } else if (Array.isArray(value)) {
+            normalized[key] = JSON.stringify(value);
+          } else if (value !== null && typeof value === "object") {
+            normalized[key] = JSON.stringify(value);
+          } else {
+            normalized[key] = value;
+          }
+        }
+        return normalized;
+      });
+      return {
+        rows,
+        rowCount:
+          typeof result.affectedRows === "number"
+            ? result.affectedRows
+            : result.rows.length,
+      };
+    },
+  });
 }

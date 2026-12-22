@@ -1,17 +1,19 @@
 import { cp, readdir, rm } from "node:fs/promises";
 import path from "node:path";
 import { auth } from "@/auth";
-import { getDatabase } from "@/lib/db";
+import { getDb } from "@/lib/db";
 
 type Context = { params: Promise<{ slug: string }> };
 
 const SLUG_PATTERN = /^[a-z0-9-]+$/;
 const VERSION_PATTERN = /^[0-9A-Za-z._-]+$/;
 
-function ownsSlug(owner: string, slug: string): boolean {
-  const row = getDatabase()
-    .prepare("SELECT slug FROM published_sites WHERE slug = ? AND owner = ?")
-    .get(slug, owner);
+async function ownsSlug(owner: string, slug: string): Promise<boolean> {
+  const db = await getDb();
+  const row = await db.get(
+    "SELECT slug FROM published_sites WHERE slug = ? AND owner = ?",
+    [slug, owner],
+  );
   return Boolean(row);
 }
 
@@ -26,7 +28,7 @@ export async function GET(_request: Request, context: Context) {
     return Response.json({ error: "Unauthorized" }, { status: 401 });
   }
   const { slug } = await context.params;
-  if (!SLUG_PATTERN.test(slug) || !ownsSlug(owner, slug)) {
+  if (!SLUG_PATTERN.test(slug) || !(await ownsSlug(owner, slug))) {
     return Response.json({ error: "Not found" }, { status: 404 });
   }
   const versions = (
@@ -46,7 +48,7 @@ export async function POST(request: Request, context: Context) {
     return Response.json({ error: "Unauthorized" }, { status: 401 });
   }
   const { slug } = await context.params;
-  if (!SLUG_PATTERN.test(slug) || !ownsSlug(owner, slug)) {
+  if (!SLUG_PATTERN.test(slug) || !(await ownsSlug(owner, slug))) {
     return Response.json({ error: "Not found" }, { status: 404 });
   }
   const body = (await request.json().catch(() => null)) as {
@@ -92,12 +94,14 @@ export async function DELETE(_request: Request, context: Context) {
     return Response.json({ error: "Unauthorized" }, { status: 401 });
   }
   const { slug } = await context.params;
-  if (!SLUG_PATTERN.test(slug) || !ownsSlug(owner, slug)) {
+  if (!SLUG_PATTERN.test(slug) || !(await ownsSlug(owner, slug))) {
     return Response.json({ error: "Not found" }, { status: 404 });
   }
   await rm(siteDirectory(slug), { recursive: true, force: true });
-  getDatabase()
-    .prepare("DELETE FROM published_sites WHERE slug = ? AND owner = ?")
-    .run(slug, owner);
+  const db = await getDb();
+  await db.run("DELETE FROM published_sites WHERE slug = ? AND owner = ?", [
+    slug,
+    owner,
+  ]);
   return Response.json({ ok: true });
 }

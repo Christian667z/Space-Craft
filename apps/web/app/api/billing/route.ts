@@ -8,7 +8,7 @@ export async function GET() {
     return Response.json({ error: "Unauthorized" }, { status: 401 });
   }
   return Response.json({
-    subscription: getActiveSubscription(owner) ?? null,
-    transactions: listTransactions(owner),
+    subscription: (await getActiveSubscription(owner)) ?? null,
+    transactions: await listTransactions(owner),
   });
 }

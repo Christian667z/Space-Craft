@@ -7,7 +7,7 @@ type Context = { params: Promise<{ id: string }> };
 export async function POST(request: Request, context: Context) {
   const session = await auth();
   const owner = session?.user?.email;
-  if (!canModerate(owner)) {
+  if (!(await canModerate(owner))) {
     return Response.json({ error: "Forbidden" }, { status: 403 });
   }
   const { id } = await context.params;
@@ -21,10 +21,10 @@ export async function POST(request: Request, context: Context) {
   const status = body.action === "approve" ? "approved" : "rejected";
   const note =
     body.action === "reject" ? (body.note ?? "").trim().slice(0, 300) : undefined;
-  const updated = setTemplateStatus(id, status, note || undefined);
+  const updated = await setTemplateStatus(id, status, note || undefined);
   if (!updated) {
     return Response.json({ error: "Not found" }, { status: 404 });
   }
-  logAdminAction(owner as string, `template.${status}`, id);
+  await logAdminAction(owner as string, `template.${status}`, id);
   return Response.json({ ok: true, status });
 }

@@ -19,9 +19,9 @@ export default async function BillingPage() {
   const owner = session?.user?.email;
   if (!owner) redirect("/signin");
 
-  const subscription = getActiveSubscription(owner);
+  const subscription = await getActiveSubscription(owner);
   const plan = getPlan(subscription?.planId ?? "free");
-  const transactions = listTransactions(owner);
+  const transactions = await listTransactions(owner);
   const periodEnd = subscription?.currentPeriodEnd
     ? new Date(subscription.currentPeriodEnd).toLocaleDateString()
     : null;
@@ -67,7 +67,7 @@ export default async function BillingPage() {
                 <form
                   action={async () => {
                     "use server";
-                    cancelSubscription(owner);
+                    await cancelSubscription(owner);
                     redirect("/billing");
                   }}
                 >

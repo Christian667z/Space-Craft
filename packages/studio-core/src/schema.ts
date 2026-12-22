@@ -1,5 +1,20 @@
 import { z } from "zod";
-import type { Animation } from "./types.js";
+import type { Animation, ApiBinding, FormBinding } from "./types.js";
+
+export const apiBindingSchema: z.ZodType<ApiBinding> = z.object({
+  routePath: z.string().min(1).max(200),
+  fieldMap: z.record(z.string(), z.string()),
+  repeat: z.boolean().optional(),
+  conditionField: z.string().optional(),
+  conditionEquals: z.string().optional(),
+});
+
+export const formBindingSchema: z.ZodType<FormBinding> = z.object({
+  routePath: z.string().min(1).max(200),
+  fieldMap: z.record(z.string(), z.string()),
+  successMessage: z.string().max(500).optional(),
+  errorMessage: z.string().max(500).optional(),
+});
 
 export const breakpointSchema = z.enum(["desktop", "tablet", "mobile"]);
 
@@ -64,6 +79,7 @@ export type ElementShape = {
   props: Record<string, unknown>;
   styles: z.infer<typeof responsiveStylesSchema>;
   animations?: Animation[];
+  bindings?: { api?: ApiBinding; form?: FormBinding };
   children?: ElementShape[];
   locked?: boolean;
   hidden?: Record<string, boolean>;
@@ -77,6 +93,12 @@ export const elementSchema: z.ZodType<ElementShape> = z.lazy(() =>
     props: z.record(z.string(), z.unknown()),
     styles: responsiveStylesSchema,
     animations: z.array(animationSchema).optional(),
+    bindings: z
+      .object({
+        api: apiBindingSchema.optional(),
+        form: formBindingSchema.optional(),
+      })
+      .optional(),
     children: z.array(elementSchema).optional(),
     locked: z.boolean().optional(),
     hidden: z.record(z.string(), z.boolean()).optional(),
@@ -123,6 +145,7 @@ export const projectSchema = z.object({
     favicon: z.string().optional(),
     socialImage: z.string().optional(),
     seo: z.object({ titleTemplate: z.string().optional() }).optional(),
+    apiBaseUrl: z.string().optional(),
     headCode: z.string().optional(),
     bodyCode: z.string().optional(),
     globalCss: z.string().optional(),

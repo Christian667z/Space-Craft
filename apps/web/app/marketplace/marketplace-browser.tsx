@@ -249,7 +249,7 @@ export default function MarketplaceBrowser({
                     ? "Remove from favorites"
                     : "Add to favorites"
                 }
-                onClick={() => toggleFavorite(template.id)}
+                onClick={() => void toggleFavorite(template.id)}
               >
                 {favorites.includes(template.id) ? "♥" : "♡"}
               </button>

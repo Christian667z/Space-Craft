@@ -32,8 +32,10 @@ export async function POST(_request: Request, context: Context) {
   }
 
   if (stored.orgId) {
-    const organization = getOrganization(stored.orgId);
-    const planId = organization ? getEffectivePlanId(organization.owner) : "free";
+    const organization = await getOrganization(stored.orgId);
+    const planId = organization
+      ? await getEffectivePlanId(organization.owner)
+      : "free";
     const limit = limitsFor(planId).projects;
     if ((await countOrgProjects(stored.orgId)) >= limit) {
       return Response.json(
@@ -42,7 +44,7 @@ export async function POST(_request: Request, context: Context) {
       );
     }
   } else {
-    const limit = limitsFor(getEffectivePlanId(owner)).projects;
+    const limit = limitsFor(await getEffectivePlanId(owner)).projects;
     if ((await countOwnedProjects(owner)) >= limit) {
       return Response.json(
         { error: "project_limit", message: "Your plan allows fewer projects. Upgrade to create more." },

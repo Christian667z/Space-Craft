@@ -16,12 +16,12 @@ function numberParam(url: URL, key: string): number | undefined {
 }
 
 export async function GET(request: Request) {
-  ensureMarketplaceSeeded();
+  await ensureMarketplaceSeeded();
   const url = new URL(request.url);
   const sortParam = url.searchParams.get("sort");
   const sort =
     sortParam === "price_asc" || sortParam === "price_desc" ? sortParam : "newest";
-  const templates = listTemplates({
+  const templates = await listTemplates({
     q: url.searchParams.get("q") ?? undefined,
     category: url.searchParams.get("category") ?? undefined,
     min: numberParam(url, "min"),
@@ -85,7 +85,7 @@ export async function POST(request: Request) {
         .slice(0, 8)
     : [];
 
-  const template = createTemplateSubmission({
+  const template = await createTemplateSubmission({
     creator: owner,
     name,
     description,

@@ -7,7 +7,7 @@ const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 /** Création de compte email + mot de passe (hash bcrypt, jamais en clair). */
 export async function POST(request: Request) {
   const ip = request.headers.get("x-forwarded-for") ?? "local";
-  if (!rateLimit(`register:${ip}`, 5, 60 * 60 * 1000).allowed) {
+  if (!(await rateLimit(`register:${ip}`, 5, 60 * 60 * 1000)).allowed) {
     return Response.json(
       { error: "Too many attempts. Try again later." },
       { status: 429 },
@@ -29,7 +29,7 @@ export async function POST(request: Request) {
       { status: 400 },
     );
   }
-  if (getUser(email)) {
+  if (await getUser(email)) {
     return Response.json(
       { error: "An account already exists for this email. Sign in instead." },
       { status: 409 },
@@ -39,7 +39,7 @@ export async function POST(request: Request) {
   await setUserPassword(email, password);
 
   // Vérification de l'adresse email (lien à usage unique, 24 h).
-  const token = createVerificationToken(email);
+  const token = await createVerificationToken(email);
   const origin = process.env.AUTH_URL ?? new URL(request.url).origin;
   const verifyPath = `/verify-email?token=${token}`;
   const sent = await sendVerificationEmail(email, `${origin}${verifyPath}`);

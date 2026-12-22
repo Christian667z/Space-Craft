@@ -13,7 +13,7 @@ process.env.SPACECRAFT_DB_PATH = path.join(
 vi.mock("@/auth", () => ({ auth: vi.fn() }));
 
 const { auth } = await import("@/auth");
-const { getDatabase } = await import("./db");
+const { getDb } = await import("./db");
 const projectsRoute = await import("../app/api/projects/route");
 const previewRoute = await import("../app/api/projects/[id]/preview/route");
 const favoriteRoute = await import(
@@ -67,16 +67,15 @@ function validDocument(id: string) {
   };
 }
 
-function ensureTemplate(id: string) {
-  const database = getDatabase();
+async function ensureTemplate(id: string) {
+  const database = await getDb();
   const now = new Date().toISOString();
-  database
-    .prepare(
-      `INSERT OR IGNORE INTO templates
-        (id, creator, name, description, category, price, license, status, thumbnail, document, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-    )
-    .run(
+  await database.run(
+    `INSERT INTO templates
+      (id, creator, name, description, category, price, license, status, thumbnail, document, created_at, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+     ON CONFLICT(id) DO NOTHING`,
+    [
       id,
       OWNER,
       "API Template",
@@ -89,7 +88,8 @@ function ensureTemplate(id: string) {
       JSON.stringify(validDocument("prj_template")),
       now,
       now,
-    );
+    ],
+  );
 }
 
 describe("POST /api/projects", () => {
@@ -188,7 +188,7 @@ describe("POST /api/marketplace/templates/[id]/favorite", () => {
   });
 
   it("sets the desired state idempotently", async () => {
-    ensureTemplate("tpl_api");
+    await ensureTemplate("tpl_api");
     signIn(OWNER);
     const request = () =>
       jsonRequest("http://localhost/api/marketplace/templates/tpl_api/favorite", {

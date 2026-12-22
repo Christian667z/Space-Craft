@@ -18,14 +18,14 @@ import MarketplaceBrowser from "./marketplace-browser";
 export const metadata: Metadata = { title: "Marketplace - Space Craft" };
 
 export default async function MarketplacePage() {
-  ensureMarketplaceSeeded();
+  await ensureMarketplaceSeeded();
   // Miniatures mises en cache, générées en arrière-plan (par lots).
   enqueue(() => ensureTemplatePreviews());
-  const templates = listTemplatesWithDocuments({ sort: "newest" });
+  const templates = await listTemplatesWithDocuments({ sort: "newest" });
   const session = await auth();
   const owner = session?.user?.email ?? null;
-  const favoriteIds = owner ? listFavoriteIds(owner) : [];
-  const profile = owner ? getProfile(owner) : undefined;
+  const favoriteIds = owner ? await listFavoriteIds(owner) : [];
+  const profile = owner ? await getProfile(owner) : undefined;
   const userName =
     profile?.displayName || session?.user?.name || owner?.split("@")[0] || "";
   const initials = userName.slice(0, 2).toUpperCase();

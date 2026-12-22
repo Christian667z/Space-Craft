@@ -1,4 +1,4 @@
-import { getDatabase } from "./db";
+import { getDb } from "./db";
 
 export type ProfilePreferences = {
   language?: string;
@@ -49,21 +49,27 @@ function rowToProfile(row: ProfileRow): Profile {
   };
 }
 
-export function getProfile(owner: string): Profile | undefined {
-  const row = getDatabase()
-    .prepare("SELECT * FROM profiles WHERE owner = ?")
-    .get(owner) as ProfileRow | undefined;
+export async function getProfile(owner: string): Promise<Profile | undefined> {
+  const db = await getDb();
+  const row = await db.get<ProfileRow>(
+    "SELECT * FROM profiles WHERE owner = ?",
+    [owner],
+  );
   return row ? rowToProfile(row) : undefined;
 }
 
-export function getProfileByHandle(handle: string): Profile | undefined {
-  const row = getDatabase()
-    .prepare("SELECT * FROM profiles WHERE lower(handle) = lower(?)")
-    .get(handle) as ProfileRow | undefined;
+export async function getProfileByHandle(
+  handle: string,
+): Promise<Profile | undefined> {
+  const db = await getDb();
+  const row = await db.get<ProfileRow>(
+    "SELECT * FROM profiles WHERE lower(handle) = lower(?)",
+    [handle],
+  );
   return row ? rowToProfile(row) : undefined;
 }
 
-export function upsertProfile(
+export async function upsertProfile(
   owner: string,
   input: {
     displayName: string;
@@ -73,27 +79,26 @@ export function upsertProfile(
     handle?: string | null;
     preferences?: ProfilePreferences;
   },
-): Profile {
+): Promise<Profile> {
   const now = new Date().toISOString();
-  const existing = getProfile(owner);
+  const db = await getDb();
+  const existing = await getProfile(owner);
   const preferences = {
     ...existing?.preferences,
     ...input.preferences,
   };
-  getDatabase()
-    .prepare(
-      `INSERT INTO profiles (owner, display_name, bio, avatar_url, banner_url, handle, preferences, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-       ON CONFLICT(owner) DO UPDATE SET
-         display_name = excluded.display_name,
-         bio = excluded.bio,
-         avatar_url = CASE WHEN excluded.avatar_url = '' THEN NULL ELSE COALESCE(excluded.avatar_url, profiles.avatar_url) END,
-         banner_url = CASE WHEN excluded.banner_url = '' THEN NULL ELSE COALESCE(excluded.banner_url, profiles.banner_url) END,
-         handle = COALESCE(excluded.handle, profiles.handle),
-         preferences = excluded.preferences,
-         updated_at = excluded.updated_at`,
-    )
-    .run(
+  await db.run(
+    `INSERT INTO profiles (owner, display_name, bio, avatar_url, banner_url, handle, preferences, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+     ON CONFLICT(owner) DO UPDATE SET
+       display_name = excluded.display_name,
+       bio = excluded.bio,
+       avatar_url = CASE WHEN excluded.avatar_url = '' THEN NULL ELSE COALESCE(excluded.avatar_url, profiles.avatar_url) END,
+       banner_url = CASE WHEN excluded.banner_url = '' THEN NULL ELSE COALESCE(excluded.banner_url, profiles.banner_url) END,
+       handle = COALESCE(excluded.handle, profiles.handle),
+       preferences = excluded.preferences,
+       updated_at = excluded.updated_at`,
+    [
       owner,
       input.displayName,
       input.bio,
@@ -102,8 +107,9 @@ export function upsertProfile(
       input.handle ?? null,
       JSON.stringify(preferences),
       now,
-    );
-  const stored = getProfile(owner);
+    ],
+  );
+  const stored = await getProfile(owner);
   if (!stored) throw new Error("Profile not found after upsert");
   return stored;
 }

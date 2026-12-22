@@ -26,11 +26,11 @@ export default async function DashboardPage() {
   const owner = session?.user?.email;
   if (!owner) redirect("/signin");
 
-  ensureUser(owner);
-  const profile = getProfile(owner);
-  const subscription = getActiveSubscription(owner);
-  const plan = getPlan(getEffectivePlanId(owner));
-  const organizations = listOrganizations(owner);
+  await ensureUser(owner);
+  const profile = await getProfile(owner);
+  const subscription = await getActiveSubscription(owner);
+  const plan = getPlan(await getEffectivePlanId(owner));
+  const organizations = await listOrganizations(owner);
   const sites = await listPublishedSites(owner);
   // Les miniatures manquantes sont générées en arrière-plan (par lots),
   // sans bloquer la réponse HTTP.
@@ -48,10 +48,10 @@ export default async function DashboardPage() {
       project.previewStatus === "ready" ? project.previewHtml : undefined,
   }));
 
-  const activity = listActivity(owner, 8);
+  const activity = await listActivity(owner, 8);
 
   // Vraie date de création du compte (table users), pas une approximation.
-  const createdAt = getUserCreatedAt(owner);
+  const createdAt = await getUserCreatedAt(owner);
   const joinedAt = createdAt
     ? new Date(createdAt).toLocaleDateString(undefined, {
         year: "numeric",
@@ -130,11 +130,11 @@ export default async function DashboardPage() {
             <li>{owner}</li>
             <li>
               {plan?.name ?? "Free"} plan
-              {isAdmin(owner) ? " (admin)" : ""}
+              {(await isAdmin(owner)) ? " (admin)" : ""}
             </li>
           </ul>
 
-          <WorkspaceSideLinks admin={isAdmin(owner)} />
+          <WorkspaceSideLinks admin={await isAdmin(owner)} />
 
           {activity.length > 0 && (
             <div className="workspace-activity">

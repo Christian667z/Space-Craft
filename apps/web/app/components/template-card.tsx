@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import SiteThumb from "./site-thumb";
 
@@ -67,9 +68,9 @@ export default function TemplateCard({
                 Mobile
               </button>
             </div>
-            <a className="mock-preview-btn" href="/marketplace">
+            <Link className="mock-preview-btn" href="/marketplace">
               Live preview ↗
-            </a>
+            </Link>
           </div>
         ) : (
           <div className="mock-overlay">
@@ -102,9 +103,9 @@ export default function TemplateCard({
           ))}
         </ul>
         {template.available ? (
-          <a className="btn btn-dark btn-block" href="/marketplace">
+          <Link className="btn btn-dark btn-block" href="/marketplace">
             Preview &amp; customize
-          </a>
+          </Link>
         ) : (
           <span className="btn btn-disabled btn-block">Coming soon</span>
         )}

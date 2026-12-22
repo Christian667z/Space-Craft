@@ -131,6 +131,31 @@ export type Animation = {
   breakpoints?: Breakpoint[];
 };
 
+/** Liaison d'un élément aux données d'une API du Backend Studio. */
+export type ApiBinding = {
+  /** Chemin de la route backend (ex. /products). */
+  routePath: string;
+  /** Propriétés liées à des champs : { text: "name", src: "image" } */
+  fieldMap: Record<string, string>;
+  /** Répète le premier enfant pour chaque enregistrement. */
+  repeat?: boolean;
+  /** Visibilité conditionnelle sur un champ. */
+  conditionField?: string;
+  conditionEquals?: string;
+};
+
+/** Liaison d'un formulaire à une route de création du Backend Studio. */
+export type FormBinding = {
+  /** Chemin de la route backend (ex. /contact). */
+  routePath: string;
+  /** Champ du formulaire → colonne de la table : { email: "email" }. */
+  fieldMap: Record<string, string>;
+  successMessage?: string;
+  errorMessage?: string;
+};
+
+export type ElementBindings = { api?: ApiBinding; form?: FormBinding };
+
 export type Element = {
   id: string;
   type: ElementType;
@@ -138,6 +163,7 @@ export type Element = {
   props: Record<string, unknown>;
   styles: ResponsiveStyles;
   animations?: Animation[];
+  bindings?: ElementBindings;
   children?: Element[];
   locked?: boolean;
   hidden?: Partial<Record<Breakpoint, boolean>>;
@@ -174,6 +200,8 @@ export type ProjectSettings = {
   favicon?: string;
   socialImage?: string;
   seo?: { titleTemplate?: string };
+  /** Base des appels API depuis le site exporté (défaut : /api/app/<projectId>). */
+  apiBaseUrl?: string;
   /** Code injecté dans <head> (analytics, meta, pixels…). */
   headCode?: string;
   /** Code injecté avant </body> (scripts, chat…). */

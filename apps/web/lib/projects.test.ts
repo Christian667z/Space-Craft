@@ -9,7 +9,7 @@ process.env.SPACECRAFT_DB_PATH = path.join(
   "test.db",
 );
 
-const { getDatabase } = await import("./db");
+const { getDb } = await import("./db");
 const {
   deleteProject,
   getProject,
@@ -60,23 +60,20 @@ describe("projects storage", () => {
   });
 
   it("protects shared organization projects by role", async () => {
-    const database = getDatabase();
+    const database = await getDb();
     const now = new Date().toISOString();
-    database
-      .prepare(
-        "INSERT INTO organizations (id, name, owner, created_at) VALUES (?, ?, ?, ?)",
-      )
-      .run("org_1", "Test Org", "owner@test.dev", now);
-    database
-      .prepare(
-        "INSERT INTO organization_members (org_id, member, role, created_at) VALUES (?, ?, ?, ?)",
-      )
-      .run("org_1", "owner@test.dev", "owner", now);
-    database
-      .prepare(
-        "INSERT INTO organization_members (org_id, member, role, created_at) VALUES (?, ?, ?, ?)",
-      )
-      .run("org_1", "member@test.dev", "member", now);
+    await database.run(
+      "INSERT INTO organizations (id, name, owner, created_at) VALUES (?, ?, ?, ?)",
+      ["org_1", "Test Org", "owner@test.dev", now],
+    );
+    await database.run(
+      "INSERT INTO organization_members (org_id, member, role, created_at) VALUES (?, ?, ?, ?)",
+      ["org_1", "owner@test.dev", "owner", now],
+    );
+    await database.run(
+      "INSERT INTO organization_members (org_id, member, role, created_at) VALUES (?, ?, ?, ?)",
+      ["org_1", "member@test.dev", "member", now],
+    );
 
     await upsertProject("owner@test.dev", {
       id: "prj_org",
@@ -121,23 +118,20 @@ describe("projects storage", () => {
   });
 
   it("only lets org admins move shared projects between workspaces", async () => {
-    const database = getDatabase();
+    const database = await getDb();
     const now = new Date().toISOString();
-    database
-      .prepare(
-        "INSERT INTO organizations (id, name, owner, created_at) VALUES (?, ?, ?, ?)",
-      )
-      .run("org_2", "Second Org", "owner@test.dev", now);
-    database
-      .prepare(
-        "INSERT INTO organization_members (org_id, member, role, created_at) VALUES (?, ?, ?, ?)",
-      )
-      .run("org_2", "member@test.dev", "member", now);
-    database
-      .prepare(
-        "INSERT INTO organization_members (org_id, member, role, created_at) VALUES (?, ?, ?, ?)",
-      )
-      .run("org_2", "owner@test.dev", "member", now);
+    await database.run(
+      "INSERT INTO organizations (id, name, owner, created_at) VALUES (?, ?, ?, ?)",
+      ["org_2", "Second Org", "owner@test.dev", now],
+    );
+    await database.run(
+      "INSERT INTO organization_members (org_id, member, role, created_at) VALUES (?, ?, ?, ?)",
+      ["org_2", "member@test.dev", "member", now],
+    );
+    await database.run(
+      "INSERT INTO organization_members (org_id, member, role, created_at) VALUES (?, ?, ?, ?)",
+      ["org_2", "owner@test.dev", "member", now],
+    );
 
     await upsertProject("owner@test.dev", {
       id: "prj_move",

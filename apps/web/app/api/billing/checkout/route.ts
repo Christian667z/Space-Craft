@@ -19,7 +19,7 @@ export async function POST(request: Request) {
   if (!owner) {
     return Response.json({ error: "Unauthorized" }, { status: 401 });
   }
-  if (!isEmailVerified(owner)) {
+  if (!(await isEmailVerified(owner))) {
     return Response.json(
       {
         error: "email_not_verified",

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import type { Breakpoint } from "@spacecraft/studio-core";
 
 type Props = {
@@ -34,14 +35,14 @@ export function StudioTopbar(props: Props) {
   return (
     <header className="studio-topbar">
       <div className="studio-topbar-left">
-        <a className="studio-logo" href="/" title="Back to Space Craft">
+        <Link className="studio-logo" href="/" title="Back to Space Craft">
           <span className="studio-logo-mark">
             <img src="/logo-spacecraft.webp" alt="" />
           </span>
           <span className="studio-logo-name">
             Space Craft <em>Studio</em>
           </span>
-        </a>
+        </Link>
         <span className="studio-project-name">{props.projectName}</span>
       </div>
 

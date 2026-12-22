@@ -13,7 +13,7 @@ export default async function ActivityPage() {
   const owner = session?.user?.email;
   if (!owner) redirect("/signin");
 
-  const items = listActivity(owner, 100);
+  const items = await listActivity(owner, 100);
 
   return (
     <main className="workspace">

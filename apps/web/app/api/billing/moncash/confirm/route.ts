@@ -15,7 +15,7 @@ export async function POST(request: Request) {
   if (!body?.transactionId) {
     return Response.json({ error: "Invalid payload" }, { status: 400 });
   }
-  const transaction = listTransactions(owner).find(
+  const transaction = (await listTransactions(owner)).find(
     (candidate) => candidate.id === body.transactionId,
   );
   if (!transaction) {
@@ -36,7 +36,7 @@ export async function POST(request: Request) {
         message: "Payment not confirmed yet. Try again in a minute.",
       });
     }
-    completeTransaction(owner, transaction.id, result.reference);
+    await completeTransaction(owner, transaction.id, result.reference);
     return Response.json({ ok: true, status: "completed" });
   } catch (error) {
     return Response.json(

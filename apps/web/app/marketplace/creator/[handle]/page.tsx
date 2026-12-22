@@ -22,15 +22,22 @@ export default async function CreatorProfilePage({
   params: Promise<{ handle: string }>;
 }) {
   const { handle } = await params;
-  ensureMarketplaceSeeded();
-  ensureTemplatePreviews();
-  const templates = listTemplatesWithDocuments({ sort: "newest" }).filter(
-    (template) => creatorHandle(template.creator) === handle.toLowerCase(),
+  await ensureMarketplaceSeeded();
+  await ensureTemplatePreviews();
+  const allTemplates = await listTemplatesWithDocuments({ sort: "newest" });
+  const handles = new Map<string, string>();
+  for (const template of allTemplates) {
+    if (!handles.has(template.creator)) {
+      handles.set(template.creator, await creatorHandle(template.creator));
+    }
+  }
+  const templates = allTemplates.filter(
+    (template) => handles.get(template.creator) === handle.toLowerCase(),
   );
   if (!templates.length) notFound();
 
   const creator = creatorDisplayName(templates[0].creator);
-  const creatorProfile = getProfile(templates[0].creator);
+  const creatorProfile = await getProfile(templates[0].creator);
 
   return (
     <main className="mkt-page">
@@ -50,7 +57,7 @@ export default async function CreatorProfilePage({
         <p className="mkt-hero-eyebrow">Template creator</p>
         <h1>{creator}</h1>
         <p className="mkt-hero-sub">
-          @{creatorHandle(templates[0].creator)} · {templates.length} template
+          @{handles.get(templates[0].creator)} · {templates.length} template
           {templates.length === 1 ? "" : "s"} published
           {creatorProfile?.bio ? ` · ${creatorProfile.bio}` : ""}
         </p>

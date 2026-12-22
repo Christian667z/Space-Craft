@@ -185,4 +185,108 @@ describe("Backend Studio", () => {
     const logs = await listLogs(owner, projectId);
     expect(logs.some((log) => log.path === "/shop")).toBe(true);
   });
+
+  it("enforces endpoint access controls server-side", async () => {
+    const table = await makeTable();
+    await createRoute(owner, projectId, {
+      method: "GET",
+      path: "/private",
+      tableId: table.id,
+      operation: "list",
+      access: "authenticated",
+    });
+    await createRoute(owner, projectId, {
+      method: "GET",
+      path: "/admin-only",
+      tableId: table.id,
+      operation: "list",
+      access: "admin",
+    });
+
+    // Non authentifié sur une route privée → 401
+    const anonymous = await executeRoute(
+      projectId,
+      "GET",
+      "/private",
+      new URLSearchParams(),
+      null,
+      { ip: "ip-anon-1" },
+    );
+    expect(anonymous.status).toBe(401);
+
+    // Authentifié → 200
+    const authenticated = await executeRoute(
+      projectId,
+      "GET",
+      "/private",
+      new URLSearchParams(),
+      null,
+      { identity: "someone@test.dev", ip: "ip-auth-1" },
+    );
+    expect(authenticated.status).toBe(200);
+
+    // Authentifié sans droits admin → 403
+    const forbidden = await executeRoute(
+      projectId,
+      "GET",
+      "/admin-only",
+      new URLSearchParams(),
+      null,
+      { identity: "someone@test.dev", ip: "ip-admin-1" },
+    );
+    expect(forbidden.status).toBe(403);
+
+    // Propriétaire du projet → 200
+    const allowed = await executeRoute(
+      projectId,
+      "GET",
+      "/admin-only",
+      new URLSearchParams(),
+      null,
+      { identity: owner, ip: "ip-admin-2" },
+    );
+    expect(allowed.status).toBe(200);
+  });
+
+  it("rate limits excessive calls with 429", async () => {
+    const previous = process.env.APP_RATE_LIMIT;
+    process.env.APP_RATE_LIMIT = "3";
+    try {
+      const table = await makeTable();
+      await createRoute(owner, projectId, {
+        method: "GET",
+        path: "/limited",
+        tableId: table.id,
+        operation: "list",
+      });
+      const ip = `ip-limit-${Date.now()}`;
+      const statuses: number[] = [];
+      for (let index = 0; index < 4; index++) {
+        const result = await executeRoute(
+          projectId,
+          "GET",
+          "/limited",
+          new URLSearchParams(),
+          null,
+          { ip },
+        );
+        statuses.push(result.status);
+      }
+      expect(statuses).toEqual([200, 200, 200, 429]);
+
+      const last = await executeRoute(
+        projectId,
+        "GET",
+        "/limited",
+        new URLSearchParams(),
+        null,
+        { ip },
+      );
+      expect(last.status).toBe(429);
+      expect(last.headers?.["Retry-After"]).toBeTruthy();
+    } finally {
+      if (previous === undefined) delete process.env.APP_RATE_LIMIT;
+      else process.env.APP_RATE_LIMIT = previous;
+    }
+  });
 });

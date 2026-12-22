@@ -1448,3 +1448,24 @@
     font-size: 0.72rem;
   }
 }
+
+/* ---------- API / form bindings (Phase E) ---------- */
+.binding-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.binding-issues {
+  margin: 0;
+  padding: 8px 10px 8px 24px;
+  border: 1px solid rgba(255, 209, 102, 0.45);
+  border-radius: 8px;
+  background: rgba(255, 209, 102, 0.08);
+  color: #ffd166;
+  font-size: 0.72rem;
+  line-height: 1.5;
+}

@@ -14,9 +14,9 @@ export const metadata: Metadata = { title: "Admin - Marketplace" };
 export default async function AdminMarketplacePage() {
   const session = await auth();
   const owner = session?.user?.email;
-  const role = getAdminRole(owner);
+  const role = await getAdminRole(owner);
 
-  if (!canModerate(owner) || !role) {
+  if (!(await canModerate(owner)) || !role) {
     return (
       <main className="dash">
         <div className="dash-body">
@@ -29,7 +29,7 @@ export default async function AdminMarketplacePage() {
     );
   }
 
-  const pending = listTemplatesByStatus("pending");
+  const pending = await listTemplatesByStatus("pending");
 
   return (
     <main className="dash">

@@ -14,7 +14,7 @@ export async function DELETE(_request: Request, context: Context) {
     return Response.json({ error: "Unauthorized" }, { status: 401 });
   }
   const { id } = await context.params;
-  const deleted = deleteCreatorTemplate(owner, id);
+  const deleted = await deleteCreatorTemplate(owner, id);
   if (!deleted) {
     return Response.json(
       { error: "Not found, or only drafts and rejected templates can be deleted" },
@@ -32,7 +32,7 @@ export async function POST(_request: Request, context: Context) {
     return Response.json({ error: "Unauthorized" }, { status: 401 });
   }
   const { id } = await context.params;
-  const copy = duplicateCreatorTemplate(owner, id);
+  const copy = await duplicateCreatorTemplate(owner, id);
   if (!copy) {
     return Response.json({ error: "Not found" }, { status: 404 });
   }

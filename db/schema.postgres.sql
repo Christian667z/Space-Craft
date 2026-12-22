@@ -1,12 +1,23 @@
 -- ============================================================
--- Space Craft - schéma PostgreSQL cible (production)
--- Miroir du schéma SQLite local (apps/web/lib/db.ts).
--- À exécuter une fois sur la base (Neon / Supabase / RDS).
+-- Space Craft - schéma PostgreSQL complet (production)
+-- FICHIER GÉNÉRÉ : ne pas éditer à la main.
+-- Source : db/migrations/postgres/*.sql
+-- Régénérer : pnpm --filter @spacecraft/web db:export-schema
+-- Appliquer  : pnpm --filter @spacecraft/web db:migrate
+-- ============================================================
+
+-- ----- 0001_platform.sql -----
+-- ============================================================
+-- Space Craft · 0001 · plateforme (comptes, projets, marketplace,
+-- facturation, organisations, sécurité)
+-- Source de vérité du schéma PostgreSQL de production.
 -- ============================================================
 
 CREATE TABLE IF NOT EXISTS users (
   email TEXT PRIMARY KEY,
-  created_at TIMESTAMPTZ NOT NULL
+  created_at TIMESTAMPTZ NOT NULL,
+  password_hash TEXT,
+  email_verified_at TIMESTAMPTZ
 );
 
 CREATE TABLE IF NOT EXISTS profiles (
@@ -75,6 +86,8 @@ CREATE TABLE IF NOT EXISTS templates (
   thumbnail TEXT NOT NULL DEFAULT '',
   document JSONB NOT NULL,
   preview_html TEXT,
+  tags TEXT,
+  review_note TEXT,
   created_at TIMESTAMPTZ NOT NULL,
   updated_at TIMESTAMPTZ NOT NULL
 );
@@ -160,3 +173,181 @@ CREATE TABLE IF NOT EXISTS favorites (
   created_at TIMESTAMPTZ NOT NULL,
   PRIMARY KEY (owner, template_id)
 );
+
+CREATE TABLE IF NOT EXISTS password_reset_tokens (
+  token TEXT PRIMARY KEY,
+  owner TEXT NOT NULL,
+  expires_at TIMESTAMPTZ NOT NULL,
+  used_at TIMESTAMPTZ,
+  hashed INTEGER NOT NULL DEFAULT 0,
+  created_at TIMESTAMPTZ NOT NULL
+);
+CREATE INDEX IF NOT EXISTS password_reset_owner_idx
+  ON password_reset_tokens (owner);
+
+CREATE TABLE IF NOT EXISTS email_verification_tokens (
+  token TEXT PRIMARY KEY,
+  owner TEXT NOT NULL,
+  expires_at TIMESTAMPTZ NOT NULL,
+  used_at TIMESTAMPTZ,
+  created_at TIMESTAMPTZ NOT NULL
+);
+CREATE INDEX IF NOT EXISTS email_verification_owner_idx
+  ON email_verification_tokens (owner);
+
+CREATE TABLE IF NOT EXISTS rate_limits (
+  key TEXT PRIMARY KEY,
+  count INTEGER NOT NULL,
+  reset_at BIGINT NOT NULL
+);
+
+-- ----- 0002_studios.sql -----
+-- ============================================================
+-- Space Craft · 0002 · studios (Database, Backend, variables
+-- d'environnement, historique des migrations de schéma)
+-- ============================================================
+
+-- Variables d'environnement par projet (valeurs chiffrées côté app).
+CREATE TABLE IF NOT EXISTS project_env_vars (
+  id TEXT PRIMARY KEY,
+  project_id TEXT NOT NULL,
+  key TEXT NOT NULL,
+  value TEXT NOT NULL,
+  environment TEXT NOT NULL DEFAULT 'development',
+  created_at TIMESTAMPTZ NOT NULL,
+  updated_at TIMESTAMPTZ NOT NULL
+);
+CREATE UNIQUE INDEX IF NOT EXISTS project_env_vars_unique_idx
+  ON project_env_vars (project_id, key, environment);
+
+-- Database Studio : tables logiques et enregistrements d'un projet.
+CREATE TABLE IF NOT EXISTS studio_tables (
+  id TEXT PRIMARY KEY,
+  project_id TEXT NOT NULL,
+  name TEXT NOT NULL,
+  columns JSONB NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL,
+  updated_at TIMESTAMPTZ NOT NULL
+);
+CREATE INDEX IF NOT EXISTS studio_tables_project_idx ON studio_tables (project_id);
+
+CREATE TABLE IF NOT EXISTS studio_records (
+  id TEXT PRIMARY KEY,
+  table_id TEXT NOT NULL,
+  data JSONB NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL,
+  updated_at TIMESTAMPTZ NOT NULL
+);
+CREATE INDEX IF NOT EXISTS studio_records_table_idx ON studio_records (table_id);
+
+-- Historique des migrations de schéma du Database Studio.
+CREATE TABLE IF NOT EXISTS studio_migrations (
+  id TEXT PRIMARY KEY,
+  project_id TEXT NOT NULL,
+  table_id TEXT,
+  action TEXT NOT NULL,
+  before JSONB,
+  after JSONB,
+  created_at TIMESTAMPTZ NOT NULL,
+  rolled_back_at TIMESTAMPTZ
+);
+CREATE INDEX IF NOT EXISTS studio_migrations_project_idx
+  ON studio_migrations (project_id);
+
+-- Backend Studio : routes API du projet et journal d'exécution.
+CREATE TABLE IF NOT EXISTS backend_routes (
+  id TEXT PRIMARY KEY,
+  project_id TEXT NOT NULL,
+  method TEXT NOT NULL,
+  path TEXT NOT NULL,
+  table_id TEXT,
+  operation TEXT NOT NULL,
+  auth_required INTEGER NOT NULL DEFAULT 0,
+  access TEXT NOT NULL DEFAULT 'public',
+  created_at TIMESTAMPTZ NOT NULL,
+  updated_at TIMESTAMPTZ NOT NULL
+);
+CREATE UNIQUE INDEX IF NOT EXISTS backend_routes_unique_idx
+  ON backend_routes (project_id, method, path);
+
+CREATE TABLE IF NOT EXISTS backend_logs (
+  id TEXT PRIMARY KEY,
+  project_id TEXT NOT NULL,
+  method TEXT NOT NULL,
+  path TEXT NOT NULL,
+  status INTEGER NOT NULL,
+  duration_ms INTEGER NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL
+);
+CREATE INDEX IF NOT EXISTS backend_logs_project_idx ON backend_logs (project_id);
+
+-- ----- 0003_backend_advanced.sql -----
+-- ============================================================
+-- Space Craft · 0003 · Backend Studio avancé : fonctions sandbox,
+-- Authentication Builder (identités, sessions, rôles), middleware
+-- ============================================================
+
+ALTER TABLE backend_routes ADD COLUMN IF NOT EXISTS required_role TEXT;
+
+CREATE TABLE IF NOT EXISTS backend_functions (
+  id TEXT PRIMARY KEY,
+  project_id TEXT NOT NULL,
+  name TEXT NOT NULL,
+  path TEXT NOT NULL,
+  method TEXT NOT NULL DEFAULT 'POST',
+  code TEXT NOT NULL,
+  timeout_ms INTEGER NOT NULL DEFAULT 2000,
+  created_at TIMESTAMPTZ NOT NULL,
+  updated_at TIMESTAMPTZ NOT NULL
+);
+CREATE UNIQUE INDEX IF NOT EXISTS backend_functions_unique_idx
+  ON backend_functions (project_id, method, path);
+
+CREATE TABLE IF NOT EXISTS app_users (
+  id TEXT PRIMARY KEY,
+  project_id TEXT NOT NULL,
+  email TEXT NOT NULL,
+  password_hash TEXT NOT NULL,
+  name TEXT,
+  created_at TIMESTAMPTZ NOT NULL,
+  updated_at TIMESTAMPTZ NOT NULL
+);
+CREATE UNIQUE INDEX IF NOT EXISTS app_users_email_idx
+  ON app_users (project_id, email);
+
+CREATE TABLE IF NOT EXISTS app_sessions (
+  token_hash TEXT PRIMARY KEY,
+  project_id TEXT NOT NULL,
+  app_user_id TEXT NOT NULL REFERENCES app_users (id) ON DELETE CASCADE,
+  expires_at TIMESTAMPTZ NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL
+);
+CREATE INDEX IF NOT EXISTS app_sessions_user_idx ON app_sessions (app_user_id);
+
+CREATE TABLE IF NOT EXISTS app_roles (
+  id TEXT PRIMARY KEY,
+  project_id TEXT NOT NULL,
+  name TEXT NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL
+);
+CREATE UNIQUE INDEX IF NOT EXISTS app_roles_name_idx
+  ON app_roles (project_id, name);
+
+CREATE TABLE IF NOT EXISTS app_user_roles (
+  app_user_id TEXT NOT NULL REFERENCES app_users (id) ON DELETE CASCADE,
+  role_id TEXT NOT NULL REFERENCES app_roles (id) ON DELETE CASCADE,
+  PRIMARY KEY (app_user_id, role_id)
+);
+
+CREATE TABLE IF NOT EXISTS backend_middleware (
+  id TEXT PRIMARY KEY,
+  project_id TEXT NOT NULL,
+  name TEXT NOT NULL,
+  type TEXT NOT NULL,
+  config JSONB NOT NULL,
+  position INTEGER NOT NULL DEFAULT 0,
+  enabled INTEGER NOT NULL DEFAULT 1,
+  created_at TIMESTAMPTZ NOT NULL
+);
+CREATE INDEX IF NOT EXISTS backend_middleware_project_idx
+  ON backend_middleware (project_id);

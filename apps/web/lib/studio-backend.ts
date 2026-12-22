@@ -1,5 +1,6 @@
-import { getDatabase } from "./db";
+import { getDb } from "./db";
 import { canWriteProject, getProject, getProjectById } from "./projects";
+import { rateLimit } from "./rate-limit";
 import {
   createRecord,
   deleteRecord,
@@ -8,6 +9,7 @@ import {
   StudioError,
   updateRecord,
 } from "./studio-database";
+import type { AppIdentity } from "./studio-auth";
 
 /**
  * Backend Studio : routes API d'un projet, exécutées par le runtime
@@ -16,6 +18,15 @@ import {
 
 export type BackendMethod = "GET" | "POST" | "PATCH" | "DELETE";
 export type BackendOperation = "list" | "get" | "create" | "update" | "delete";
+
+/**
+ * Accès à un endpoint du runtime :
+ * - public : tout le monde
+ * - authenticated : session Space Craft requise (v1)
+ * - admin : propriétaire ou admin de l'espace du projet
+ * (les identités propres à l'application arriveront avec l'Authentication Builder)
+ */
+export type BackendAccess = "public" | "authenticated" | "admin";
 
 export type BackendRoute = {
   id: string;
@@ -26,7 +37,9 @@ export type BackendRoute = {
   tableId?: string;
   tableName?: string;
   operation: BackendOperation;
-  authRequired: boolean;
+  access: BackendAccess;
+  /** Rôle applicatif exigé (Authentication Builder), si défini. */
+  requiredRole?: string;
   createdAt: string;
   updatedAt: string;
 };
@@ -43,6 +56,7 @@ export type BackendLog = {
 export type RouteExecution = {
   status: number;
   body: unknown;
+  headers?: Record<string, string>;
 };
 
 type RouteRow = {
@@ -53,6 +67,8 @@ type RouteRow = {
   table_id: string | null;
   operation: BackendOperation;
   auth_required: number;
+  access: BackendAccess | null;
+  required_role: string | null;
   created_at: string;
   updated_at: string;
 };
@@ -81,7 +97,8 @@ function rowToRoute(row: RouteRow, tableName?: string): BackendRoute {
     tableId: row.table_id ?? undefined,
     tableName,
     operation: row.operation,
-    authRequired: Boolean(row.auth_required),
+    access: row.access ?? "public",
+    requiredRole: row.required_role ?? undefined,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };
@@ -104,13 +121,13 @@ export async function listRoutes(
   if (!(await getProject(owner, projectId))) {
     throw new StudioError("Project not found", "not_found");
   }
-  const rows = getDatabase()
-    .prepare(
-      `SELECT r.*, t.name AS table_name FROM backend_routes r
-       LEFT JOIN studio_tables t ON t.id = r.table_id
-       WHERE r.project_id = ? ORDER BY r.created_at ASC`,
-    )
-    .all(projectId) as Array<RouteRow & { table_name: string | null }>;
+  const db = await getDb();
+  const rows = await db.all<RouteRow & { table_name: string | null }>(
+    `SELECT r.*, t.name AS table_name FROM backend_routes r
+     LEFT JOIN studio_tables t ON t.id = r.table_id
+     WHERE r.project_id = ? ORDER BY r.created_at ASC`,
+    [projectId],
+  );
   return rows.map((row) => rowToRoute(row, row.table_name ?? undefined));
 }
 
@@ -122,10 +139,17 @@ export async function createRoute(
     path: string;
     tableId: string;
     operation: BackendOperation;
+    access?: BackendAccess;
+    requiredRole?: string | null;
   },
 ): Promise<BackendRoute> {
   await requireWrite(owner, projectId);
   const method = input.method;
+  const access: BackendAccess =
+    input.access === "authenticated" || input.access === "admin"
+      ? input.access
+      : "public";
+  const requiredRole = input.requiredRole?.trim() || null;
   const rawPath = String(input.path ?? "").trim();
   const normalizedPath =
     rawPath.startsWith("/") ? rawPath.toLowerCase() : `/${rawPath.toLowerCase()}`;
@@ -153,30 +177,53 @@ export async function createRoute(
       "invalid",
     );
   }
-  const table = getDatabase()
-    .prepare("SELECT id FROM studio_tables WHERE id = ? AND project_id = ?")
-    .get(input.tableId, projectId);
+  const db = await getDb();
+  const table = await db.get(
+    "SELECT id FROM studio_tables WHERE id = ? AND project_id = ?",
+    [input.tableId, projectId],
+  );
   if (!table) {
     throw new StudioError("Table not found in this project", "invalid");
   }
+  if (requiredRole) {
+    const role = await db.get(
+      "SELECT id FROM app_roles WHERE project_id = ? AND name = ?",
+      [projectId, requiredRole],
+    );
+    if (!role) {
+      throw new StudioError(
+        `Role "${requiredRole}" does not exist in this project`,
+        "invalid",
+      );
+    }
+  }
 
-  const existing = getDatabase()
-    .prepare(
-      "SELECT id FROM backend_routes WHERE project_id = ? AND method = ? AND path = ?",
-    )
-    .get(projectId, method, normalizedPath);
+  const existing = await db.get(
+    "SELECT id FROM backend_routes WHERE project_id = ? AND method = ? AND path = ?",
+    [projectId, method, normalizedPath],
+  );
   if (existing) {
     throw new StudioError("This route already exists", "conflict");
   }
 
   const now = new Date().toISOString();
   const id = newId("rt");
-  getDatabase()
-    .prepare(
-      `INSERT INTO backend_routes (id, project_id, method, path, table_id, operation, auth_required, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, 0, ?, ?)`,
-    )
-    .run(id, projectId, method, normalizedPath, input.tableId, input.operation, now, now);
+  await db.run(
+    `INSERT INTO backend_routes (id, project_id, method, path, table_id, operation, auth_required, access, required_role, created_at, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?)`,
+    [
+      id,
+      projectId,
+      method,
+      normalizedPath,
+      input.tableId,
+      input.operation,
+      access,
+      requiredRole,
+      now,
+      now,
+    ],
+  );
 
   const routes = await listRoutes(owner, projectId);
   const created = routes.find((route) => route.id === id);
@@ -190,10 +237,62 @@ export async function deleteRoute(
   routeId: string,
 ): Promise<boolean> {
   await requireWrite(owner, projectId);
-  const result = getDatabase()
-    .prepare("DELETE FROM backend_routes WHERE id = ? AND project_id = ?")
-    .run(routeId, projectId);
-  return Number(result.changes) > 0;
+  const db = await getDb();
+  const result = await db.run(
+    "DELETE FROM backend_routes WHERE id = ? AND project_id = ?",
+    [routeId, projectId],
+  );
+  return result.changes > 0;
+}
+
+/** Met à jour les options d'une route (accès, rôle requis). */
+export async function updateRoute(
+  owner: string,
+  projectId: string,
+  routeId: string,
+  patch: { access?: BackendAccess; requiredRole?: string | null },
+): Promise<BackendRoute> {
+  await requireWrite(owner, projectId);
+  const database = await getDb();
+  const row = await database.get<RouteRow>(
+    "SELECT * FROM backend_routes WHERE id = ? AND project_id = ?",
+    [routeId, projectId],
+  );
+  if (!row) throw new StudioError("Route not found", "not_found");
+  const current = rowToRoute(row);
+  const access =
+    patch.access === "authenticated" || patch.access === "admin"
+      ? patch.access
+      : patch.access === "public"
+        ? "public"
+        : current.access;
+  const requiredRole =
+    patch.requiredRole === undefined
+      ? (current.requiredRole ?? null)
+      : patch.requiredRole?.trim() || null;
+  if (requiredRole) {
+    const role = await database.get(
+      "SELECT id FROM app_roles WHERE project_id = ? AND name = ?",
+      [projectId, requiredRole],
+    );
+    if (!role) {
+      throw new StudioError(
+        `Role "${requiredRole}" does not exist in this project`,
+        "invalid",
+      );
+    }
+  }
+  await database.run(
+    "UPDATE backend_routes SET access = ?, required_role = ?, updated_at = ? WHERE id = ?",
+    [access, requiredRole, new Date().toISOString(), routeId],
+  );
+  const updated = await database.get<RouteRow & { table_name: string | null }>(
+    `SELECT r.*, t.name AS table_name FROM backend_routes r
+     LEFT JOIN studio_tables t ON t.id = r.table_id WHERE r.id = ?`,
+    [routeId],
+  );
+  if (!updated) throw new StudioError("Route not found", "not_found");
+  return rowToRoute(updated, updated.table_name ?? undefined);
 }
 
 // ---------- Journal ----------
@@ -206,18 +305,18 @@ export async function listLogs(
   if (!(await getProject(owner, projectId))) {
     throw new StudioError("Project not found", "not_found");
   }
-  const rows = getDatabase()
-    .prepare(
-      "SELECT * FROM backend_logs WHERE project_id = ? ORDER BY created_at DESC LIMIT ?",
-    )
-    .all(projectId, limit) as Array<{
+  const db = await getDb();
+  const rows = await db.all<{
     id: string;
     method: string;
     path: string;
     status: number;
     duration_ms: number;
     created_at: string;
-  }>;
+  }>(
+    "SELECT * FROM backend_logs WHERE project_id = ? ORDER BY created_at DESC LIMIT ?",
+    [projectId, limit],
+  );
   return rows.map((row) => ({
     id: row.id,
     method: row.method,
@@ -228,18 +327,18 @@ export async function listLogs(
   }));
 }
 
-export function recordLog(
+export async function recordLog(
   projectId: string,
   method: string,
   path: string,
   status: number,
   durationMs: number,
-): void {
-  getDatabase()
-    .prepare(
-      "INSERT INTO backend_logs (id, project_id, method, path, status, duration_ms, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
-    )
-    .run(newId("log"), projectId, method, path, status, durationMs, new Date().toISOString());
+): Promise<void> {
+  const db = await getDb();
+  await db.run(
+    "INSERT INTO backend_logs (id, project_id, method, path, status, duration_ms, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+    [newId("log"), projectId, method, path, status, durationMs, new Date().toISOString()],
+  );
 }
 
 // ---------- Matching & exécution (runtime public de l'application) ----------
@@ -278,10 +377,12 @@ export function matchRoute(
   return undefined;
 }
 
-function routesForProject(projectId: string): BackendRoute[] {
-  const rows = getDatabase()
-    .prepare("SELECT * FROM backend_routes WHERE project_id = ?")
-    .all(projectId) as RouteRow[];
+async function routesForProject(projectId: string): Promise<BackendRoute[]> {
+  const db = await getDb();
+  const rows = await db.all<RouteRow>(
+    "SELECT * FROM backend_routes WHERE project_id = ?",
+    [projectId],
+  );
   return rows.map((row) => rowToRoute(row));
 }
 
@@ -292,16 +393,94 @@ export async function executeRoute(
   path: string,
   searchParams: URLSearchParams,
   body: unknown,
+  context: {
+    identity?: string | null;
+    appIdentity?: AppIdentity | null;
+    ip?: string;
+  } = {},
 ): Promise<RouteExecution> {
-  const project = getProjectById(projectId);
+  const project = await getProjectById(projectId);
   if (!project) {
     return { status: 404, body: { error: "Project not found" } };
   }
-  const match = matchRoute(routesForProject(projectId), method, path);
+  const match = matchRoute(await routesForProject(projectId), method, path);
   if (!match) {
     return { status: 404, body: { error: "Route not found" } };
   }
   const { route, params } = match;
+
+  // ---- Rate limiting (persisté en base, compatible serverless) ----
+  const ip = context.ip ?? "unknown";
+  const perMinute = Number(process.env.APP_RATE_LIMIT ?? 120);
+  const globalLimit = await rateLimit(
+    `app:${projectId}:${ip}`,
+    perMinute,
+    60_000,
+  );
+  if (!globalLimit.allowed) {
+    return {
+      status: 429,
+      body: { error: "Too many requests" },
+      headers: {
+        "Retry-After": String(Math.ceil(globalLimit.retryAfterMs / 1000)),
+      },
+    };
+  }
+  const endpointLimit = await rateLimit(
+    `app:${projectId}:${route.id}:${ip}`,
+    Math.max(10, Math.floor(perMinute / 2)),
+    60_000,
+  );
+  if (!endpointLimit.allowed) {
+    return {
+      status: 429,
+      body: { error: "Too many requests" },
+      headers: {
+        "Retry-After": String(Math.ceil(endpointLimit.retryAfterMs / 1000)),
+      },
+    };
+  }
+
+  // ---- Contrôle d'accès côté serveur (jamais uniquement côté frontend) ----
+  const identity = context.identity ?? null;
+  const appIdentity = context.appIdentity ?? null;
+  if (route.access === "authenticated" && !identity && !appIdentity) {
+    return {
+      status: 401,
+      body: { error: "Unauthorized", message: "Sign in required" },
+    };
+  }
+  if (route.access === "admin") {
+    if (!identity) {
+      return {
+        status: 401,
+        body: { error: "Unauthorized", message: "Sign in required" },
+      };
+    }
+    if (!(await canWriteProject(identity, project))) {
+      return {
+        status: 403,
+        body: { error: "Forbidden", message: "No access to this endpoint" },
+      };
+    }
+  }
+  if (route.requiredRole) {
+    const hasRole =
+      appIdentity?.roles.includes(route.requiredRole as string) ?? false;
+    const ownerBypass = identity
+      ? await canWriteProject(identity, project)
+      : false;
+    if (!hasRole && !ownerBypass) {
+      return {
+        status: appIdentity || identity ? 403 : 401,
+        body: {
+          error: appIdentity || identity ? "Forbidden" : "Unauthorized",
+          message: `Role "${route.requiredRole}" required`,
+        },
+      };
+    }
+  }
+
   if (!route.tableId) {
     return { status: 400, body: { error: "Route has no table configured" } };
   }

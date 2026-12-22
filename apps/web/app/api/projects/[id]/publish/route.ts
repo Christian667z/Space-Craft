@@ -76,7 +76,7 @@ export async function POST(_request: Request, context: Context) {
   }
 
   // Bandeau de marque sur les sites publiés des plans gratuits.
-  const limits = limitsFor(getEffectivePlanId(stored.owner));
+  const limits = limitsFor(await getEffectivePlanId(stored.owner));
 
   const files: string[] = [];
   const siteFiles = exportSite(project);

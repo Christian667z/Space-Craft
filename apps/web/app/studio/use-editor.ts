@@ -20,9 +20,11 @@ import {
   replaceStyleValue,
   undo as undoHistory,
   type Animation,
+  type ApiBinding,
   type Breakpoint,
   type Element,
   type ElementType,
+  type FormBinding,
   type Page,
   type Project,
   type ProjectSettings,
@@ -96,6 +98,8 @@ export type EditorAction =
   | { type: "toggleHidden"; id: string; breakpoint: Breakpoint }
   | { type: "reveal"; pageId: string; elementId?: string }
   | { type: "wrap"; id: string }
+  | { type: "binding"; id: string; binding: ApiBinding | undefined }
+  | { type: "formBinding"; id: string; binding: FormBinding | undefined }
   | { type: "markSaved" }
   | { type: "undo" }
   | { type: "redo" }
@@ -590,6 +594,46 @@ export function editorReducer(
         state,
         updatePage(state.project, page.id, (current) => ({ ...current, root })),
         wrapper.id,
+      );
+    }
+
+    case "binding": {
+      const page = activePage(state);
+      const root = mapElement(page.root, action.id, (element) => {
+        if (!action.binding) {
+          const { bindings: _bindings, ...rest } = element;
+          return rest;
+        }
+        return {
+          ...element,
+          bindings: { ...(element.bindings ?? {}), api: action.binding },
+        };
+      });
+      return commit(
+        state,
+        updatePage(state.project, page.id, (current) => ({ ...current, root })),
+      );
+    }
+
+    case "formBinding": {
+      const page = activePage(state);
+      const root = mapElement(page.root, action.id, (element) => {
+        if (!action.binding) {
+          const { form: _form, ...restBindings } = element.bindings ?? {};
+          if (!restBindings.api) {
+            const { bindings: _bindings, ...rest } = element;
+            return rest;
+          }
+          return { ...element, bindings: restBindings };
+        }
+        return {
+          ...element,
+          bindings: { ...(element.bindings ?? {}), form: action.binding },
+        };
+      });
+      return commit(
+        state,
+        updatePage(state.project, page.id, (current) => ({ ...current, root })),
       );
     }
 

@@ -23,7 +23,7 @@ export async function GET() {
   if (!owner) {
     return Response.json({ error: "Unauthorized" }, { status: 401 });
   }
-  return Response.json({ profile: getProfile(owner) ?? null });
+  return Response.json({ profile: (await getProfile(owner)) ?? null });
 }
 
 export async function PUT(request: Request) {
@@ -79,7 +79,7 @@ export async function PUT(request: Request) {
     }
     handle = raw || null;
     if (handle) {
-      const existing = getProfileByHandle(handle);
+      const existing = await getProfileByHandle(handle);
       if (existing && existing.owner !== owner) {
         return Response.json(
           { error: "This handle is already taken" },
@@ -102,7 +102,7 @@ export async function PUT(request: Request) {
 
   try {
     return Response.json({
-      profile: upsertProfile(owner, {
+      profile: await upsertProfile(owner, {
         displayName,
         bio,
         avatarUrl: body?.avatarUrl,

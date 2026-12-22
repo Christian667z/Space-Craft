@@ -10,7 +10,7 @@ export async function POST(_request: Request, context: Context) {
   if (!owner) {
     return Response.json({ error: "Unauthorized" }, { status: 401 });
   }
-  if (!isEmailVerified(owner)) {
+  if (!(await isEmailVerified(owner))) {
     return Response.json(
       {
         error: "email_not_verified",
@@ -20,7 +20,7 @@ export async function POST(_request: Request, context: Context) {
     );
   }
   const { id } = await context.params;
-  const template = getTemplate(id);
+  const template = await getTemplate(id);
   if (!template || template.status !== "approved") {
     return Response.json({ error: "Not found" }, { status: 404 });
   }
@@ -33,6 +33,6 @@ export async function POST(_request: Request, context: Context) {
       { status: 402 },
     );
   }
-  const purchase = purchaseTemplate(owner, id);
+  const purchase = await purchaseTemplate(owner, id);
   return Response.json({ purchase });
 }

@@ -42,15 +42,19 @@ export async function POST(request: Request) {
     const transactionId = object?.metadata?.transactionId;
     const owner = object?.metadata?.owner;
     if (transactionId && owner) {
-      completeTransaction(owner, transactionId, object?.subscription ?? object?.id);
+      await completeTransaction(
+        owner,
+        transactionId,
+        object?.subscription ?? object?.id,
+      );
     }
   } else if (event.type === "invoice.paid") {
     if (object?.subscription) {
-      extendSubscriptionByProviderRef(object.subscription);
+      await extendSubscriptionByProviderRef(object.subscription);
     }
   } else if (event.type === "customer.subscription.deleted") {
     if (object?.id) {
-      cancelSubscriptionByProviderRef(object.id);
+      await cancelSubscriptionByProviderRef(object.id);
     }
   }
 

@@ -518,6 +518,406 @@
   color: var(--db-muted);
 }
 
+/* ---------- SQL console ---------- */
+.db-sql {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.db-sql-input {
+  width: 100%;
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  line-height: 1.6;
+  resize: vertical;
+}
+
+.db-sql-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.db-sql-history ul {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.db-sql-history button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  padding: 7px 10px;
+  border: 1px solid var(--db-border);
+  border-radius: 7px;
+  background: transparent;
+  color: var(--db-text);
+  font-size: 0.72rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.db-sql-history button:hover {
+  border-color: var(--db-yellow);
+}
+
+.db-sql-history code {
+  font-family: var(--font-mono);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.db-sql-history span {
+  flex-shrink: 0;
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  color: var(--db-muted);
+}
+
+/* ---------- Migrations ---------- */
+.db-migrations {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.db-migrations li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 9px 12px;
+  border: 1px solid var(--db-border);
+  border-radius: 8px;
+  background: var(--db-panel);
+  font-size: 0.8rem;
+}
+
+.db-migrations em {
+  margin-left: auto;
+  font-style: normal;
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  color: var(--db-muted);
+}
+
+/* ---------- ERD ---------- */
+.db-erd {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
+}
+
+.db-erd-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.db-erd-mode {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border: 1px dashed var(--db-yellow);
+  border-radius: 8px;
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  color: var(--db-yellow);
+}
+
+.db-erd-viewport {
+  overflow: auto;
+  max-height: 62vh;
+  border: 1px solid var(--db-border);
+  border-radius: 12px;
+  background:
+    radial-gradient(circle, rgba(255, 255, 255, 0.06) 1px, transparent 1px)
+    0 0 / 22px 22px,
+    var(--db-bg);
+}
+
+.db-erd-canvas {
+  position: relative;
+  transform-origin: 0 0;
+}
+
+.db-erd-svg {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.db-erd-svg path {
+  fill: none;
+  stroke: rgba(198, 251, 0, 0.55);
+  stroke-width: 1.5;
+  stroke-dasharray: 5 4;
+  pointer-events: stroke;
+  cursor: pointer;
+}
+
+.db-erd-svg path:hover,
+.db-erd-svg .db-erd-link-active {
+  stroke: var(--db-yellow);
+  stroke-width: 2.5;
+  stroke-dasharray: none;
+}
+
+.db-erd-card {
+  position: absolute;
+  overflow: hidden;
+  border: 1px solid var(--db-border);
+  border-radius: 10px;
+  background: var(--db-panel);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+}
+
+.db-erd-card-target {
+  border-color: var(--db-yellow);
+  box-shadow: 0 0 0 2px rgba(198, 251, 0, 0.35);
+}
+
+.db-erd-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 42px;
+  padding: 0 10px;
+  border-bottom: 1px solid var(--db-border);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.db-erd-card-head:active {
+  cursor: grabbing;
+}
+
+.db-erd-card-title {
+  margin: 0;
+  padding: 0;
+  border: none;
+  background: none;
+  font-family: var(--font-display);
+  font-size: 0.82rem;
+  font-weight: 800;
+  color: var(--db-yellow);
+  cursor: pointer;
+}
+
+.db-erd-card ul {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 4px 0;
+  list-style: none;
+}
+
+.db-erd-card li {
+  height: 24px;
+  padding: 0 10px;
+}
+
+.db-erd-column {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  height: 24px;
+  padding: 0;
+  border: none;
+  background: none;
+  font-size: 0.68rem;
+  color: var(--db-muted);
+  text-align: left;
+  cursor: pointer;
+}
+
+.db-erd-column:hover {
+  color: var(--db-text);
+}
+
+.db-erd-card code {
+  font-family: var(--font-mono);
+  color: var(--db-text);
+}
+
+.db-erd-card .db-type {
+  font-family: var(--font-mono);
+  font-size: 0.6rem;
+  opacity: 0.7;
+}
+
+.db-erd-card em {
+  margin-left: auto;
+  font-style: normal;
+  font-family: var(--font-mono);
+  font-size: 0.58rem;
+  color: var(--db-yellow);
+}
+
+.db-erd-column-linking,
+.db-erd-column-selected {
+  background: rgba(198, 251, 0, 0.12);
+  border-radius: 6px;
+}
+
+.db-erd-relation {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--db-border);
+  border-radius: 10px;
+  background: var(--db-panel);
+}
+
+.db-erd-relation strong {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: var(--db-yellow);
+}
+
+.db-erd-relation .db-field {
+  flex-direction: row;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+}
+
+.db-erd-relation .db-input {
+  width: auto;
+}
+
+.db-erd-hint {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 0.64rem;
+  color: var(--db-muted);
+}
+
+/* ---------- Édition inline ---------- */
+.db-table td.db-cell-editing {
+  padding: 2px 4px;
+}
+
+.db-inline-input {
+  width: 100%;
+  min-width: 90px;
+  padding: 4px 6px;
+  font-size: 0.74rem;
+}
+
+/* ---------- Schéma / migration ---------- */
+.db-schema {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.db-schema-name {
+  max-width: 320px;
+}
+
+.db-schema-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.db-schema-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.db-preview-list {
+  margin: 6px 0;
+  padding-left: 18px;
+  font-size: 0.76rem;
+  line-height: 1.5;
+}
+
+.db-preview-errors {
+  color: #ff9d8f;
+}
+
+.db-preview-warnings {
+  color: #ffd166;
+}
+
+.db-flag-add {
+  color: #7dffb2;
+}
+
+.db-flag-remove {
+  color: #ff9d8f;
+}
+
+/* ---------- Import avec mapping ---------- */
+.db-import-dialog {
+  width: min(860px, 94vw);
+  max-height: 88vh;
+  overflow: auto;
+}
+
+.db-import-mapping {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.db-import-mapping li {
+  display: grid;
+  grid-template-columns: 140px 1fr 220px;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.72rem;
+}
+
+.db-import-mapping code {
+  font-family: var(--font-mono);
+  color: var(--db-text);
+}
+
+.db-import-sample {
+  overflow: hidden;
+  color: var(--db-muted);
+  font-family: var(--font-mono);
+  font-size: 0.64rem;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.db-import-preview {
+  max-height: 200px;
+}
+
+.db-import-result {
+  padding: 10px 12px;
+  border: 1px solid var(--db-border);
+  border-radius: 8px;
+  font-size: 0.76rem;
+}
+
 @media (max-width: 860px) {
   .db-side {
     width: 190px;

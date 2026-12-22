@@ -15,7 +15,7 @@ export async function POST(request: Request, context: Context) {
     return Response.json({ error: "Unauthorized" }, { status: 401 });
   }
   const { id } = await context.params;
-  if (!getTemplate(id)) {
+  if (!(await getTemplate(id))) {
     return Response.json({ error: "Not found" }, { status: 404 });
   }
   const body = (await request.json().catch(() => null)) as {
@@ -23,7 +23,7 @@ export async function POST(request: Request, context: Context) {
   } | null;
   const favorited =
     typeof body?.favorited === "boolean"
-      ? setFavorite(owner, id, body.favorited)
-      : toggleFavorite(owner, id);
+      ? await setFavorite(owner, id, body.favorited)
+      : await toggleFavorite(owner, id);
   return Response.json({ favorited });
 }

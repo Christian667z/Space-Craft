@@ -13,8 +13,8 @@ export async function GET() {
     return Response.json({ error: "Unauthorized" }, { status: 401 });
   }
   return Response.json({
-    balance: getCreatorBalance(owner),
-    payouts: listCreatorPayouts(owner),
+    balance: await getCreatorBalance(owner),
+    payouts: await listCreatorPayouts(owner),
     minPayout: MIN_PAYOUT_USD,
   });
 }
@@ -26,7 +26,7 @@ export async function POST() {
     return Response.json({ error: "Unauthorized" }, { status: 401 });
   }
   try {
-    const payout = requestPayout(owner);
+    const payout = await requestPayout(owner);
     return Response.json({ payout });
   } catch (error) {
     return Response.json(

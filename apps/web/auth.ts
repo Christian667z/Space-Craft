@@ -43,12 +43,12 @@ const providers = [
 
       // Anti-bruteforce : 10 tentatives par email et par 10 minutes.
       const attemptKey = `login:${email}`;
-      if (!rateLimit(attemptKey, 10, 10 * 60 * 1000).allowed) return null;
+      if (!(await rateLimit(attemptKey, 10, 10 * 60 * 1000)).allowed) return null;
 
       const valid = await verifyPassword(email, password);
       if (!valid) return null;
 
-      resetRateLimit(attemptKey);
+      await resetRateLimit(attemptKey);
       return { id: email, email };
     },
   }),
@@ -76,11 +76,13 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
   trustHost: true,
   events: {
     // La vraie date de création du compte est enregistrée à la première connexion.
-    signIn({ user, account }) {
+    async signIn({ user, account }) {
       if (!user.email) return;
-      ensureUser(user.email);
+      await ensureUser(user.email);
       // Google / magic link / dev prouvent déjà l'email ; le mot de passe non.
-      if (account?.provider !== "password") markEmailVerified(user.email);
+      if (account?.provider !== "password") {
+        await markEmailVerified(user.email);
+      }
     },
   },
 });

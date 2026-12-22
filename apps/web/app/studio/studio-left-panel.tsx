@@ -263,7 +263,7 @@ export function StudioLeftPanel(props: Props) {
           glyph={preset.glyph}
           label={preset.name}
           favorite={favorites.includes(entryKey)}
-          onToggleFavorite={() => toggleFavorite(entryKey)}
+          onToggleFavorite={() => void toggleFavorite(entryKey)}
           onAdd={() => {
             props.onAddPreset(preset.id);
             recordRecent(entryKey);
@@ -280,7 +280,7 @@ export function StudioLeftPanel(props: Props) {
         label={definition.name}
         draggableType={definition.type}
         favorite={favorites.includes(entryKey)}
-        onToggleFavorite={() => toggleFavorite(entryKey)}
+        onToggleFavorite={() => void toggleFavorite(entryKey)}
         onAdd={() => {
           props.onAdd(definition.type);
           recordRecent(entryKey);

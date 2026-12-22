@@ -14,7 +14,7 @@ export const metadata: Metadata = { title: "Admin - Space Craft" };
 export default async function AdminOverviewPage() {
   const session = await auth();
   const owner = session?.user?.email;
-  const role = getAdminRole(owner);
+  const role = await getAdminRole(owner);
   if (!role) {
     return (
       <main className="dash">
@@ -28,11 +28,13 @@ export default async function AdminOverviewPage() {
     );
   }
 
-  const users = listKnownUsers();
-  const pendingTemplates = listTemplatesByStatus("pending");
-  const transactions = listAllTransactions();
-  const pendingPayouts = listAllPayouts().filter((p) => p.status === "requested");
-  const audit = listAuditLogs(12);
+  const users = await listKnownUsers();
+  const pendingTemplates = await listTemplatesByStatus("pending");
+  const transactions = await listAllTransactions();
+  const pendingPayouts = (await listAllPayouts()).filter(
+    (p) => p.status === "requested",
+  );
+  const audit = await listAuditLogs(12);
   const revenue = transactions
     .filter((transaction) => transaction.status === "completed")
     .reduce((sum, transaction) => sum + transaction.amount, 0);

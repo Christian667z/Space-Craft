@@ -14,7 +14,11 @@ export default async function TeamPage() {
   const owner = session?.user?.email;
   if (!owner) redirect("/signin");
 
-  const organizations = listOrganizations(owner);
+  const organizations = await listOrganizations(owner);
+  const membersByOrg = new Map<string, Awaited<ReturnType<typeof listMembers>>>();
+  for (const organization of organizations) {
+    membersByOrg.set(organization.id, await listMembers(organization.id));
+  }
 
   return (
     <main className="dash">
@@ -41,7 +45,7 @@ export default async function TeamPage() {
           <CreateOrganizationForm />
 
           {organizations.map((organization) => {
-            const members = listMembers(organization.id);
+            const members = membersByOrg.get(organization.id) ?? [];
             return (
               <div className="team-org" key={organization.id}>
                 <div className="team-org-head">

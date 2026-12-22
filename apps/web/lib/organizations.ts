@@ -1,4 +1,4 @@
-import { getDatabase } from "./db";
+import { getDb } from "./db";
 
 export type Organization = {
   id: string;
@@ -33,20 +33,23 @@ function newId(): string {
   return `org_${Math.random().toString(36).slice(2, 10)}`;
 }
 
-export function createOrganization(owner: string, name: string): Organization {
-  const database = getDatabase();
+export async function createOrganization(
+  owner: string,
+  name: string,
+): Promise<Organization> {
+  const db = await getDb();
   const id = newId();
   const now = new Date().toISOString();
-  database
-    .prepare(
+  await db.transaction(async (tx) => {
+    await tx.run(
       "INSERT INTO organizations (id, name, owner, created_at) VALUES (?, ?, ?, ?)",
-    )
-    .run(id, name, owner, now);
-  database
-    .prepare(
+      [id, name, owner, now],
+    );
+    await tx.run(
       "INSERT INTO organization_members (org_id, member, role, created_at) VALUES (?, ?, 'owner', ?)",
-    )
-    .run(id, owner, now);
+      [id, owner, now],
+    );
+  });
   return {
     id,
     name,
@@ -57,19 +60,21 @@ export function createOrganization(owner: string, name: string): Organization {
   };
 }
 
-export function listOrganizations(owner: string): Organization[] {
-  const rows = getDatabase()
-    .prepare(
-      `SELECT o.*, m.role AS member_role,
-        (SELECT COUNT(*) FROM organization_members m2 WHERE m2.org_id = o.id) AS member_count
-       FROM organizations o
-       JOIN organization_members m ON m.org_id = o.id
-       WHERE m.member = ?
-       ORDER BY o.created_at DESC`,
-    )
-    .all(owner) as Array<
+export async function listOrganizations(
+  owner: string,
+): Promise<Organization[]> {
+  const db = await getDb();
+  const rows = await db.all<
     OrganizationRow & { member_role: string; member_count: number }
-  >;
+  >(
+    `SELECT o.*, m.role AS member_role,
+      (SELECT COUNT(*) FROM organization_members m2 WHERE m2.org_id = o.id) AS member_count
+     FROM organizations o
+     JOIN organization_members m ON m.org_id = o.id
+     WHERE m.member = ?
+     ORDER BY o.created_at DESC`,
+    [owner],
+  );
   return rows.map((row) => ({
     id: row.id,
     name: row.name,
@@ -80,18 +85,23 @@ export function listOrganizations(owner: string): Organization[] {
   }));
 }
 
-export function getOrganization(id: string): OrganizationRow | undefined {
-  return getDatabase()
-    .prepare("SELECT * FROM organizations WHERE id = ?")
-    .get(id) as OrganizationRow | undefined;
+export async function getOrganization(
+  id: string,
+): Promise<OrganizationRow | undefined> {
+  const db = await getDb();
+  return db.get<OrganizationRow>("SELECT * FROM organizations WHERE id = ?", [
+    id,
+  ]);
 }
 
-export function listMembers(orgId: string): OrganizationMember[] {
-  const rows = getDatabase()
-    .prepare(
-      "SELECT * FROM organization_members WHERE org_id = ? ORDER BY created_at ASC",
-    )
-    .all(orgId) as MemberRow[];
+export async function listMembers(
+  orgId: string,
+): Promise<OrganizationMember[]> {
+  const db = await getDb();
+  const rows = await db.all<MemberRow>(
+    "SELECT * FROM organization_members WHERE org_id = ? ORDER BY created_at ASC",
+    [orgId],
+  );
   return rows.map((row) => ({
     member: row.member,
     role: row.role,
@@ -99,41 +109,52 @@ export function listMembers(orgId: string): OrganizationMember[] {
   }));
 }
 
-export function memberRole(orgId: string, member: string): string | undefined {
-  const row = getDatabase()
-    .prepare(
-      "SELECT role FROM organization_members WHERE org_id = ? AND member = ?",
-    )
-    .get(orgId, member) as { role: string } | undefined;
+export async function memberRole(
+  orgId: string,
+  member: string,
+): Promise<string | undefined> {
+  const db = await getDb();
+  const row = await db.get<{ role: string }>(
+    "SELECT role FROM organization_members WHERE org_id = ? AND member = ?",
+    [orgId, member],
+  );
   return row?.role;
 }
 
-export function addMember(
+export async function addMember(
   orgId: string,
   actor: string,
   email: string,
   role: "admin" | "member",
-): void {
-  if (memberRole(orgId, actor) !== "owner") {
+): Promise<void> {
+  if ((await memberRole(orgId, actor)) !== "owner") {
     throw new Error("Only the organization owner can add members");
   }
-  getDatabase()
-    .prepare(
-      "INSERT OR REPLACE INTO organization_members (org_id, member, role, created_at) VALUES (?, ?, ?, ?)",
-    )
-    .run(orgId, email.toLowerCase(), role, new Date().toISOString());
+  const db = await getDb();
+  await db.run(
+    `INSERT INTO organization_members (org_id, member, role, created_at)
+     VALUES (?, ?, ?, ?)
+     ON CONFLICT(org_id, member) DO UPDATE SET role = excluded.role`,
+    [orgId, email.toLowerCase(), role, new Date().toISOString()],
+  );
 }
 
-export function removeMember(orgId: string, actor: string, email: string): void {
-  const org = getOrganization(orgId);
+export async function removeMember(
+  orgId: string,
+  actor: string,
+  email: string,
+): Promise<void> {
+  const org = await getOrganization(orgId);
   if (!org) throw new Error("Organization not found");
-  if (memberRole(orgId, actor) !== "owner") {
+  if ((await memberRole(orgId, actor)) !== "owner") {
     throw new Error("Only the organization owner can remove members");
   }
   if (email.toLowerCase() === org.owner.toLowerCase()) {
     throw new Error("The owner cannot be removed");
   }
-  getDatabase()
-    .prepare("DELETE FROM organization_members WHERE org_id = ? AND member = ?")
-    .run(orgId, email.toLowerCase());
+  const db = await getDb();
+  await db.run(
+    "DELETE FROM organization_members WHERE org_id = ? AND member = ?",
+    [orgId, email.toLowerCase()],
+  );
 }

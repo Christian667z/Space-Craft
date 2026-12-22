@@ -1,4 +1,4 @@
-import { getDatabase } from "./db";
+import { getDb } from "./db";
 
 export type ActivityItem = {
   id: string;
@@ -8,15 +8,21 @@ export type ActivityItem = {
 };
 
 /** Activité réelle de l'utilisateur, agrégée depuis les tables existantes. */
-export function listActivity(owner: string, limit = 50): ActivityItem[] {
-  const database = getDatabase();
+export async function listActivity(
+  owner: string,
+  limit = 50,
+): Promise<ActivityItem[]> {
+  const db = await getDb();
   const items: ActivityItem[] = [];
 
-  const projects = database
-    .prepare(
-      "SELECT id, name, updated_at FROM projects WHERE owner = ? ORDER BY updated_at DESC LIMIT ?",
-    )
-    .all(owner, limit) as Array<{ id: string; name: string; updated_at: string }>;
+  const projects = await db.all<{
+    id: string;
+    name: string;
+    updated_at: string;
+  }>(
+    "SELECT id, name, updated_at FROM projects WHERE owner = ? ORDER BY updated_at DESC LIMIT ?",
+    [owner, limit],
+  );
   for (const project of projects) {
     items.push({
       id: `prj-${project.id}`,
@@ -26,11 +32,14 @@ export function listActivity(owner: string, limit = 50): ActivityItem[] {
     });
   }
 
-  const sites = database
-    .prepare(
-      "SELECT slug, url, published_at FROM published_sites WHERE owner = ? ORDER BY published_at DESC LIMIT ?",
-    )
-    .all(owner, limit) as Array<{ slug: string; url: string; published_at: string }>;
+  const sites = await db.all<{
+    slug: string;
+    url: string;
+    published_at: string;
+  }>(
+    "SELECT slug, url, published_at FROM published_sites WHERE owner = ? ORDER BY published_at DESC LIMIT ?",
+    [owner, limit],
+  );
   for (const site of sites) {
     items.push({
       id: `site-${site.slug}`,
@@ -40,17 +49,16 @@ export function listActivity(owner: string, limit = 50): ActivityItem[] {
     });
   }
 
-  const purchases = database
-    .prepare(
-      `SELECT p.id, p.created_at, t.name AS template_name
-       FROM purchases p LEFT JOIN templates t ON t.id = p.template_id
-       WHERE p.owner = ? ORDER BY p.created_at DESC LIMIT ?`,
-    )
-    .all(owner, limit) as Array<{
+  const purchases = await db.all<{
     id: string;
     created_at: string;
     template_name: string | null;
-  }>;
+  }>(
+    `SELECT p.id, p.created_at, t.name AS template_name
+     FROM purchases p LEFT JOIN templates t ON t.id = p.template_id
+     WHERE p.owner = ? ORDER BY p.created_at DESC LIMIT ?`,
+    [owner, limit],
+  );
   for (const purchase of purchases) {
     items.push({
       id: `pur-${purchase.id}`,
@@ -60,11 +68,14 @@ export function listActivity(owner: string, limit = 50): ActivityItem[] {
     });
   }
 
-  const templates = database
-    .prepare(
-      "SELECT id, name, created_at FROM templates WHERE creator = ? ORDER BY created_at DESC LIMIT ?",
-    )
-    .all(owner, limit) as Array<{ id: string; name: string; created_at: string }>;
+  const templates = await db.all<{
+    id: string;
+    name: string;
+    created_at: string;
+  }>(
+    "SELECT id, name, created_at FROM templates WHERE creator = ? ORDER BY created_at DESC LIMIT ?",
+    [owner, limit],
+  );
   for (const template of templates) {
     items.push({
       id: `tpl-${template.id}`,

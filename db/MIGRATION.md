@@ -1,38 +1,82 @@
 # Migration SQLite → PostgreSQL (production)
 
-> État actuel : l'application tourne sur **SQLite local** (`node:sqlite`, fichier `apps/web/data/spacecraft.db`),
-> parfait pour le développement. Pour un déploiement réel (Vercel…), le système de fichiers
-> n'est ni persistant ni partagé : il faut PostgreSQL + un stockage objet.
+> État : la couche de données est **convertie** en interface asynchrone unique
+> (`apps/web/lib/db.ts`) avec deux drivers - SQLite local en développement/tests,
+> PostgreSQL en production (`DATABASE_URL`). Toute la suite de tests est rejouée
+> sur PostgreSQL réel (PGlite, WASM) : `pnpm test:postgres`.
 
-## Ce qui est déjà prêt
+## Architecture
 
-- Toute la persistance passe par des **repositories** isolés :
-  `lib/db.ts`, `lib/projects.ts`, `lib/profiles.ts`, `lib/marketplace.ts`, `lib/billing.ts`,
-  `lib/payouts.ts`, `lib/organizations.ts`, `lib/admin.ts`, `lib/users.ts`, `lib/preview.ts`.
-- Aucune requête SQL n'est écrite dans les pages ou composants React.
-- Le schéma cible PostgreSQL est décrit dans **`db/schema.postgres.sql`** (miroir du schéma SQLite).
+```
+Repositories (lib/*.ts) ──> Db (async) ──┬─ SqliteDb   (node:sqlite, dev/tests)
+                                        └─ PostgresDb (pg en prod, PGlite en tests)
+```
 
-## Étapes de migration
+- `Db` : `all/get/run/exec/transaction` + helpers portables (`jsonExtract`,
+  `jsonParam`, `textExpr`).
+- Les placeholders SQLite `?` sont traduits en `$1, $2…` pour PostgreSQL
+  (chaînes et commentaires SQL respectés).
+- Les transactions PostgreSQL réservent une connexion dédiée du pool.
+- Même contrat de données sur les deux moteurs : JSON renvoyé en texte,
+  `BIGINT` en nombre, timestamps en ISO.
 
-1. **Provisionner la base** : Neon, Supabase ou RDS → récupérer `DATABASE_URL`.
-2. **Créer le schéma** : exécuter `db/schema.postgres.sql` sur la base.
-3. **Adapter `lib/db.ts`** : remplacer `node:sqlite` par un client `pg` (pool de connexions),
-   en gardant une interface minimale (`prepare`/`run`/`get`/`all`) ou en convertissant les
-   repositories un par un vers des requêtes paramétrées `$1, $2…`.
-4. **Ajustements SQL** : les requêtes utilisent déjà `ON CONFLICT` (compatible),
-   il faut remplacer `PRAGMA`, `INSERT OR IGNORE` (`ON CONFLICT DO NOTHING`) et
-   `INSERT OR REPLACE` (`ON CONFLICT … DO UPDATE`).
-5. **Migrer les données** : script d'export SQLite → import PostgreSQL
-   (les colonnes JSON restent du JSON : `document`, `preferences`…).
-6. **Stockage des fichiers** : les sites publiés (`data/published/`) et les assets doivent
-   aller vers un stockage objet (Vercel Blob, Cloudflare R2 ou S3), lus par
-   `/sites/[slug]/[...file]`.
-7. **Sauvegardes** : snapshots automatiques du provider + export périodique.
+## Ce qui est prêt
+
+- **Migrations versionnées** : `db/migrations/postgres/*.sql` sont la source de vérité.
+  `db/schema.postgres.sql` est généré (`db:export-schema`), ne pas l'éditer à la main.
+- **Runner** : verrou consultatif, une transaction par migration, empreinte SHA-256
+  (une migration appliquée puis modifiée est refusée).
+- **Pool de connexions** : `apps/web/lib/postgres.ts` (`DATABASE_URL`, TLS optionnel,
+  `withTransaction` avec COMMIT/ROLLBACK réels).
+- **Sauvegarde / restauration** : export JSON complet et restauration transactionnelle.
+- **Migration des données** : copie SQLite → PostgreSQL dans l'ordre des clés
+  étrangères, conversion JSONB/booléens/timestamps, idempotente (`ON CONFLICT`).
+- **Tests PostgreSQL** : `pnpm test:postgres` rejoue les 83 tests sur PGlite.
+
+## Commandes
+
+```bash
+# 1. Provisionner la base (Neon / Supabase / RDS) et exporter DATABASE_URL
+#    (+ DATABASE_SSL=require si nécessaire)
+
+# 2. Créer / mettre à jour le schéma
+pnpm --filter @spacecraft/web db:migrate
+
+# 3. Copier les données locales (répétable, --dry-run pour vérifier)
+pnpm --filter @spacecraft/web db:import-sqlite -- --dry-run
+pnpm --filter @spacecraft/web db:import-sqlite
+
+# 4. Sauvegarde / restauration
+pnpm --filter @spacecraft/web db:backup -- --out=backup.json
+pnpm --filter @spacecraft/web db:restore -- --in=backup.json --yes
+
+# 5. Régénérer le schéma complet documentaire
+pnpm --filter @spacecraft/web db:export-schema
+
+# 6. Toute la suite de tests sur PostgreSQL réel (WASM, sans serveur)
+pnpm test:postgres
+```
+
+## Variables d'environnement
+
+| Variable | Rôle |
+|---|---|
+| `DATABASE_URL` | Chaîne de connexion PostgreSQL (active le driver prod) |
+| `DATABASE_SSL` | `require` pour activer TLS (bases managées) |
+| `DATABASE_POOL_MAX` | Taille du pool (défaut 10) |
+| `SPACECRAFT_DB_PATH` | Fichier SQLite utilisé en dev/tests |
+| `SPACECRAFT_TEST_DRIVER=postgres` | Force PGlite dans les tests |
+
+## Ce qui reste (hors code)
+
+1. **Base distante réelle** : provisionner Neon/Supabase et vérifier la latence
+   (les tests utilisent PGlite, un vrai PostgreSQL mais en WASM local).
+2. **Stockage des fichiers** : sites publiés (`data/published/`) et assets vers un
+   stockage objet (Vercel Blob, Cloudflare R2, S3).
+3. **Sauvegardes automatiques** : snapshots du provider + `db:backup` planifié.
 
 ## Tests avant bascule
 
-- Rejouer la suite (`pnpm test`) en pointant sur une base PostgreSQL de test
-  (`SPACECRAFT_DATABASE_URL`).
-- Vérifier les parcours critiques : inscription, sauvegarde de projet, achat, publication,
-  payout.
-- Garder SQLite pour les tests unitaires locaux tant que les deux adapters coexistent.
+- `pnpm test` (SQLite) et `pnpm test:postgres` (PostgreSQL) : 83 tests chacun.
+- `pnpm --filter @spacecraft/web typecheck`, `lint`, `build`.
+- Faire un `db:backup` avant toute restauration.

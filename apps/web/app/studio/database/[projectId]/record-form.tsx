@@ -1,18 +1,41 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import type { StudioTable } from "@/lib/studio-database";
+import type { StudioRecord, StudioTable } from "@/lib/studio-database";
 
 type Props = {
   table: StudioTable;
   projectId: string;
+  /** Renseigné = édition d'un enregistrement existant. */
+  record?: StudioRecord;
   onClose: () => void;
   onSubmit: (data: Record<string, unknown>) => Promise<void>;
 };
 
-/** Formulaire d'ajout d'enregistrement, généré depuis le schéma de la table. */
-export default function RecordForm({ table, projectId, onClose, onSubmit }: Props) {
-  const [values, setValues] = useState<Record<string, string | boolean>>({});
+/** Formulaire d'ajout/édition d'enregistrement, généré depuis le schéma. */
+export default function RecordForm({
+  table,
+  projectId,
+  record,
+  onClose,
+  onSubmit,
+}: Props) {
+  const [values, setValues] = useState<Record<string, string | boolean>>(() => {
+    const initial: Record<string, string | boolean> = {};
+    if (record) {
+      for (const column of table.columns) {
+        const value = record.data[column.key];
+        if (value === undefined || value === null) continue;
+        initial[column.key] =
+          typeof value === "boolean"
+            ? value
+            : typeof value === "object"
+              ? JSON.stringify(value)
+              : String(value);
+      }
+    }
+    return initial;
+  });
   const [referenceOptions, setReferenceOptions] = useState<
     Record<string, { id: string; label: string }[]>
   >({});
@@ -82,7 +105,9 @@ export default function RecordForm({ table, projectId, onClose, onSubmit }: Prop
   return (
     <div className="db-form-panel">
       <div className="db-form-head">
-        <strong>New record in {table.name}</strong>
+        <strong>
+          {record ? "Edit record" : "New record"} in {table.name}
+        </strong>
         <button type="button" className="db-icon-btn" onClick={onClose}>
           ✕
         </button>
@@ -170,7 +195,7 @@ export default function RecordForm({ table, projectId, onClose, onSubmit }: Prop
           onClick={submit}
           disabled={busy}
         >
-          {busy ? "Saving…" : "Save record"}
+          {busy ? "Saving…" : record ? "Update record" : "Save record"}
         </button>
       </div>
     </div>

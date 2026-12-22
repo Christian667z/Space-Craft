@@ -3,11 +3,15 @@
 import { useState } from "react";
 import { registry, type PropField } from "@spacecraft/components";
 import {
+  checkBindings,
   findElement,
   resolveStyles,
   type Animation,
+  type ApiBinding,
   type Breakpoint,
+  type DependencyIssue,
   type Element,
+  type FormBinding,
   type Page,
   type Project,
   type ProjectSettings,
@@ -40,6 +44,20 @@ type Props = {
   ) => void;
   onResetStyles: (id: string) => void;
   onWrap: (id: string) => void;
+  backendRoutes: {
+    id: string;
+    method: string;
+    path: string;
+    tableId?: string;
+    tableName?: string;
+  }[];
+  backendTables: {
+    id: string;
+    name: string;
+    columns: { key: string; label: string }[];
+  }[];
+  onBinding: (id: string, binding: ApiBinding | undefined) => void;
+  onFormBinding: (id: string, binding: FormBinding | undefined) => void;
   onSettings: (patch: Partial<ProjectSettings>) => void;
   onThemeColor: (key: string, value: string) => void;
   onThemeFont: (key: string, value: string) => void;
@@ -478,6 +496,361 @@ function StyleField(props: {
   );
 }
 
+function BindingIssues({ issues }: { issues: DependencyIssue[] }) {
+  if (!issues.length) return null;
+  return (
+    <ul className="binding-issues">
+      {issues.map((issue, index) => (
+        <li key={index}>{issue.message}</li>
+      ))}
+    </ul>
+  );
+}
+
+function BindingEditor({
+  element,
+  routes,
+  tables,
+  issues,
+  onBinding,
+}: {
+  element: Element;
+  routes: {
+    id: string;
+    method: string;
+    path: string;
+    tableId?: string;
+    tableName?: string;
+  }[];
+  tables: { id: string; name: string; columns: { key: string; label: string }[] }[];
+  issues: DependencyIssue[];
+  onBinding: (id: string, binding: ApiBinding | undefined) => void;
+}) {
+  const existing = element.bindings?.api;
+  const canRepeat = ["section", "container", "card"].includes(element.type);
+  const supportsText = ["heading", "text", "button"].includes(element.type);
+  const supportsImage = element.type === "image";
+
+  const [routePath, setRoutePath] = useState(
+    existing?.routePath ?? routes[0]?.path ?? "",
+  );
+  const [textField, setTextField] = useState(existing?.fieldMap.text ?? "");
+  const [imageField, setImageField] = useState(existing?.fieldMap.src ?? "");
+  const [repeat, setRepeat] = useState(Boolean(existing?.repeat));
+  const [conditionField, setConditionField] = useState(
+    existing?.conditionField ?? "",
+  );
+  const [conditionEquals, setConditionEquals] = useState(
+    existing?.conditionEquals ?? "",
+  );
+
+  const route = routes.find((candidate) => candidate.path === routePath);
+  const table = route?.tableId
+    ? tables.find((candidate) => candidate.id === route.tableId)
+    : undefined;
+
+  const apply = () => {
+    const fieldMap: Record<string, string> = {};
+    if (supportsText && textField.trim()) fieldMap.text = textField.trim();
+    if (supportsImage && imageField.trim()) fieldMap.src = imageField.trim();
+    onBinding(element.id, {
+      routePath,
+      fieldMap,
+      ...(canRepeat && repeat ? { repeat: true } : {}),
+      ...(conditionField.trim()
+        ? { conditionField: conditionField.trim(), conditionEquals }
+        : {}),
+    });
+  };
+
+  return (
+    <div className="binding-editor">
+      <p className="panel-title">API binding</p>
+      <BindingIssues issues={issues} />
+      <label className="field">
+        <span className="field-label">API route</span>
+        <select
+          className="studio-input"
+          value={routePath}
+          onChange={(event) => setRoutePath(event.target.value)}
+        >
+          {routes.length === 0 && (
+            <option value="">No backend route in this project</option>
+          )}
+          {routes.map((route) => (
+            <option key={route.id} value={route.path}>
+              {route.method} {route.path}
+              {route.tableName ? ` · ${route.tableName}` : ""}
+            </option>
+          ))}
+        </select>
+      </label>
+      {supportsText && (
+        <label className="field">
+          <span className="field-label">Text from field</span>
+          {table ? (
+            <select
+              className="studio-input"
+              value={textField}
+              onChange={(event) => setTextField(event.target.value)}
+            >
+              <option value="">-</option>
+              {table.columns.map((column) => (
+                <option key={column.key} value={column.key}>
+                  {column.label} ({column.key})
+                </option>
+              ))}
+            </select>
+          ) : (
+            <input
+              className="studio-input"
+              placeholder="name"
+              value={textField}
+              onChange={(event) => setTextField(event.target.value)}
+            />
+          )}
+        </label>
+      )}
+      {supportsImage && (
+        <label className="field">
+          <span className="field-label">Image from field</span>
+          {table ? (
+            <select
+              className="studio-input"
+              value={imageField}
+              onChange={(event) => setImageField(event.target.value)}
+            >
+              <option value="">-</option>
+              {table.columns.map((column) => (
+                <option key={column.key} value={column.key}>
+                  {column.label} ({column.key})
+                </option>
+              ))}
+            </select>
+          ) : (
+            <input
+              className="studio-input"
+              placeholder="image"
+              value={imageField}
+              onChange={(event) => setImageField(event.target.value)}
+            />
+          )}
+        </label>
+      )}
+      <label className="check-row">
+        <input
+          type="checkbox"
+          checked={repeat}
+          disabled={!canRepeat}
+          onChange={(event) => setRepeat(event.target.checked)}
+        />
+        Repeat for each record
+      </label>
+      <label className="field">
+        <span className="field-label">Show only if field</span>
+        {table ? (
+          <select
+            className="studio-input"
+            value={conditionField}
+            onChange={(event) => setConditionField(event.target.value)}
+          >
+            <option value="">-</option>
+            {table.columns.map((column) => (
+              <option key={column.key} value={column.key}>
+                {column.label} ({column.key})
+              </option>
+            ))}
+          </select>
+        ) : (
+          <input
+            className="studio-input"
+            placeholder="status"
+            value={conditionField}
+            onChange={(event) => setConditionField(event.target.value)}
+          />
+        )}
+      </label>
+      <label className="field">
+        <span className="field-label">…equals</span>
+        <input
+          className="studio-input"
+          placeholder="published"
+          value={conditionEquals}
+          onChange={(event) => setConditionEquals(event.target.value)}
+        />
+      </label>
+      <div className="actions-row">
+        <button
+          type="button"
+          className="studio-btn studio-btn-ghost"
+          onClick={apply}
+          disabled={!routePath}
+        >
+          Apply binding
+        </button>
+        {existing && (
+          <button
+            type="button"
+            className="studio-btn studio-btn-danger"
+            onClick={() => onBinding(element.id, undefined)}
+          >
+            Remove
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function FormBindingEditor({
+  element,
+  routes,
+  tables,
+  issues,
+  onBinding,
+}: {
+  element: Element;
+  routes: {
+    id: string;
+    method: string;
+    path: string;
+    tableId?: string;
+    tableName?: string;
+  }[];
+  tables: { id: string; name: string; columns: { key: string; label: string }[] }[];
+  issues: DependencyIssue[];
+  onBinding: (id: string, binding: FormBinding | undefined) => void;
+}) {
+  const existing = element.bindings?.form;
+  const [routePath, setRoutePath] = useState(
+    existing?.routePath ?? routes[0]?.path ?? "",
+  );
+  const [fieldMap, setFieldMap] = useState<Record<string, string>>(
+    existing?.fieldMap ?? {},
+  );
+  const [successMessage, setSuccessMessage] = useState(
+    existing?.successMessage ?? "Thanks! Your message was sent.",
+  );
+  const [errorMessage, setErrorMessage] = useState(
+    existing?.errorMessage ?? "Something went wrong. Please try again.",
+  );
+
+  const route = routes.find((candidate) => candidate.path === routePath);
+  const table = route?.tableId
+    ? tables.find((candidate) => candidate.id === route.tableId)
+    : undefined;
+  const inputs: Array<[string, string]> = [
+    ["name", "Name"],
+    ["email", "Email"],
+    ["message", "Message"],
+  ];
+
+  const apply = () => {
+    onBinding(element.id, {
+      routePath,
+      fieldMap,
+      successMessage: successMessage.trim() || undefined,
+      errorMessage: errorMessage.trim() || undefined,
+    });
+  };
+
+  return (
+    <div className="binding-editor">
+      <p className="panel-title">Form binding</p>
+      <BindingIssues issues={issues} />
+      <label className="field">
+        <span className="field-label">Submit to API route</span>
+        <select
+          className="studio-input"
+          value={routePath}
+          onChange={(event) => setRoutePath(event.target.value)}
+        >
+          {routes.length === 0 && (
+            <option value="">No backend route in this project</option>
+          )}
+          {routes.map((item) => (
+            <option key={item.id} value={item.path}>
+              {item.method} {item.path}
+              {item.tableName ? ` · ${item.tableName}` : ""}
+            </option>
+          ))}
+        </select>
+      </label>
+      {inputs.map(([inputName, label]) => (
+        <label className="field" key={inputName}>
+          <span className="field-label">{label} → column</span>
+          {table ? (
+            <select
+              className="studio-input"
+              value={fieldMap[inputName] ?? ""}
+              onChange={(event) =>
+                setFieldMap((current) => ({
+                  ...current,
+                  [inputName]: event.target.value,
+                }))
+              }
+            >
+              <option value="">-</option>
+              {table.columns.map((column) => (
+                <option key={column.key} value={column.key}>
+                  {column.label} ({column.key})
+                </option>
+              ))}
+            </select>
+          ) : (
+            <input
+              className="studio-input"
+              placeholder="column_key"
+              value={fieldMap[inputName] ?? ""}
+              onChange={(event) =>
+                setFieldMap((current) => ({
+                  ...current,
+                  [inputName]: event.target.value,
+                }))
+              }
+            />
+          )}
+        </label>
+      ))}
+      <label className="field">
+        <span className="field-label">Success message</span>
+        <input
+          className="studio-input"
+          value={successMessage}
+          onChange={(event) => setSuccessMessage(event.target.value)}
+        />
+      </label>
+      <label className="field">
+        <span className="field-label">Error message</span>
+        <input
+          className="studio-input"
+          value={errorMessage}
+          onChange={(event) => setErrorMessage(event.target.value)}
+        />
+      </label>
+      <div className="actions-row">
+        <button
+          type="button"
+          className="studio-btn studio-btn-ghost"
+          onClick={apply}
+          disabled={!routePath}
+        >
+          Apply binding
+        </button>
+        {existing && (
+          <button
+            type="button"
+            className="studio-btn studio-btn-danger"
+            onClick={() => onBinding(element.id, undefined)}
+          >
+            Remove
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
+
 function Counter({ value, max }: { value: number; max: number }) {
   return (
     <span className={`counter${value > max ? " counter-warn" : ""}`}>
@@ -539,6 +912,13 @@ export function StudioRightPanel(props: Props) {
   const element = props.selectedId
     ? findElement(props.page.root, props.selectedId)
     : undefined;
+  const elementIssues = element
+    ? checkBindings(
+        props.project,
+        props.backendRoutes,
+        props.backendTables,
+      ).filter((issue) => issue.elementId === element.id)
+    : [];
 
   if (!element) {
     return (
@@ -631,6 +1011,17 @@ export function StudioRightPanel(props: Props) {
               <option value="ht">Kreyòl</option>
               <option value="es">Español</option>
             </select>
+          </label>
+          <label className="field">
+            <span className="field-label">API base URL (bindings &amp; forms)</span>
+            <input
+              className="studio-input"
+              placeholder={`/api/app/${props.project.id}`}
+              value={props.project.settings.apiBaseUrl ?? ""}
+              onChange={(event) =>
+                props.onSettings({ apiBaseUrl: event.target.value })
+              }
+            />
           </label>
           <label className="field">
             <span className="field-label">Head code (analytics, meta, pixels)</span>
@@ -1179,6 +1570,25 @@ export function StudioRightPanel(props: Props) {
             Reset styles
           </button>
         </div>
+        {element.type === "form" ? (
+          <FormBindingEditor
+            key={element.id}
+            element={element}
+            routes={props.backendRoutes}
+            tables={props.backendTables}
+            issues={elementIssues}
+            onBinding={props.onFormBinding}
+          />
+        ) : (
+          <BindingEditor
+            key={element.id}
+            element={element}
+            routes={props.backendRoutes}
+            tables={props.backendTables}
+            issues={elementIssues}
+            onBinding={props.onBinding}
+          />
+        )}
       </div>
       )}
     </aside>

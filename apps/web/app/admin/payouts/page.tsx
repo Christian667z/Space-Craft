@@ -13,7 +13,7 @@ export const metadata: Metadata = { title: "Admin - Payouts" };
 export default async function AdminPayoutsPage() {
   const session = await auth();
   const owner = session?.user?.email;
-  const role = getAdminRole(owner);
+  const role = await getAdminRole(owner);
   if (role !== "super_admin") {
     return (
       <main className="dash">
@@ -26,7 +26,7 @@ export default async function AdminPayoutsPage() {
     );
   }
 
-  const payouts = listAllPayouts();
+  const payouts = await listAllPayouts();
   const requested = payouts.filter((payout) => payout.status === "requested");
 
   return (

@@ -502,9 +502,11 @@ function ElementViewInner(props: CanvasElementProps): ReactElement | null {
             {String(element.props.buttonLabel ?? "Send")}
           </button>
           <span style={{ fontSize: "12px", color: "#6B6B76" }}>
-            {String(element.props.actionUrl ?? "").trim()
-              ? `Posts to ${String(element.props.actionUrl)}`
-              : "No action URL - submissions have nowhere to go"}
+            {element.bindings?.form
+              ? `Bound to POST ${element.bindings.form.routePath} (Backend Studio)`
+              : String(element.props.actionUrl ?? "").trim()
+                ? `Posts to ${String(element.props.actionUrl)}`
+                : "No action URL - submissions have nowhere to go"}
           </span>
         </form>
       );

@@ -1,6 +1,6 @@
 import { exportPageToHtml } from "@spacecraft/components";
 import { projectSchema, type Project } from "@spacecraft/studio-core";
-import { getDatabase } from "./db";
+import { getDb } from "./db";
 import { listProjects, upsertProject } from "./projects";
 
 /** Nombre maximum de miniatures générées par requête (les autres au prochain passage). */
@@ -26,19 +26,19 @@ export function renderProjectPreview(document: unknown): string | undefined {
  * Génère les miniatures des templates marketplace manquantes.
  * Traitement par lots : la première visite ne bloque pas sur tout le catalogue.
  */
-export function ensureTemplatePreviews(): void {
-  const database = getDatabase();
-  const rows = database
-    .prepare(
-      "SELECT id, document FROM templates WHERE preview_html IS NULL LIMIT ?",
-    )
-    .all(BATCH_SIZE) as Array<{ id: string; document: string }>;
+export async function ensureTemplatePreviews(): Promise<void> {
+  const db = await getDb();
+  const rows = await db.all<{ id: string; document: string }>(
+    "SELECT id, document FROM templates WHERE preview_html IS NULL LIMIT ?",
+    [BATCH_SIZE],
+  );
   for (const row of rows) {
     const preview = renderProjectPreview(JSON.parse(row.document) as unknown);
     if (preview) {
-      database
-        .prepare("UPDATE templates SET preview_html = ? WHERE id = ?")
-        .run(preview, row.id);
+      await db.run("UPDATE templates SET preview_html = ? WHERE id = ?", [
+        preview,
+        row.id,
+      ]);
     }
   }
 }
@@ -50,7 +50,7 @@ export function ensureTemplatePreviews(): void {
  */
 export async function ensureProjectPreviews(owner: string): Promise<void> {
   const projects = await listProjects(owner);
-  const database = getDatabase();
+  const db = await getDb();
   let generated = 0;
   for (const project of projects) {
     // Seule une miniature marquée "ready" est considérée comme valide.
@@ -67,23 +67,22 @@ export async function ensureProjectPreviews(owner: string): Promise<void> {
     generated++;
     const preview = renderProjectPreview(project.document);
     const now = new Date().toISOString();
-    database
-      .prepare(
-        `UPDATE projects SET
-           preview_html = ?,
-           preview_status = ?,
-           preview_at = ?,
-           preview_attempts = preview_attempts + 1,
-           preview_last_attempt_at = ?
-         WHERE id = ?`,
-      )
-      .run(
+    await db.run(
+      `UPDATE projects SET
+         preview_html = ?,
+         preview_status = ?,
+         preview_at = ?,
+         preview_attempts = preview_attempts + 1,
+         preview_last_attempt_at = ?
+       WHERE id = ?`,
+      [
         preview ?? null,
         preview ? "ready" : "failed",
         preview ? now : null,
         now,
         project.id,
-      );
+      ],
+    );
   }
 }
 
@@ -106,10 +105,10 @@ export async function regenerateProjectPreview(
     previewHtml: preview,
   });
   // Une régénération manuelle remet le compteur d'échecs à zéro.
-  getDatabase()
-    .prepare(
-      "UPDATE projects SET preview_attempts = 0, preview_last_attempt_at = ? WHERE id = ?",
-    )
-    .run(new Date().toISOString(), id);
+  const db = await getDb();
+  await db.run(
+    "UPDATE projects SET preview_attempts = 0, preview_last_attempt_at = ? WHERE id = ?",
+    [new Date().toISOString(), id],
+  );
   return Boolean(preview);
 }

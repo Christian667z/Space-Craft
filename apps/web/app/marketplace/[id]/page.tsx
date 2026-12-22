@@ -20,12 +20,12 @@ export default async function TemplateDetailPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const template = getTemplate(id);
+  const template = await getTemplate(id);
   if (!template || template.status !== "approved") notFound();
 
   const session = await auth();
   const owner = session?.user?.email ?? null;
-  const purchased = owner ? hasPurchased(owner, id) : false;
+  const purchased = owner ? await hasPurchased(owner, id) : false;
   const project = template.document as Project;
 
   // Specs réelles calculées depuis le document (pas de chiffres inventés).
@@ -61,9 +61,10 @@ export default async function TemplateDetailPage({
         ? "Fluid layout (flex/grid, relative units)"
         : "Not verified";
 
-  const related = listTemplates({ category: template.category })
+  const related = (await listTemplates({ category: template.category }))
     .filter((candidate) => candidate.id !== template.id)
     .slice(0, 3);
+  const creatorPublicHandle = await creatorHandle(template.creator);
 
   return (
     <main className="mkt-page">
@@ -230,7 +231,7 @@ export default async function TemplateDetailPage({
 
             <Link
               className="prod-creator"
-              href={`/marketplace/creator/${creatorHandle(template.creator)}`}
+              href={`/marketplace/creator/${creatorPublicHandle}`}
             >
               <span className="prod-creator-avatar">
                 {(creatorDisplayName(template.creator)[0] ?? "S").toUpperCase()}

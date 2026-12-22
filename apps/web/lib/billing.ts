@@ -1,5 +1,5 @@
 import { isAdmin } from "./admin";
-import { getDatabase } from "./db";
+import { getDb } from "./db";
 import { createMonCashPayment, moncashConfigured } from "./moncash";
 import { createNatCashPayment } from "./natcash";
 import { getPlan, type PlanId } from "./plans";
@@ -101,37 +101,47 @@ function newId(prefix: string): string {
   return `${prefix}_${Math.random().toString(36).slice(2, 10)}`;
 }
 
-export function getActiveSubscription(owner: string): Subscription | undefined {
-  const row = getDatabase()
-    .prepare(
-      "SELECT * FROM subscriptions WHERE owner = ? AND status = 'active' ORDER BY created_at DESC LIMIT 1",
-    )
-    .get(owner) as SubscriptionRow | undefined;
+export async function getActiveSubscription(
+  owner: string,
+): Promise<Subscription | undefined> {
+  const db = await getDb();
+  const row = await db.get<SubscriptionRow>(
+    "SELECT * FROM subscriptions WHERE owner = ? AND status = 'active' ORDER BY created_at DESC LIMIT 1",
+    [owner],
+  );
   return row ? rowToSubscription(row) : undefined;
 }
 
 /** Plan effectif : abonnement actif, sinon free. Les admins ont tout. */
-export function getEffectivePlanId(owner: string | null | undefined): PlanId {
+export async function getEffectivePlanId(
+  owner: string | null | undefined,
+): Promise<PlanId> {
   if (!owner) return "free";
-  if (isAdmin(owner)) return "agency";
-  const subscription = getActiveSubscription(owner);
+  if (await isAdmin(owner)) return "agency";
+  const subscription = await getActiveSubscription(owner);
   return (subscription?.planId as PlanId | undefined) ?? "free";
 }
 
-export function listTransactions(owner: string): BillingTransaction[] {
-  const rows = getDatabase()
-    .prepare(
-      "SELECT * FROM transactions WHERE owner = ? ORDER BY created_at DESC",
-    )
-    .all(owner) as TransactionRow[];
+export async function listTransactions(
+  owner: string,
+): Promise<BillingTransaction[]> {
+  const db = await getDb();
+  const rows = await db.all<TransactionRow>(
+    "SELECT * FROM transactions WHERE owner = ? ORDER BY created_at DESC",
+    [owner],
+  );
   return rows.map(rowToTransaction);
 }
 
 /** Admin : toutes les transactions de la plateforme. */
-export function listAllTransactions(limit = 100): BillingTransaction[] {
-  const rows = getDatabase()
-    .prepare("SELECT * FROM transactions ORDER BY created_at DESC LIMIT ?")
-    .all(limit) as TransactionRow[];
+export async function listAllTransactions(
+  limit = 100,
+): Promise<BillingTransaction[]> {
+  const db = await getDb();
+  const rows = await db.all<TransactionRow>(
+    "SELECT * FROM transactions ORDER BY created_at DESC LIMIT ?",
+    [limit],
+  );
   return rows.map(rowToTransaction);
 }
 
@@ -162,14 +172,13 @@ export async function startCheckout(
     throw new PaymentError("Invalid plan", "invalid_plan");
   }
 
-  const database = getDatabase();
+  const database = await getDb();
   const now = new Date().toISOString();
   const transactionId = newId("tx");
-  database
-    .prepare(
-      "INSERT INTO transactions (id, owner, plan_id, amount, currency, provider, status, created_at, updated_at) VALUES (?, ?, ?, ?, 'USD', ?, 'pending', ?, ?)",
-    )
-    .run(transactionId, owner, plan.id, plan.price, provider, now, now);
+  await database.run(
+    "INSERT INTO transactions (id, owner, plan_id, amount, currency, provider, status, created_at, updated_at) VALUES (?, ?, ?, ?, 'USD', ?, 'pending', ?, ?)",
+    [transactionId, owner, plan.id, plan.price, provider, now, now],
+  );
 
   try {
     if (provider === "simulation") {
@@ -196,9 +205,10 @@ export async function startCheckout(
         successUrl: `${appUrl}/billing?checkout=success`,
         cancelUrl: `${appUrl}/pricing`,
       });
-      database
-        .prepare("UPDATE transactions SET provider_ref = ?, updated_at = ? WHERE id = ?")
-        .run(sessionId, new Date().toISOString(), transactionId);
+      await database.run(
+        "UPDATE transactions SET provider_ref = ?, updated_at = ? WHERE id = ?",
+        [sessionId, new Date().toISOString(), transactionId],
+      );
       return { kind: "redirect", url };
     }
 
@@ -223,9 +233,10 @@ export async function startCheckout(
 
     throw new PaymentError("Unknown provider", "invalid_provider");
   } catch (error) {
-    database
-      .prepare("UPDATE transactions SET status = 'failed', updated_at = ? WHERE id = ?")
-      .run(new Date().toISOString(), transactionId);
+    await database.run(
+      "UPDATE transactions SET status = 'failed', updated_at = ? WHERE id = ?",
+      [new Date().toISOString(), transactionId],
+    );
     throw error;
   }
 }
@@ -235,39 +246,36 @@ export async function startCheckout(
  * Idempotent : peut être appelé par le webhook Stripe, la confirmation MonCash
  * ou la simulation locale.
  */
-export function completeTransaction(
+export async function completeTransaction(
   owner: string,
   transactionId: string,
   providerRef?: string,
-): boolean {
-  const database = getDatabase();
-  const transaction = database
-    .prepare("SELECT * FROM transactions WHERE id = ? AND owner = ?")
-    .get(transactionId, owner) as TransactionRow | undefined;
+): Promise<boolean> {
+  const database = await getDb();
+  const transaction = await database.get<TransactionRow>(
+    "SELECT * FROM transactions WHERE id = ? AND owner = ?",
+    [transactionId, owner],
+  );
   if (!transaction) return false;
   if (transaction.status === "completed") return true;
 
   const now = new Date().toISOString();
-  database
-    .prepare(
-      "UPDATE transactions SET status = 'completed', provider_ref = COALESCE(?, provider_ref), updated_at = ? WHERE id = ?",
-    )
-    .run(providerRef ?? null, now, transactionId);
+  await database.run(
+    "UPDATE transactions SET status = 'completed', provider_ref = COALESCE(?, provider_ref), updated_at = ? WHERE id = ?",
+    [providerRef ?? null, now, transactionId],
+  );
 
-  database
-    .prepare(
-      "UPDATE subscriptions SET status = 'canceled', updated_at = ? WHERE owner = ? AND status = 'active'",
-    )
-    .run(now, owner);
+  await database.run(
+    "UPDATE subscriptions SET status = 'canceled', updated_at = ? WHERE owner = ? AND status = 'active'",
+    [now, owner],
+  );
 
   const periodEnd = new Date(
     Date.now() + 30 * 24 * 60 * 60 * 1000,
   ).toISOString();
-  database
-    .prepare(
-      "INSERT INTO subscriptions (id, owner, plan_id, status, provider, provider_ref, current_period_end, created_at, updated_at) VALUES (?, ?, ?, 'active', ?, ?, ?, ?, ?)",
-    )
-    .run(
+  await database.run(
+    "INSERT INTO subscriptions (id, owner, plan_id, status, provider, provider_ref, current_period_end, created_at, updated_at) VALUES (?, ?, ?, 'active', ?, ?, ?, ?, ?)",
+    [
       newId("sub"),
       owner,
       transaction.plan_id,
@@ -276,38 +284,43 @@ export function completeTransaction(
       periodEnd,
       now,
       now,
-    );
+    ],
+  );
   return true;
 }
 
-export function cancelSubscription(owner: string): boolean {
-  const result = getDatabase()
-    .prepare(
-      "UPDATE subscriptions SET status = 'canceled', updated_at = ? WHERE owner = ? AND status = 'active'",
-    )
-    .run(new Date().toISOString(), owner);
-  return Number(result.changes) > 0;
+export async function cancelSubscription(owner: string): Promise<boolean> {
+  const db = await getDb();
+  const result = await db.run(
+    "UPDATE subscriptions SET status = 'canceled', updated_at = ? WHERE owner = ? AND status = 'active'",
+    [new Date().toISOString(), owner],
+  );
+  return result.changes > 0;
 }
 
 /** Renouvellement (webhook `invoice.paid`) : identifié par la référence prestataire. */
-export function extendSubscriptionByProviderRef(providerRef: string): boolean {
+export async function extendSubscriptionByProviderRef(
+  providerRef: string,
+): Promise<boolean> {
   const periodEnd = new Date(
     Date.now() + 30 * 24 * 60 * 60 * 1000,
   ).toISOString();
-  const result = getDatabase()
-    .prepare(
-      "UPDATE subscriptions SET current_period_end = ?, updated_at = ? WHERE provider_ref = ? AND status = 'active'",
-    )
-    .run(periodEnd, new Date().toISOString(), providerRef);
-  return Number(result.changes) > 0;
+  const db = await getDb();
+  const result = await db.run(
+    "UPDATE subscriptions SET current_period_end = ?, updated_at = ? WHERE provider_ref = ? AND status = 'active'",
+    [periodEnd, new Date().toISOString(), providerRef],
+  );
+  return result.changes > 0;
 }
 
 /** Résiliation (webhook `customer.subscription.deleted`). */
-export function cancelSubscriptionByProviderRef(providerRef: string): boolean {
-  const result = getDatabase()
-    .prepare(
-      "UPDATE subscriptions SET status = 'canceled', updated_at = ? WHERE provider_ref = ? AND status = 'active'",
-    )
-    .run(new Date().toISOString(), providerRef);
-  return Number(result.changes) > 0;
+export async function cancelSubscriptionByProviderRef(
+  providerRef: string,
+): Promise<boolean> {
+  const db = await getDb();
+  const result = await db.run(
+    "UPDATE subscriptions SET status = 'canceled', updated_at = ? WHERE provider_ref = ? AND status = 'active'",
+    [new Date().toISOString(), providerRef],
+  );
+  return result.changes > 0;
 }

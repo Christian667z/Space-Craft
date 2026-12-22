@@ -19,12 +19,12 @@ export default async function WorkspaceDetailPage({
   if (!owner) redirect("/signin");
   const { id } = await params;
 
-  const organization = getOrganization(id);
+  const organization = await getOrganization(id);
   if (!organization) notFound();
-  const role = memberRole(id, owner);
+  const role = await memberRole(id, owner);
   if (!role) notFound();
 
-  const members = listMembers(id);
+  const members = await listMembers(id);
   const projects = (await listProjects(owner)).filter(
     (project) => project.orgId === id,
   );

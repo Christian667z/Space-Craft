@@ -16,8 +16,8 @@ export default async function AccountPage() {
   if (!session?.user?.email) redirect("/signin");
 
   const owner = session.user.email;
-  const profile = getProfile(owner);
-  const purchases = listPurchases(owner);
+  const profile = await getProfile(owner);
+  const purchases = await listPurchases(owner);
   const name = profile?.displayName || session.user.name || owner;
   const initials = name.slice(0, 2).toUpperCase();
 
@@ -98,7 +98,7 @@ export default async function AccountPage() {
                 Sign in with email + password, alongside Google or magic links.
               </p>
             </div>
-            <PasswordForm hasPassword={hasPassword(owner)} />
+            <PasswordForm hasPassword={await hasPassword(owner)} />
           </div>
 
           <div className="account-card" id="purchases">

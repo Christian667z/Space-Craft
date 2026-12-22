@@ -44,10 +44,12 @@ export default function StudioApp({
   user,
   initialProject,
   planId,
+  projectId,
 }: {
   user: string | null;
   initialProject: Project | null;
   planId: string;
+  projectId: string | null;
 }) {
   const [state, dispatch] = useReducer(editorReducer, undefined, () =>
     createEditorState(initialProject ?? createStarterProject()),
@@ -72,7 +74,71 @@ export default function StudioApp({
   const [toast, setToast] = useState<{ message: string; url?: string } | null>(
     null,
   );
+  const [backendRoutes, setBackendRoutes] = useState<
+    { id: string; method: string; path: string; tableId?: string; tableName?: string }[]
+  >([]);
+  const [backendTables, setBackendTables] = useState<
+    { id: string; name: string; columns: { key: string; label: string }[] }[]
+  >([]);
   const loaded = useRef(false);
+
+  // Routes du Backend Studio disponibles pour les liaisons de données (Phase E).
+  useEffect(() => {
+    if (!projectId) return;
+    let cancelled = false;
+    fetch(`/api/studio/backend/${projectId}/routes`)
+      .then((response) => (response.ok ? response.json() : null))
+      .then(
+        (
+          data: {
+            routes?: {
+              id: string;
+              method: string;
+              path: string;
+              tableId?: string;
+              tableName?: string;
+            }[];
+          } | null,
+        ) => {
+          if (!cancelled && data?.routes) setBackendRoutes(data.routes);
+        },
+      )
+      .catch(() => {
+        // pas de routes disponibles : le binding reste optionnel
+      });
+    fetch(`/api/studio/database/${projectId}/tables`)
+      .then((response) => (response.ok ? response.json() : null))
+      .then(
+        (
+          data: {
+            tables?: {
+              id: string;
+              name: string;
+              columns: { key: string; label: string }[];
+            }[];
+          } | null,
+        ) => {
+          if (!cancelled && data?.tables) {
+            setBackendTables(
+              data.tables.map((table) => ({
+                id: table.id,
+                name: table.name,
+                columns: table.columns.map((column) => ({
+                  key: column.key,
+                  label: column.label,
+                })),
+              })),
+            );
+          }
+        },
+      )
+      .catch(() => {
+        // tables indisponibles : les champs se saisissent à la main
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [projectId]);
 
   const page =
     state.project.pages.find(
@@ -484,6 +550,14 @@ export default function StudioApp({
           }
           onVisibility={(id, breakpoint, hidden) =>
             dispatch({ type: "visibility", id, breakpoint, hidden })
+          }
+          backendRoutes={backendRoutes}
+          backendTables={backendTables}
+          onBinding={(id, binding) =>
+            dispatch({ type: "binding", id, binding })
+          }
+          onFormBinding={(id, binding) =>
+            dispatch({ type: "formBinding", id, binding })
           }
         />
       </div>

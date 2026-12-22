@@ -17,7 +17,11 @@ export async function POST(request: Request) {
   if (!body?.transactionId) {
     return Response.json({ error: "Invalid payload" }, { status: 400 });
   }
-  const completed = completeTransaction(owner, body.transactionId, "simulated");
+  const completed = await completeTransaction(
+    owner,
+    body.transactionId,
+    "simulated",
+  );
   if (!completed) {
     return Response.json({ error: "Transaction not found" }, { status: 404 });
   }

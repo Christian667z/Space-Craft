@@ -1,4 +1,4 @@
-import { getDatabase } from "./db";
+import { getDb } from "./db";
 
 export const MIN_PAYOUT_USD = 50;
 
@@ -42,19 +42,21 @@ function rowToPayout(row: PayoutRow): Payout {
   };
 }
 
-function sumEarnings(creator: string, status: string): number {
-  const row = getDatabase()
-    .prepare(
-      "SELECT COALESCE(SUM(amount), 0) AS total FROM creator_earnings WHERE creator = ? AND status = ?",
-    )
-    .get(creator, status) as { total: number };
-  return Number(row.total);
+async function sumEarnings(creator: string, status: string): Promise<number> {
+  const db = await getDb();
+  const row = await db.get<{ total: number }>(
+    "SELECT COALESCE(SUM(amount), 0) AS total FROM creator_earnings WHERE creator = ? AND status = ?",
+    [creator, status],
+  );
+  return Number(row?.total ?? 0);
 }
 
-export function getCreatorBalance(creator: string): CreatorBalance {
-  const available = sumEarnings(creator, "available");
-  const requested = sumEarnings(creator, "requested");
-  const paid = sumEarnings(creator, "paid");
+export async function getCreatorBalance(
+  creator: string,
+): Promise<CreatorBalance> {
+  const available = await sumEarnings(creator, "available");
+  const requested = await sumEarnings(creator, "requested");
+  const paid = await sumEarnings(creator, "paid");
   return {
     totalEarned: Math.round((available + requested + paid) * 100) / 100,
     available: Math.round(available * 100) / 100,
@@ -63,24 +65,25 @@ export function getCreatorBalance(creator: string): CreatorBalance {
   };
 }
 
-export function listCreatorPayouts(creator: string): Payout[] {
-  const rows = getDatabase()
-    .prepare("SELECT * FROM payouts WHERE creator = ? ORDER BY created_at DESC")
-    .all(creator) as PayoutRow[];
+export async function listCreatorPayouts(creator: string): Promise<Payout[]> {
+  const db = await getDb();
+  const rows = await db.all<PayoutRow>(
+    "SELECT * FROM payouts WHERE creator = ? ORDER BY created_at DESC",
+    [creator],
+  );
   return rows.map(rowToPayout);
 }
 
-export function listAllPayouts(): Payout[] {
-  const rows = getDatabase()
-    .prepare("SELECT * FROM payouts ORDER BY created_at DESC")
-    .all() as PayoutRow[];
+export async function listAllPayouts(): Promise<Payout[]> {
+  const db = await getDb();
+  const rows = await db.all<PayoutRow>("SELECT * FROM payouts ORDER BY created_at DESC");
   return rows.map(rowToPayout);
 }
 
 /** Le créateur demande le versement de son solde disponible. */
-export function requestPayout(creator: string): Payout {
-  const database = getDatabase();
-  const available = sumEarnings(creator, "available");
+export async function requestPayout(creator: string): Promise<Payout> {
+  const db = await getDb();
+  const available = await sumEarnings(creator, "available");
   if (available < MIN_PAYOUT_USD) {
     throw new Error(
       `Minimum payout is $${MIN_PAYOUT_USD}. Available balance: $${available.toFixed(2)}.`,
@@ -95,52 +98,51 @@ export function requestPayout(creator: string): Payout {
     created_at: now,
     updated_at: now,
   };
-  database
-    .prepare(
+  await db.transaction(async (tx) => {
+    await tx.run(
       "INSERT INTO payouts (id, creator, amount, status, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)",
-    )
-    .run(
-      payout.id,
-      payout.creator,
-      payout.amount,
-      payout.status,
-      payout.created_at,
-      payout.updated_at,
+      [
+        payout.id,
+        payout.creator,
+        payout.amount,
+        payout.status,
+        payout.created_at,
+        payout.updated_at,
+      ],
     );
-  database
-    .prepare(
+    await tx.run(
       "UPDATE creator_earnings SET status = 'requested', payout_id = ? WHERE creator = ? AND status = 'available'",
-    )
-    .run(payout.id, creator);
+      [payout.id, creator],
+    );
+  });
   return rowToPayout(payout);
 }
 
 /** Admin : marque un payout comme payé ou le rejette (les gains redeviennent disponibles). */
-export function setPayoutStatus(
+export async function setPayoutStatus(
   payoutId: string,
   status: "paid" | "rejected",
   providerRef?: string,
-): boolean {
-  const database = getDatabase();
+): Promise<boolean> {
+  const db = await getDb();
   const now = new Date().toISOString();
-  const result = database
-    .prepare(
+  return db.transaction(async (tx) => {
+    const result = await tx.run(
       "UPDATE payouts SET status = ?, provider_ref = COALESCE(?, provider_ref), updated_at = ? WHERE id = ? AND status = 'requested'",
-    )
-    .run(status, providerRef ?? null, now, payoutId);
-  if (Number(result.changes) === 0) return false;
-  if (status === "paid") {
-    database
-      .prepare(
+      [status, providerRef ?? null, now, payoutId],
+    );
+    if (result.changes === 0) return false;
+    if (status === "paid") {
+      await tx.run(
         "UPDATE creator_earnings SET status = 'paid' WHERE payout_id = ?",
-      )
-      .run(payoutId);
-  } else {
-    database
-      .prepare(
+        [payoutId],
+      );
+    } else {
+      await tx.run(
         "UPDATE creator_earnings SET status = 'available', payout_id = NULL WHERE payout_id = ?",
-      )
-      .run(payoutId);
-  }
-  return true;
+        [payoutId],
+      );
+    }
+    return true;
+  });
 }

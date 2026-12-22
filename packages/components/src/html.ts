@@ -50,6 +50,20 @@ function googleFontsLink(project: Project): string {
   <link href="https://fonts.googleapis.com/css2?${params}&display=swap" rel="stylesheet" />`;
 }
 
+/** Attribut de binding API (lu par le runtime du site exporté). */
+function bindingAttr(element: Element): string {
+  const binding = element.bindings?.api;
+  if (!binding) return "";
+  const config = {
+    path: binding.routePath,
+    props: binding.fieldMap,
+    repeat: binding.repeat ?? false,
+    conditionField: binding.conditionField ?? null,
+    conditionEquals: binding.conditionEquals ?? null,
+  };
+  return ` data-sc-api="${escapeHtml(JSON.stringify(config))}"`;
+}
+
 function escapeHtml(value: string): string {
   return value
     .replace(/&/g, "&amp;")
@@ -119,24 +133,24 @@ function elementToHtml(element: Element): string {
 </footer>`;
     case "heading": {
       const level = Math.min(6, Math.max(1, Number(element.props.level) || 2));
-      return `<h${level} class="${className}">${escapeHtml(
+      return `<h${level} class="${className}"${bindingAttr(element)}>${escapeHtml(
         String(element.props.text ?? ""),
       )}</h${level}>`;
     }
     case "text":
-      return `<p class="${className}">${escapeHtml(
+      return `<p class="${className}"${bindingAttr(element)}>${escapeHtml(
         String(element.props.text ?? ""),
       )}</p>`;
     case "button":
-      return `<a class="${className}" href="${escapeHtml(
+      return `<a class="${className}"${bindingAttr(element)} href="${escapeHtml(
         String(element.props.href ?? "#"),
       )}">${escapeHtml(String(element.props.label ?? "Button"))}</a>`;
     case "image": {
       const src = typeof element.props.src === "string" ? element.props.src : "";
-      if (!src) return "";
-      return `<img class="${className}" src="${escapeHtml(src)}" alt="${escapeHtml(
-        String(element.props.alt ?? ""),
-      )}" loading="lazy" />`;
+      if (!src && !element.bindings?.api) return "";
+      return `<img class="${className}"${bindingAttr(element)} src="${escapeHtml(
+        src,
+      )}" alt="${escapeHtml(String(element.props.alt ?? ""))}" loading="lazy" />`;
     }
     case "html":
       // Bloc de code personnalisé : volontairement non échappé.
@@ -167,18 +181,35 @@ ${images
 </div>`;
     }
     case "form": {
-      const actionUrl = String(element.props.actionUrl ?? "").trim();
       const success = escapeHtml(
         String(element.props.successMessage ?? "Thanks! We'll get back to you soon."),
       );
+      const formBinding = element.bindings?.form;
+      const fields = `<input type="text" name="name" placeholder="${escapeHtml(String(element.props.namePlaceholder ?? "Your name"))}" required />
+  <input type="email" name="email" placeholder="${escapeHtml(String(element.props.emailPlaceholder ?? "you@email.com"))}" required />
+  <textarea name="message" rows="4" placeholder="${escapeHtml(String(element.props.messagePlaceholder ?? "Your message"))}"></textarea>
+  <input type="text" name="_gotcha" style="display: none" tabindex="-1" autocomplete="off" />`;
+
+      if (formBinding) {
+        const config = {
+          path: formBinding.routePath,
+          fields: formBinding.fieldMap,
+          success: formBinding.successMessage ?? "Thanks! Your message was sent.",
+          error: formBinding.errorMessage ?? "Something went wrong. Please try again.",
+        };
+        return `<form class="${className}" data-sc-form="${escapeHtml(JSON.stringify(config))}" data-sc-state="idle">
+  ${fields}
+  <button type="submit">${escapeHtml(String(element.props.buttonLabel ?? "Send"))}</button>
+  <p class="form-state" data-sc-form-state hidden></p>
+</form>`;
+      }
+
+      const actionUrl = String(element.props.actionUrl ?? "").trim();
       const onSubmit = actionUrl
         ? ""
         : ` onsubmit="event.preventDefault(); this.querySelector('.form-success').hidden = false;"`;
       return `<form class="${className}" action="${escapeHtml(actionUrl || "#")}" method="post"${onSubmit}>
-  <input type="text" name="name" placeholder="${escapeHtml(String(element.props.namePlaceholder ?? "Your name"))}" required />
-  <input type="email" name="email" placeholder="${escapeHtml(String(element.props.emailPlaceholder ?? "you@email.com"))}" required />
-  <textarea name="message" rows="4" placeholder="${escapeHtml(String(element.props.messagePlaceholder ?? "Your message"))}"></textarea>
-  <input type="text" name="_gotcha" style="display: none" tabindex="-1" autocomplete="off" />
+  ${fields}
   <button type="submit">${escapeHtml(String(element.props.buttonLabel ?? "Send"))}</button>
   <p class="form-success" hidden style="color: #0a7d43; font-weight: 600">${success}</p>
 </form>`;
@@ -234,6 +265,12 @@ export function exportPageToHtml(project: Project, pageId: string): string {
     "input, textarea, button { font: inherit; }",
     "form input, form textarea { padding: 10px 12px; border-radius: 8px; border: 1px solid rgba(17, 17, 20, 0.15); }",
     "form button { align-self: flex-start; padding: 10px 20px; border: 0; border-radius: 999px; background: #F42902; color: #fff; font-weight: 600; cursor: pointer; }",
+    '[data-sc-state="loading"] { opacity: 0.55; }',
+    '[data-sc-state="loading"] button[type="submit"] { cursor: progress; }',
+    '[data-sc-state="error"] { outline: 1px solid #B00020; outline-offset: 2px; }',
+    ".form-state { margin: 0; font-size: 0.85rem; font-weight: 600; }",
+    '[data-sc-state="success"] .form-state { color: #0a7d43; }',
+    '[data-sc-state="error"] .form-state { color: #B00020; }',
     ...rules,
     animations,
     tablet.length
@@ -344,6 +381,119 @@ ${project.pages.map((page) => `- ${pageFileName(page)}`).join("\n")}
 `;
 }
 
+function hasApiBindings(element: Element): boolean {
+  if (element.bindings?.api || element.bindings?.form) return true;
+  return (element.children ?? []).some(hasApiBindings);
+}
+
+/** Runtime des bindings API : récupère les données, remplit et soumet les formulaires. */
+function apiRuntimeScript(project: Project): string {
+  if (!project.pages.some((page) => hasApiBindings(page.root))) return "";
+  const apiBase = project.settings.apiBaseUrl?.trim() || `/api/app/${project.id}`;
+  return `(function () {
+  var API_BASE = ${JSON.stringify(apiBase)};
+  function field(source, pathValue) {
+    return String(pathValue).split(".").reduce(function (acc, key) {
+      return acc === null || acc === undefined ? acc : acc[key];
+    }, source);
+  }
+  async function hydrate(scope, item) {
+    var nodes = scope.querySelectorAll("[data-sc-api]");
+    for (var index = 0; index < nodes.length; index++) {
+      var el = nodes[index];
+      var config = JSON.parse(el.getAttribute("data-sc-api"));
+      var source = item;
+      if (!source) {
+        el.setAttribute("data-sc-state", "loading");
+        try {
+          var response = await fetch(API_BASE + config.path);
+          if (!response.ok) throw new Error("HTTP " + response.status);
+          var payload = await response.json();
+          source = payload && payload.data !== undefined ? payload.data : payload;
+        } catch (error) {
+          el.setAttribute("data-sc-state", "error");
+          continue;
+        }
+      }
+      if (config.repeat && Array.isArray(source)) {
+        var template = el.firstElementChild;
+        if (!template) continue;
+        var fragment = document.createDocumentFragment();
+        source.forEach(function (entry) {
+          var clone = template.cloneNode(true);
+          fragment.appendChild(clone);
+          hydrate(clone, entry);
+        });
+        el.innerHTML = "";
+        el.appendChild(fragment);
+        el.setAttribute("data-sc-state", "ready");
+        continue;
+      }
+      var record = Array.isArray(source) ? source[0] : source;
+      if (config.conditionField && (!record || String(record[config.conditionField]) !== String(config.conditionEquals))) {
+        el.style.display = "none";
+        continue;
+      }
+      Object.keys(config.props || {}).forEach(function (prop) {
+        var value = field(record, config.props[prop]);
+        if (value === undefined || value === null) return;
+        if (prop === "src") el.setAttribute("src", String(value));
+        else if (prop === "href") el.setAttribute("href", String(value));
+        else el.textContent = String(value);
+      });
+      el.setAttribute("data-sc-state", "ready");
+    }
+  }
+  function bindForms() {
+    document.querySelectorAll("[data-sc-form]").forEach(function (form) {
+      form.addEventListener("submit", async function (event) {
+        event.preventDefault();
+        if (form.getAttribute("data-sc-state") === "loading") return;
+        var config = JSON.parse(form.getAttribute("data-sc-form"));
+        var state = form.querySelector("[data-sc-form-state]");
+        var button = form.querySelector('button[type="submit"]');
+        form.setAttribute("data-sc-state", "loading");
+        if (state) {
+          state.hidden = false;
+          state.textContent = "Sending…";
+        }
+        if (button) button.disabled = true;
+        var payload = {};
+        Object.keys(config.fields || {}).forEach(function (inputName) {
+          var input = form.querySelector('[name="' + inputName + '"]');
+          if (input && input.value) payload[config.fields[inputName]] = input.value;
+        });
+        try {
+          var response = await fetch(API_BASE + config.path, {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({ data: payload }),
+          });
+          if (!response.ok) {
+            var errorBody = await response.json().catch(function () { return {}; });
+            throw new Error(errorBody.message || "HTTP " + response.status);
+          }
+          form.setAttribute("data-sc-state", "success");
+          if (state) state.textContent = config.success;
+          form.reset();
+        } catch (error) {
+          form.setAttribute("data-sc-state", "error");
+          if (state) state.textContent = config.error;
+        } finally {
+          if (button) button.disabled = false;
+        }
+      });
+    });
+  }
+  function start() {
+    bindForms();
+    hydrate(document.body, null).catch(function () {});
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start);
+  else start();
+})();`;
+}
+
 /**
  * Exporte tout le site en fichiers séparés et éditables :
  * pages HTML, styles.css, main.js, sitemap, robots, favicon.
@@ -369,6 +519,12 @@ export function exportSite(project: Project): SiteFiles {
     "input, textarea, button { font: inherit; }",
     "form input, form textarea { padding: 10px 12px; border-radius: 8px; border: 1px solid rgba(17, 17, 20, 0.15); }",
     "form button { align-self: flex-start; padding: 10px 20px; border: 0; border-radius: 999px; background: #F42902; color: #fff; font-weight: 600; cursor: pointer; }",
+    '[data-sc-state="loading"] { opacity: 0.55; }',
+    '[data-sc-state="loading"] button[type="submit"] { cursor: progress; }',
+    '[data-sc-state="error"] { outline: 1px solid #B00020; outline-offset: 2px; }',
+    ".form-state { margin: 0; font-size: 0.85rem; font-weight: 600; }",
+    '[data-sc-state="success"] .form-state { color: #0a7d43; }',
+    '[data-sc-state="error"] .form-state { color: #B00020; }',
     ...rules,
     tablet.length ? `@media (max-width: 980px) {\n${tablet.join("\n")}\n}` : "",
     mobile.length ? `@media (max-width: 640px) {\n${mobile.join("\n")}\n}` : "",
@@ -380,6 +536,7 @@ export function exportSite(project: Project): SiteFiles {
 
   const script = [
     animations ? SCROLL_ANIM_SCRIPT : "",
+    apiRuntimeScript(project),
     project.settings.globalJs ?? "",
   ]
     .filter(Boolean)

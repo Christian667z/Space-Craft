@@ -4,7 +4,7 @@ import { consumeResetToken } from "@/lib/users";
 /** Réinitialisation du mot de passe via un jeton à usage unique (1 h). */
 export async function POST(request: Request) {
   const ip = request.headers.get("x-forwarded-for") ?? "local";
-  if (!rateLimit(`reset:${ip}`, 10, 60 * 60 * 1000).allowed) {
+  if (!(await rateLimit(`reset:${ip}`, 10, 60 * 60 * 1000)).allowed) {
     return Response.json(
       { error: "Too many attempts. Try again later." },
       { status: 429 },

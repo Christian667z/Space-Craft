@@ -9,7 +9,7 @@ export default async function VerifyEmailPage({
   searchParams: Promise<{ token?: string }>;
 }) {
   const { token } = await searchParams;
-  const ok = token ? verifyEmailToken(token) : false;
+  const ok = token ? await verifyEmailToken(token) : false;
 
   return (
     <main className="auth-page">

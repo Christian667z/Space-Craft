@@ -48,14 +48,14 @@ export async function POST(request: Request) {
   if (!existing) {
     // Nouveau projet : appliquer la limite du plan.
     if (body.orgId) {
-      const organization = getOrganization(body.orgId);
+      const organization = await getOrganization(body.orgId);
       if (!organization) {
         return Response.json({ error: "Organization not found" }, { status: 404 });
       }
-      if (!memberRole(body.orgId, owner)) {
+      if (!(await memberRole(body.orgId, owner))) {
         return Response.json({ error: "Forbidden" }, { status: 403 });
       }
-      const planId = getEffectivePlanId(organization.owner);
+      const planId = await getEffectivePlanId(organization.owner);
       const limits = limitsFor(planId);
       const count = await countOrgProjects(body.orgId);
       if (count >= limits.projects) {
@@ -68,7 +68,7 @@ export async function POST(request: Request) {
         );
       }
     } else {
-      const planId = getEffectivePlanId(owner);
+      const planId = await getEffectivePlanId(owner);
       const limits = limitsFor(planId);
       const count = await countOwnedProjects(owner);
       if (count >= limits.projects) {

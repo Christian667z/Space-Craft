@@ -9,6 +9,8 @@ type ColumnDraft = {
   type: TableColumn["type"];
   required: boolean;
   unique: boolean;
+  primaryKey: boolean;
+  index: boolean;
   default: string;
   referenceTableId: string;
 };
@@ -19,6 +21,8 @@ const EMPTY: ColumnDraft = {
   type: "text",
   required: false,
   unique: false,
+  primaryKey: false,
+  index: false,
   default: "",
   referenceTableId: "",
 };
@@ -43,7 +47,15 @@ export default function CreateTableDialog({
 }) {
   const [name, setName] = useState("");
   const [columns, setColumns] = useState<ColumnDraft[]>([
-    { ...EMPTY, key: "id", label: "ID", type: "text", required: true, unique: true },
+    {
+      ...EMPTY,
+      key: "id",
+      label: "ID",
+      type: "text",
+      required: true,
+      unique: true,
+      primaryKey: true,
+    },
     { ...EMPTY, key: "title", label: "Title" },
   ]);
   const [busy, setBusy] = useState(false);
@@ -68,6 +80,8 @@ export default function CreateTableDialog({
         type: column.type,
         required: column.required,
         unique: column.unique,
+        primaryKey: column.primaryKey,
+        index: column.index,
         default: column.default || undefined,
         reference:
           column.type === "reference"
@@ -179,12 +193,42 @@ export default function CreateTableDialog({
               <label className="db-check">
                 <input
                   type="checkbox"
+                  checked={column.primaryKey}
+                  onChange={(event) =>
+                    setColumns((list) =>
+                      list.map((item, position) => ({
+                        ...item,
+                        primaryKey:
+                          position === index
+                            ? event.target.checked
+                            : event.target.checked
+                              ? false
+                              : item.primaryKey,
+                      })),
+                    )
+                  }
+                />
+                PK
+              </label>
+              <label className="db-check">
+                <input
+                  type="checkbox"
                   checked={column.unique}
                   onChange={(event) =>
                     update(index, { unique: event.target.checked })
                   }
                 />
                 uniq.
+              </label>
+              <label className="db-check">
+                <input
+                  type="checkbox"
+                  checked={column.index}
+                  onChange={(event) =>
+                    update(index, { index: event.target.checked })
+                  }
+                />
+                idx
               </label>
               <button
                 type="button"

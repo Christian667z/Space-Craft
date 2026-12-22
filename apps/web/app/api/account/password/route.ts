@@ -13,7 +13,7 @@ export async function POST(request: Request) {
   if (!owner) {
     return Response.json({ error: "Unauthorized" }, { status: 401 });
   }
-  if (!rateLimit(`password:${owner}`, 5, 10 * 60 * 1000).allowed) {
+  if (!(await rateLimit(`password:${owner}`, 5, 10 * 60 * 1000)).allowed) {
     return Response.json(
       { error: "Too many attempts. Try again later." },
       { status: 429 },
@@ -25,7 +25,7 @@ export async function POST(request: Request) {
   } | null;
   const password = body?.password ?? "";
 
-  if (hasPassword(owner)) {
+  if (await hasPassword(owner)) {
     const current = body?.currentPassword ?? "";
     const valid = current ? await verifyPassword(owner, current) : false;
     if (!valid) {

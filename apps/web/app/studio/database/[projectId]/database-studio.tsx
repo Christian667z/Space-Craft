@@ -3,12 +3,17 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import type {
+  SqlResult,
+  StudioMigration,
   StudioRecord,
   StudioTable,
   TableColumn,
 } from "@/lib/studio-database";
 import CreateTableDialog from "./create-table-dialog";
+import ErdView from "./erd-view";
+import ImportDialog from "./import-dialog";
 import RecordForm from "./record-form";
+import SchemaEditor from "./schema-editor";
 import "./database-studio.css";
 
 const LIMIT = 10;
@@ -33,7 +38,9 @@ export default function DatabaseStudio({
   const [selectedId, setSelectedId] = useState<string | null>(
     initialTables[0]?.id ?? null,
   );
-  const [tab, setTab] = useState<"data" | "schema">("data");
+  const [tab, setTab] = useState<
+    "data" | "schema" | "relations" | "sql" | "history"
+  >("data");
   const [records, setRecords] = useState<StudioRecord[]>([]);
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
@@ -41,13 +48,22 @@ export default function DatabaseStudio({
   const [error, setError] = useState<string | null>(null);
   const [showCreate, setShowCreate] = useState(false);
   const [showRecordForm, setShowRecordForm] = useState(false);
-  const [newColumn, setNewColumn] = useState({
-    key: "",
-    label: "",
-    type: "text" as TableColumn["type"],
-    required: false,
-    unique: false,
-  });
+  const [editingRecord, setEditingRecord] = useState<StudioRecord | null>(null);
+  const [sqlText, setSqlText] = useState('SELECT * FROM "Products" LIMIT 20;');
+  const [sqlResult, setSqlResult] = useState<SqlResult | null>(null);
+  const [sqlError, setSqlError] = useState<string | null>(null);
+  const [sqlBusy, setSqlBusy] = useState(false);
+  const [sqlHistory, setSqlHistory] = useState<
+    Array<{ sql: string; rowCount: number; durationMs: number }>
+  >([]);
+  const [migrations, setMigrations] = useState<StudioMigration[]>([]);
+  const [showImport, setShowImport] = useState(false);
+  const [inline, setInline] = useState<{
+    recordId: string;
+    key: string;
+    value: string;
+  } | null>(null);
+  const [inlineBusy, setInlineBusy] = useState(false);
 
   const selected = tables.find((table) => table.id === selectedId) ?? null;
 
@@ -90,6 +106,21 @@ export default function DatabaseStudio({
     },
     [api],
   );
+
+  useEffect(() => {
+    if (tab !== "history") return;
+    let cancelled = false;
+    api<{ migrations: StudioMigration[] }>("/migrations")
+      .then((data) => {
+        if (!cancelled) setMigrations(data.migrations);
+      })
+      .catch(() => {
+        if (!cancelled) setError("Could not load migrations");
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [tab, api]);
 
   useEffect(() => {
     if (!selectedId) {
@@ -141,43 +172,66 @@ export default function DatabaseStudio({
     }
   };
 
-  const addColumn = async () => {
-    if (!selected || !newColumn.key.trim()) return;
-    try {
-      const columns: TableColumn[] = [
-        ...selected.columns,
-        {
-          ...newColumn,
-          key: newColumn.key.trim(),
-          label: newColumn.label.trim() || newColumn.key.trim(),
-        },
-      ];
-      const data = await api<{ table: StudioTable }>(`/tables/${selected.id}`, {
-        method: "PATCH",
-        body: JSON.stringify({ columns }),
-      });
-      setTables((list) =>
-        list.map((table) => (table.id === selected.id ? data.table : table)),
-      );
-      setNewColumn({ key: "", label: "", type: "text", required: false, unique: false });
-    } catch (columnError) {
-      setError(
-        columnError instanceof Error
-          ? columnError.message
-          : "Could not add column",
-      );
-    }
-  };
-
-  const createRecord = async (data: Record<string, unknown>) => {
+  const saveRecord = async (data: Record<string, unknown>) => {
     if (!selected) return;
-    await api(`/tables/${selected.id}/records`, {
-      method: "POST",
-      body: JSON.stringify({ data }),
-    });
+    if (editingRecord) {
+      await api(`/tables/${selected.id}/records/${editingRecord.id}`, {
+        method: "PATCH",
+        body: JSON.stringify({ data }),
+      });
+    } else {
+      await api(`/tables/${selected.id}/records`, {
+        method: "POST",
+        body: JSON.stringify({ data }),
+      });
+    }
     await refreshTables();
     await loadRecords(selected.id, 1, search);
     setPage(1);
+  };
+
+  const runQuery = async () => {
+    if (sqlBusy || !sqlText.trim()) return;
+    setSqlBusy(true);
+    setSqlError(null);
+    try {
+      const result = await api<SqlResult>("/sql", {
+        method: "POST",
+        body: JSON.stringify({ sql: sqlText }),
+      });
+      setSqlResult(result);
+      setSqlHistory((history) =>
+        [
+          {
+            sql: sqlText,
+            rowCount: result.rowCount,
+            durationMs: result.durationMs,
+          },
+          ...history,
+        ].slice(0, 5),
+      );
+    } catch (queryError) {
+      setSqlError(
+        queryError instanceof Error ? queryError.message : "Query failed",
+      );
+      setSqlResult(null);
+    } finally {
+      setSqlBusy(false);
+    }
+  };
+
+  const rollback = async (migrationId: string) => {
+    if (!window.confirm("Rollback this migration?")) return;
+    try {
+      await api(`/migrations/${migrationId}/rollback`, { method: "POST" });
+      await refreshTables();
+      const data = await api<{ migrations: StudioMigration[] }>("/migrations");
+      setMigrations(data.migrations);
+    } catch (rollbackError) {
+      setError(
+        rollbackError instanceof Error ? rollbackError.message : "Rollback failed",
+      );
+    }
   };
 
   const deleteRecord = async (recordId: string) => {
@@ -197,6 +251,105 @@ export default function DatabaseStudio({
   };
 
   const pageCount = Math.max(1, Math.ceil(total / LIMIT));
+
+  const exportData = async (format: "csv" | "json") => {
+    if (!selected) return;
+    try {
+      const response = await fetch(
+        `/api/studio/database/${projectId}/tables/${selected.id}/records/export?format=${format}`,
+      );
+      if (!response.ok) throw new Error("Export failed");
+      const blob = await response.blob();
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `${selected.name.replace(/\s+/g, "-").toLowerCase()}.${format}`;
+      link.click();
+      URL.revokeObjectURL(url);
+    } catch (exportError) {
+      setError(exportError instanceof Error ? exportError.message : "Export failed");
+    }
+  };
+
+  const importFinished = async () => {
+    if (!selected) return;
+    await refreshTables();
+    await loadRecords(selected.id, 1, search);
+    setPage(1);
+  };
+
+  /** Enregistre une seule cellule éditée en ligne (PATCH existant). */
+  const saveInline = async () => {
+    if (!selected || !inline || inlineBusy) return;
+    const record = records.find((item) => item.id === inline.recordId);
+    if (!record) return;
+    const column = selected.columns.find((item) => item.key === inline.key);
+    const previous = record.data[inline.key];
+    const nextValue =
+      column?.type === "boolean"
+        ? inline.value === "true"
+        : column?.type === "number" && inline.value !== ""
+          ? Number(inline.value)
+          : inline.value;
+    if (String(previous ?? "") === String(nextValue)) {
+      setInline(null);
+      return;
+    }
+    setInlineBusy(true);
+    try {
+      const data = await api<{ record: StudioRecord }>(
+        `/tables/${selected.id}/records/${inline.recordId}`,
+        {
+          method: "PATCH",
+          body: JSON.stringify({ data: { [inline.key]: nextValue } }),
+        },
+      );
+      setRecords((list) =>
+        list.map((item) => (item.id === data.record.id ? data.record : item)),
+      );
+      setInline(null);
+      setError(null);
+    } catch (inlineError) {
+      setError(
+        inlineError instanceof Error ? inlineError.message : "Could not save",
+      );
+    } finally {
+      setInlineBusy(false);
+    }
+  };
+
+  /** Applique un nouveau schéma depuis l'ERD (relation créée/modifiée/supprimée). */
+  const saveColumnsFromErd = async (
+    tableId: string,
+    columns: TableColumn[],
+  ) => {
+    const data = await api<{ table: StudioTable }>(`/tables/${tableId}`, {
+      method: "PATCH",
+      body: JSON.stringify({ columns }),
+    });
+    setTables((list) =>
+      list.map((table) => (table.id === tableId ? data.table : table)),
+    );
+    if (selectedId === tableId) setSelectedId(tableId);
+  };
+
+  const duplicateCurrent = async () => {
+    if (!selected) return;
+    try {
+      const data = await api<{ table: StudioTable }>(
+        `/tables/${selected.id}/duplicate`,
+        { method: "POST", body: JSON.stringify({ includeRecords: false }) },
+      );
+      setTables((list) => [...list, data.table]);
+      setSelectedId(data.table.id);
+    } catch (duplicateError) {
+      setError(
+        duplicateError instanceof Error
+          ? duplicateError.message
+          : "Could not duplicate",
+      );
+    }
+  };
 
   return (
     <div className="db-studio">
@@ -272,7 +425,31 @@ export default function DatabaseStudio({
                   >
                     Schema
                   </button>
+                  <button
+                    type="button"
+                    className={tab === "relations" ? "db-tab db-tab-active" : "db-tab"}
+                    onClick={() => setTab("relations")}
+                  >
+                    Relations
+                  </button>
+                  <button
+                    type="button"
+                    className={tab === "sql" ? "db-tab db-tab-active" : "db-tab"}
+                    onClick={() => setTab("sql")}
+                  >
+                    SQL
+                  </button>
+                  <button
+                    type="button"
+                    className={tab === "history" ? "db-tab db-tab-active" : "db-tab"}
+                    onClick={() => setTab("history")}
+                  >
+                    History
+                  </button>
                 </div>
+                <button type="button" className="db-btn" onClick={duplicateCurrent}>
+                  Duplicate
+                </button>
                 <button type="button" className="db-btn db-btn-danger" onClick={deleteTable}>
                   Delete table
                 </button>
@@ -296,19 +473,40 @@ export default function DatabaseStudio({
                     <button
                       type="button"
                       className="db-btn db-btn-primary"
-                      onClick={() => setShowRecordForm((value) => !value)}
+                      onClick={() => {
+                        if (!showRecordForm) setEditingRecord(null);
+                        setShowRecordForm((value) => !value);
+                      }}
                     >
                       {showRecordForm ? "Close form" : "+ Add record"}
+                    </button>
+                    <button type="button" className="db-btn" onClick={() => exportData("csv")}>
+                      Export CSV
+                    </button>
+                    <button type="button" className="db-btn" onClick={() => exportData("json")}>
+                      Export JSON
+                    </button>
+                    <button
+                      type="button"
+                      className="db-btn"
+                      onClick={() => setShowImport(true)}
+                    >
+                      Import
                     </button>
                     <span className="db-count">{total} record(s)</span>
                   </div>
 
                   {showRecordForm && (
                     <RecordForm
+                      key={editingRecord?.id ?? "new"}
                       table={selected}
                       projectId={projectId}
-                      onClose={() => setShowRecordForm(false)}
-                      onSubmit={createRecord}
+                      record={editingRecord ?? undefined}
+                      onClose={() => {
+                        setShowRecordForm(false);
+                        setEditingRecord(null);
+                      }}
+                      onSubmit={saveRecord}
                     />
                   )}
 
@@ -325,17 +523,97 @@ export default function DatabaseStudio({
                       <tbody>
                         {records.map((record) => (
                           <tr key={record.id}>
-                            {selected.columns.map((column) => (
-                              <td key={column.key} title={formatValue(record.data[column.key])}>
-                                {formatValue(record.data[column.key])}
-                              </td>
-                            ))}
+                            {selected.columns.map((column) => {
+                              const editing =
+                                inline?.recordId === record.id &&
+                                inline.key === column.key;
+                              return (
+                                <td
+                                  key={column.key}
+                                  title={formatValue(record.data[column.key])}
+                                  className={editing ? "db-cell-editing" : undefined}
+                                  onDoubleClick={() => {
+                                    if (inlineBusy) return;
+                                    const value = record.data[column.key];
+                                    setInline({
+                                      recordId: record.id,
+                                      key: column.key,
+                                      value:
+                                        value === undefined || value === null
+                                          ? ""
+                                          : typeof value === "boolean"
+                                            ? String(value)
+                                            : typeof value === "object"
+                                              ? JSON.stringify(value)
+                                              : String(value),
+                                    });
+                                  }}
+                                >
+                                  {editing ? (
+                                    column.type === "boolean" ? (
+                                      <select
+                                        className="db-input db-inline-input"
+                                        autoFocus
+                                        value={inline.value}
+                                        onChange={(event) =>
+                                          setInline((current) =>
+                                            current
+                                              ? { ...current, value: event.target.value }
+                                              : current,
+                                          )
+                                        }
+                                        onBlur={() => void saveInline()}
+                                      >
+                                        <option value="true">true</option>
+                                        <option value="false">false</option>
+                                      </select>
+                                    ) : (
+                                      <input
+                                        className="db-input db-inline-input"
+                                        autoFocus
+                                        value={inline.value}
+                                        disabled={inlineBusy}
+                                        onChange={(event) =>
+                                          setInline((current) =>
+                                            current
+                                              ? { ...current, value: event.target.value }
+                                              : current,
+                                          )
+                                        }
+                                        onBlur={() => void saveInline()}
+                                        onKeyDown={(event) => {
+                                          if (event.key === "Enter") {
+                                            event.preventDefault();
+                                            void saveInline();
+                                          } else if (event.key === "Escape") {
+                                            setInline(null);
+                                          }
+                                        }}
+                                      />
+                                    )
+                                  ) : (
+                                    formatValue(record.data[column.key])
+                                  )}
+                                </td>
+                              );
+                            })}
                             <td className="db-cell-actions">
+                              <button
+                                type="button"
+                                className="db-icon-btn"
+                                title="Edit record"
+                                onClick={() => {
+                                  setEditingRecord(record);
+                                  setShowRecordForm(true);
+                                }}
+                              >
+                                ✎
+                              </button>
                               <button
                                 type="button"
                                 className="db-icon-btn db-icon-danger"
                                 title="Delete record"
-                                onClick={() => deleteRecord(record.id)}
+                                onClick={() => void deleteRecord(record.id)}
                               >
                                 ✕
                               </button>
@@ -371,108 +649,137 @@ export default function DatabaseStudio({
                     </button>
                   </div>
                 </>
-              ) : (
-                <div className="db-schema">
-                  <ul className="db-columns">
-                    {selected.columns.map((column) => (
-                      <li key={column.key}>
-                        <code>{column.key}</code>
-                        <span className="db-type">{column.type}</span>
-                        {column.required && <span className="db-flag">required</span>}
-                        {column.unique && <span className="db-flag">unique</span>}
-                        {column.reference && (
-                          <span className="db-flag">
-                            →{" "}
-                            {tables.find(
-                              (table) => table.id === column.reference?.tableId,
-                            )?.name ?? "table"}
-                          </span>
-                        )}
-                        {column.default !== undefined && (
-                          <span className="db-flag">default: {column.default}</span>
-                        )}
-                      </li>
-                    ))}
-                  </ul>
-
-                  <div className="db-add-column">
-                    <p className="db-section-label">Add a column</p>
-                    <div className="db-column-row">
-                      <input
-                        className="db-input"
-                        placeholder="key (snake_case)"
-                        value={newColumn.key}
-                        onChange={(event) =>
-                          setNewColumn((current) => ({
-                            ...current,
-                            key: event.target.value.toLowerCase(),
-                          }))
-                        }
-                      />
-                      <input
-                        className="db-input"
-                        placeholder="Label"
-                        value={newColumn.label}
-                        onChange={(event) =>
-                          setNewColumn((current) => ({
-                            ...current,
-                            label: event.target.value,
-                          }))
-                        }
-                      />
-                      <select
-                        className="db-input"
-                        value={newColumn.type}
-                        onChange={(event) =>
-                          setNewColumn((current) => ({
-                            ...current,
-                            type: event.target.value as TableColumn["type"],
-                          }))
-                        }
-                      >
-                        {(["text", "number", "boolean", "date", "json"] as const).map(
-                          (type) => (
-                            <option key={type} value={type}>
-                              {type}
-                            </option>
-                          ),
-                        )}
-                      </select>
-                      <label className="db-check">
-                        <input
-                          type="checkbox"
-                          checked={newColumn.required}
-                          onChange={(event) =>
-                            setNewColumn((current) => ({
-                              ...current,
-                              required: event.target.checked,
-                            }))
-                          }
-                        />
-                        req.
-                      </label>
-                      <label className="db-check">
-                        <input
-                          type="checkbox"
-                          checked={newColumn.unique}
-                          onChange={(event) =>
-                            setNewColumn((current) => ({
-                              ...current,
-                              unique: event.target.checked,
-                            }))
-                          }
-                        />
-                        uniq.
-                      </label>
-                      <button
-                        type="button"
-                        className="db-btn db-btn-primary"
-                        onClick={addColumn}
-                      >
-                        Add
-                      </button>
-                    </div>
+              ) : tab === "schema" ? (
+                <SchemaEditor
+                  key={`${selected.id}-${selected.updatedAt}`}
+                  projectId={projectId}
+                  table={selected}
+                  tables={tables}
+                  onUpdated={(updated) => {
+                    setTables((list) =>
+                      list.map((table) =>
+                        table.id === updated.id ? updated : table,
+                      ),
+                    );
+                  }}
+                />
+              ) : tab === "relations" ? (
+                tables.length > 0 ? (
+                  <ErdView
+                    projectId={projectId}
+                    tables={tables}
+                    onSaveColumns={saveColumnsFromErd}
+                    onOpenTable={(tableId) => {
+                      setSelectedId(tableId);
+                      setPage(1);
+                      setSearch("");
+                      setTab("data");
+                    }}
+                  />
+                ) : (
+                  <p className="db-empty">No table to display yet.</p>
+                )
+              ) : tab === "sql" ? (
+                <div className="db-sql">
+                  <textarea
+                    className="db-input db-sql-input"
+                    rows={6}
+                    spellCheck={false}
+                    value={sqlText}
+                    onChange={(event) => setSqlText(event.target.value)}
+                  />
+                  <div className="db-sql-actions">
+                    <button
+                      type="button"
+                      className="db-btn db-btn-primary"
+                      onClick={runQuery}
+                      disabled={sqlBusy}
+                    >
+                      {sqlBusy ? "Running…" : "Run query"}
+                    </button>
+                    {sqlResult && (
+                      <span className="db-count">
+                        {sqlResult.rowCount} row(s) · {sqlResult.durationMs} ms
+                      </span>
+                    )}
                   </div>
+                  <p className="db-erd-hint">
+                    Read-only SELECT, executed on an isolated copy of this
+                    project&apos;s data.
+                  </p>
+                  {sqlError && <p className="db-error">{sqlError}</p>}
+                  {sqlResult && sqlResult.rows.length > 0 && (
+                    <div className="db-table-wrap">
+                      <table className="db-table">
+                        <thead>
+                          <tr>
+                            {sqlResult.columns.map((column) => (
+                              <th key={column}>{column}</th>
+                            ))}
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {sqlResult.rows.map((row, index) => (
+                            <tr key={index}>
+                              {sqlResult.columns.map((column) => (
+                                <td key={column}>{formatValue(row[column])}</td>
+                              ))}
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+                  {sqlHistory.length > 0 && (
+                    <div className="db-sql-history">
+                      <p className="db-section-label">History</p>
+                      <ul>
+                        {sqlHistory.map((entry, index) => (
+                          <li key={index}>
+                            <button
+                              type="button"
+                              onClick={() => setSqlText(entry.sql)}
+                            >
+                              <code>{entry.sql.slice(0, 80)}</code>
+                              <span>
+                                {entry.rowCount} rows · {entry.durationMs} ms
+                              </span>
+                            </button>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <div className="db-history">
+                  <p className="db-section-label">Schema migrations</p>
+                  {migrations.length ? (
+                    <ul className="db-migrations">
+                      {migrations.map((migration) => (
+                        <li key={migration.id}>
+                          <span className="db-type">{migration.action}</span>
+                          <span>
+                            {migration.tableName ?? migration.tableId ?? "-"}
+                          </span>
+                          <em>{new Date(migration.createdAt).toLocaleString()}</em>
+                          {migration.rolledBackAt ? (
+                            <span className="db-flag">rolled back</span>
+                          ) : (
+                            <button
+                              type="button"
+                              className="db-btn"
+                              onClick={() => rollback(migration.id)}
+                            >
+                              Rollback
+                            </button>
+                          )}
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p className="db-empty">No migration recorded yet.</p>
+                  )}
                 </div>
               )}
             </>
@@ -496,6 +803,15 @@ export default function DatabaseStudio({
           tables={tables}
           onClose={() => setShowCreate(false)}
           onCreate={createTable}
+        />
+      )}
+
+      {showImport && selected && (
+        <ImportDialog
+          projectId={projectId}
+          table={selected}
+          onClose={() => setShowImport(false)}
+          onImported={() => void importFinished()}
         />
       )}
     </div>

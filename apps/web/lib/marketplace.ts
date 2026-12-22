@@ -5,7 +5,7 @@ import {
   createTemplateProject,
 } from "@spacecraft/components";
 import { createProject, type Element, type Project } from "@spacecraft/studio-core";
-import { getDatabase } from "./db";
+import { getDb } from "./db";
 import { getProfile } from "./profiles";
 
 export { TEMPLATE_CATEGORIES } from "./marketplace-constants";
@@ -125,24 +125,18 @@ function newId(prefix: string): string {
 /** Part prélevée par Space Craft sur chaque vente de template. */
 export const PLATFORM_COMMISSION_RATE = 0.2;
 
-function creditCreatorEarning(
+async function creditCreatorEarning(
   purchaseId: string,
   creator: string,
   price: number,
-): void {
+): Promise<void> {
   const creatorShare =
     Math.round(price * (1 - PLATFORM_COMMISSION_RATE) * 100) / 100;
-  getDatabase()
-    .prepare(
-      "INSERT OR IGNORE INTO creator_earnings (id, creator, purchase_id, amount, status, created_at) VALUES (?, ?, ?, ?, 'available', ?)",
-    )
-    .run(
-      newId("ear"),
-      creator,
-      purchaseId,
-      creatorShare,
-      new Date().toISOString(),
-    );
+  const db = await getDb();
+  await db.run(
+    "INSERT INTO creator_earnings (id, creator, purchase_id, amount, status, created_at) VALUES (?, ?, ?, ?, 'available', ?) ON CONFLICT(purchase_id) DO NOTHING",
+    [newId("ear"), creator, purchaseId, creatorShare, new Date().toISOString()],
+  );
 }
 
 /** Propriétaire des templates de démonstration : le compte de Space. */
@@ -428,44 +422,45 @@ let marketplaceSeeded = false;
  * Met à jour les templates de démonstration (idempotent par processus).
  * Le marketplace de démonstration appartient au compte de Space.
  */
-export function ensureMarketplaceSeeded(): void {
+export async function ensureMarketplaceSeeded(): Promise<void> {
   if (marketplaceSeeded) return;
   marketplaceSeeded = true;
 
-  const database = getDatabase();
+  const database = await getDb();
   // Les anciens seeds système passent sous le compte de Space.
-  database
-    .prepare("UPDATE templates SET creator = ? WHERE creator = 'spacecraft'")
-    .run(SEED_CREATOR_EMAIL);
-
-  const upsert = database.prepare(
-    `INSERT INTO templates (id, creator, name, description, category, price, license, status, thumbnail, document, created_at, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-     ON CONFLICT(id) DO UPDATE SET
-       name = excluded.name,
-       description = excluded.description,
-       category = excluded.category,
-       price = excluded.price,
-       thumbnail = excluded.thumbnail,
-       document = excluded.document,
-       preview_html = NULL,
-       updated_at = excluded.updated_at`,
+  await database.run(
+    "UPDATE templates SET creator = ? WHERE creator = 'spacecraft'",
+    [SEED_CREATOR_EMAIL],
   );
+
   const now = new Date().toISOString();
   for (const seed of DEMO_SEEDS) {
-    upsert.run(
-      seed.id,
-      SEED_CREATOR_EMAIL,
-      seed.name,
-      seed.description,
-      seed.category,
-      seed.price,
-      "commercial",
-      "approved",
-      seed.thumbnail,
-      JSON.stringify(seed.build()),
-      now,
-      now,
+    await database.run(
+      `INSERT INTO templates (id, creator, name, description, category, price, license, status, thumbnail, document, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+       ON CONFLICT(id) DO UPDATE SET
+         name = excluded.name,
+         description = excluded.description,
+         category = excluded.category,
+         price = excluded.price,
+         thumbnail = excluded.thumbnail,
+         document = excluded.document,
+         preview_html = NULL,
+         updated_at = excluded.updated_at`,
+      [
+        seed.id,
+        SEED_CREATOR_EMAIL,
+        seed.name,
+        seed.description,
+        seed.category,
+        seed.price,
+        "commercial",
+        "approved",
+        seed.thumbnail,
+        JSON.stringify(seed.build()),
+        now,
+        now,
+      ],
     );
   }
 }
@@ -505,21 +500,22 @@ function buildTemplateQuery(
   return { sql, params };
 }
 
-export function listTemplates(filters: TemplateFilters = {}): MarketplaceTemplate[] {
+export async function listTemplates(
+  filters: TemplateFilters = {},
+): Promise<MarketplaceTemplate[]> {
   const { sql, params } = buildTemplateQuery(filters, false);
-  const rows = getDatabase().prepare(sql).all(...params) as Omit<
-    TemplateRow,
-    "document"
-  >[];
+  const db = await getDb();
+  const rows = await db.all<Omit<TemplateRow, "document">>(sql, params);
   return rows.map(rowToTemplate);
 }
 
 /** Comme listTemplates, mais avec le document complet (aperçus, miniatures réelles). */
-export function listTemplatesWithDocuments(
+export async function listTemplatesWithDocuments(
   filters: TemplateFilters = {},
-): TemplateWithDocument[] {
+): Promise<TemplateWithDocument[]> {
   const { sql, params } = buildTemplateQuery(filters, true);
-  const rows = getDatabase().prepare(sql).all(...params) as TemplateRow[];
+  const db = await getDb();
+  const rows = await db.all<TemplateRow>(sql, params);
   return rows.map((row) => ({
     ...rowToTemplate(row),
     document: JSON.parse(row.document) as unknown,
@@ -527,10 +523,13 @@ export function listTemplatesWithDocuments(
   }));
 }
 
-export function getTemplate(id: string): TemplateWithDocument | undefined {
-  const row = getDatabase()
-    .prepare(`SELECT * FROM templates WHERE id = ?`)
-    .get(id) as TemplateRow | undefined;
+export async function getTemplate(
+  id: string,
+): Promise<TemplateWithDocument | undefined> {
+  const db = await getDb();
+  const row = await db.get<TemplateRow>("SELECT * FROM templates WHERE id = ?", [
+    id,
+  ]);
   if (!row) return undefined;
   return {
     ...rowToTemplate(row),
@@ -539,7 +538,7 @@ export function getTemplate(id: string): TemplateWithDocument | undefined {
   };
 }
 
-export function createTemplateSubmission(input: {
+export async function createTemplateSubmission(input: {
   creator: string;
   name: string;
   description: string;
@@ -551,15 +550,14 @@ export function createTemplateSubmission(input: {
   thumbnail?: string;
   previewHtml?: string;
   projectDocument: unknown;
-}): MarketplaceTemplate {
+}): Promise<MarketplaceTemplate> {
   const id = newId("tpl");
   const now = new Date().toISOString();
-  getDatabase()
-    .prepare(
-      `INSERT INTO templates (id, creator, name, description, category, price, license, status, thumbnail, tags, document, preview_html, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-    )
-    .run(
+  const db = await getDb();
+  await db.run(
+    `INSERT INTO templates (id, creator, name, description, category, price, license, status, thumbnail, tags, document, preview_html, created_at, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    [
       id,
       input.creator,
       input.name,
@@ -574,83 +572,91 @@ export function createTemplateSubmission(input: {
       input.previewHtml ?? null,
       now,
       now,
-    );
-  const created = getTemplate(id);
+    ],
+  );
+  const created = await getTemplate(id);
   if (!created) throw new Error("Template not found after insert");
   const { document: _document, ...meta } = created;
   return meta;
 }
 
-export function listTemplatesByCreator(creator: string): MarketplaceTemplate[] {
-  const rows = getDatabase()
-    .prepare(
-      `SELECT ${TEMPLATE_COLUMNS} FROM templates WHERE creator = ? ORDER BY created_at DESC`,
-    )
-    .all(creator) as Omit<TemplateRow, "document">[];
+export async function listTemplatesByCreator(
+  creator: string,
+): Promise<MarketplaceTemplate[]> {
+  const db = await getDb();
+  const rows = await db.all<Omit<TemplateRow, "document">>(
+    `SELECT ${TEMPLATE_COLUMNS} FROM templates WHERE creator = ? ORDER BY created_at DESC`,
+    [creator],
+  );
   return rows.map(rowToTemplate);
 }
 
-export function listTemplatesByStatus(status: TemplateStatus): MarketplaceTemplate[] {
-  const rows = getDatabase()
-    .prepare(
-      `SELECT ${TEMPLATE_COLUMNS} FROM templates WHERE status = ? ORDER BY created_at ASC`,
-    )
-    .all(status) as Omit<TemplateRow, "document">[];
+export async function listTemplatesByStatus(
+  status: TemplateStatus,
+): Promise<MarketplaceTemplate[]> {
+  const db = await getDb();
+  const rows = await db.all<Omit<TemplateRow, "document">>(
+    `SELECT ${TEMPLATE_COLUMNS} FROM templates WHERE status = ? ORDER BY created_at ASC`,
+    [status],
+  );
   return rows.map(rowToTemplate);
 }
 
-export function setTemplateStatus(
+export async function setTemplateStatus(
   id: string,
   status: TemplateStatus,
   note?: string,
-): boolean {
-  const result = getDatabase()
-    .prepare(
-      "UPDATE templates SET status = ?, review_note = ?, updated_at = ? WHERE id = ?",
-    )
-    .run(status, note ?? null, new Date().toISOString(), id);
-  return Number(result.changes) > 0;
+): Promise<boolean> {
+  const db = await getDb();
+  const result = await db.run(
+    "UPDATE templates SET status = ?, review_note = ?, updated_at = ? WHERE id = ?",
+    [status, note ?? null, new Date().toISOString(), id],
+  );
+  return result.changes > 0;
 }
 
 /** Nombre de ventes complétées d'un créateur. */
-export function countCreatorSales(creator: string): number {
-  const row = getDatabase()
-    .prepare(
-      `SELECT COUNT(*) AS n FROM purchases p
-       JOIN templates t ON t.id = p.template_id
-       WHERE t.creator = ? AND p.status = 'completed'`,
-    )
-    .get(creator) as { n: number };
-  return Number(row.n);
+export async function countCreatorSales(creator: string): Promise<number> {
+  const db = await getDb();
+  const row = await db.get<{ n: number }>(
+    `SELECT COUNT(*) AS n FROM purchases p
+     JOIN templates t ON t.id = p.template_id
+     WHERE t.creator = ? AND p.status = 'completed'`,
+    [creator],
+  );
+  return Number(row?.n ?? 0);
 }
 
 /** Supprime un template du créateur (brouillon ou refusé uniquement). */
-export function deleteCreatorTemplate(creator: string, id: string): boolean {
-  const database = getDatabase();
-  const row = database
-    .prepare("SELECT status FROM templates WHERE id = ? AND creator = ?")
-    .get(id, creator) as { status: string } | undefined;
+export async function deleteCreatorTemplate(
+  creator: string,
+  id: string,
+): Promise<boolean> {
+  const database = await getDb();
+  const row = await database.get<{ status: string }>(
+    "SELECT status FROM templates WHERE id = ? AND creator = ?",
+    [id, creator],
+  );
   if (!row) return false;
   if (row.status === "approved" || row.status === "pending") return false;
-  database.prepare("DELETE FROM templates WHERE id = ?").run(id);
+  await database.run("DELETE FROM templates WHERE id = ?", [id]);
   return true;
 }
 
 /** Duplique un template en brouillon privé. */
-export function duplicateCreatorTemplate(
+export async function duplicateCreatorTemplate(
   creator: string,
   id: string,
-): MarketplaceTemplate | undefined {
-  const template = getTemplate(id);
+): Promise<MarketplaceTemplate | undefined> {
+  const template = await getTemplate(id);
   if (!template || template.creator !== creator) return undefined;
   const copyId = newId("tpl");
   const now = new Date().toISOString();
-  getDatabase()
-    .prepare(
-      `INSERT INTO templates (id, creator, name, description, category, price, license, status, thumbnail, tags, document, preview_html, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, 'draft', ?, ?, ?, ?, ?, ?)`,
-    )
-    .run(
+  const db = await getDb();
+  await db.run(
+    `INSERT INTO templates (id, creator, name, description, category, price, license, status, thumbnail, tags, document, preview_html, created_at, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, 'draft', ?, ?, ?, ?, ?, ?)`,
+    [
       copyId,
       creator,
       `${template.name} (copy)`,
@@ -664,19 +670,23 @@ export function duplicateCreatorTemplate(
       template.previewHtml ?? null,
       now,
       now,
-    );
-  const created = getTemplate(copyId);
+    ],
+  );
+  const created = await getTemplate(copyId);
   if (!created) return undefined;
   const { document: _document, ...meta } = created;
   return meta;
 }
 
-export function hasPurchased(owner: string, templateId: string): boolean {
-  const row = getDatabase()
-    .prepare(
-      "SELECT id FROM purchases WHERE owner = ? AND template_id = ? AND status = 'completed' LIMIT 1",
-    )
-    .get(owner, templateId);
+export async function hasPurchased(
+  owner: string,
+  templateId: string,
+): Promise<boolean> {
+  const db = await getDb();
+  const row = await db.get(
+    "SELECT id FROM purchases WHERE owner = ? AND template_id = ? AND status = 'completed' LIMIT 1",
+    [owner, templateId],
+  );
   return Boolean(row);
 }
 
@@ -686,20 +696,19 @@ export function hasPurchased(owner: string, templateId: string): boolean {
  * - Payant : la demande est enregistrée en "pending_payment"
  *   jusqu'à l'intégration du paiement (Stripe).
  */
-export function purchaseTemplate(
+export async function purchaseTemplate(
   owner: string,
   templateId: string,
-): Purchase {
-  const database = getDatabase();
-  const template = getTemplate(templateId);
+): Promise<Purchase> {
+  const database = await getDb();
+  const template = await getTemplate(templateId);
   if (!template || template.status !== "approved") {
     throw new Error("Template not available");
   }
-  const existing = database
-    .prepare(
-      "SELECT * FROM purchases WHERE owner = ? AND template_id = ? ORDER BY created_at DESC LIMIT 1",
-    )
-    .get(owner, templateId) as PurchaseRow | undefined;
+  const existing = await database.get<PurchaseRow>(
+    "SELECT * FROM purchases WHERE owner = ? AND template_id = ? ORDER BY created_at DESC LIMIT 1",
+    [owner, templateId],
+  );
   if (existing) {
     return rowToPurchase({ ...existing, template_name: template.name });
   }
@@ -714,100 +723,113 @@ export function purchaseTemplate(
     created_at: new Date().toISOString(),
     template_name: template.name,
   };
-  database
-    .prepare(
-      "INSERT INTO purchases (id, owner, template_id, price, status, created_at) VALUES (?, ?, ?, ?, ?, ?)",
-    )
-    .run(
+  await database.run(
+    "INSERT INTO purchases (id, owner, template_id, price, status, created_at) VALUES (?, ?, ?, ?, ?, ?)",
+    [
       purchase.id,
       purchase.owner,
       purchase.template_id,
       purchase.price,
       purchase.status,
       purchase.created_at,
-    );
+    ],
+  );
   if (purchase.status === "completed" && template.price > 0) {
-    creditCreatorEarning(purchase.id, template.creator, template.price);
+    await creditCreatorEarning(purchase.id, template.creator, template.price);
   }
   return rowToPurchase(purchase);
 }
 
-export function listFavoriteIds(owner: string): string[] {
-  const rows = getDatabase()
-    .prepare("SELECT template_id FROM favorites WHERE owner = ?")
-    .all(owner) as Array<{ template_id: string }>;
+export async function listFavoriteIds(owner: string): Promise<string[]> {
+  const db = await getDb();
+  const rows = await db.all<{ template_id: string }>(
+    "SELECT template_id FROM favorites WHERE owner = ?",
+    [owner],
+  );
   return rows.map((row) => row.template_id);
 }
 
 /** Définit l'état d'un favori (idempotent). Retourne l'état final. */
-export function setFavorite(
+export async function setFavorite(
   owner: string,
   templateId: string,
   favorited: boolean,
-): boolean {
-  const database = getDatabase();
+): Promise<boolean> {
+  const db = await getDb();
   if (favorited) {
-    database
-      .prepare(
-        "INSERT OR IGNORE INTO favorites (owner, template_id, created_at) VALUES (?, ?, ?)",
-      )
-      .run(owner, templateId, new Date().toISOString());
+    await db.run(
+      "INSERT INTO favorites (owner, template_id, created_at) VALUES (?, ?, ?) ON CONFLICT(owner, template_id) DO NOTHING",
+      [owner, templateId, new Date().toISOString()],
+    );
   } else {
-    database
-      .prepare("DELETE FROM favorites WHERE owner = ? AND template_id = ?")
-      .run(owner, templateId);
+    await db.run("DELETE FROM favorites WHERE owner = ? AND template_id = ?", [
+      owner,
+      templateId,
+    ]);
   }
   return favorited;
 }
 
 /** Ajoute ou retire un favori. Retourne l'état final. */
-export function toggleFavorite(owner: string, templateId: string): boolean {
-  const database = getDatabase();
-  const existing = database
-    .prepare("SELECT template_id FROM favorites WHERE owner = ? AND template_id = ?")
-    .get(owner, templateId);
+export async function toggleFavorite(
+  owner: string,
+  templateId: string,
+): Promise<boolean> {
+  const db = await getDb();
+  const existing = await db.get(
+    "SELECT template_id FROM favorites WHERE owner = ? AND template_id = ?",
+    [owner, templateId],
+  );
   if (existing) {
-    database
-      .prepare("DELETE FROM favorites WHERE owner = ? AND template_id = ?")
-      .run(owner, templateId);
+    await db.run("DELETE FROM favorites WHERE owner = ? AND template_id = ?", [
+      owner,
+      templateId,
+    ]);
     return false;
   }
-  database
-    .prepare("INSERT INTO favorites (owner, template_id, created_at) VALUES (?, ?, ?)")
-    .run(owner, templateId, new Date().toISOString());
+  await db.run(
+    "INSERT INTO favorites (owner, template_id, created_at) VALUES (?, ?, ?)",
+    [owner, templateId, new Date().toISOString()],
+  );
   return true;
 }
 
 /** Handle public d'un créateur : le handle réel du profil, sinon l'email local. */
-export function creatorHandle(creator: string): string {
-  const profile = getProfile(creator);
+export async function creatorHandle(creator: string): Promise<string> {
+  const profile = await getProfile(creator);
   if (profile?.handle) return profile.handle;
   return creator.split("@")[0].toLowerCase();
 }
 
-export function listTemplatesByCreatorHandle(handle: string): MarketplaceTemplate[] {
-  const all = listTemplates();
-  return all.filter(
-    (template) => creatorHandle(template.creator) === handle.toLowerCase(),
-  );
+export async function listTemplatesByCreatorHandle(
+  handle: string,
+): Promise<MarketplaceTemplate[]> {
+  const all = await listTemplates();
+  const result: MarketplaceTemplate[] = [];
+  for (const template of all) {
+    if ((await creatorHandle(template.creator)) === handle.toLowerCase()) {
+      result.push(template);
+    }
+  }
+  return result;
 }
 
-export function listPurchases(owner: string): Purchase[] {
-  const rows = getDatabase()
-    .prepare(
-      `SELECT p.*, t.name AS template_name
-       FROM purchases p LEFT JOIN templates t ON t.id = p.template_id
-       WHERE p.owner = ? ORDER BY p.created_at DESC`,
-    )
-    .all(owner) as PurchaseRow[];
+export async function listPurchases(owner: string): Promise<Purchase[]> {
+  const db = await getDb();
+  const rows = await db.all<PurchaseRow>(
+    `SELECT p.*, t.name AS template_name
+     FROM purchases p LEFT JOIN templates t ON t.id = p.template_id
+     WHERE p.owner = ? ORDER BY p.created_at DESC`,
+    [owner],
+  );
   return rows.map(rowToPurchase);
 }
 
-export function canUseTemplate(
+export async function canUseTemplate(
   owner: string | null,
   template: TemplateWithDocument,
   admin: boolean,
-): boolean {
+): Promise<boolean> {
   if (!owner) return false;
   if (admin || owner === template.creator) return true;
   return hasPurchased(owner, template.id);

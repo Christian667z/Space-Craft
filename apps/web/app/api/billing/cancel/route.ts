@@ -7,5 +7,5 @@ export async function POST() {
   if (!owner) {
     return Response.json({ error: "Unauthorized" }, { status: 401 });
   }
-  return Response.json({ canceled: cancelSubscription(owner) });
+  return Response.json({ canceled: await cancelSubscription(owner) });
 }

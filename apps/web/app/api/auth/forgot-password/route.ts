@@ -11,7 +11,7 @@ const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
  */
 export async function POST(request: Request) {
   const ip = request.headers.get("x-forwarded-for") ?? "local";
-  if (!rateLimit(`forgot:${ip}`, 5, 60 * 60 * 1000).allowed) {
+  if (!(await rateLimit(`forgot:${ip}`, 5, 60 * 60 * 1000)).allowed) {
     return Response.json(
       { error: "Too many attempts. Try again later." },
       { status: 429 },
@@ -25,12 +25,12 @@ export async function POST(request: Request) {
     return Response.json({ error: "Invalid email address." }, { status: 400 });
   }
 
-  const user = getUser(email);
+  const user = await getUser(email);
   let resetPath: string | undefined;
   let emailSent = false;
 
   if (user?.passwordHash) {
-    const token = createResetToken(email);
+    const token = await createResetToken(email);
     const origin = process.env.AUTH_URL ?? new URL(request.url).origin;
     resetPath = `/reset-password?token=${token}`;
     emailSent = await sendResetEmail(email, `${origin}${resetPath}`);

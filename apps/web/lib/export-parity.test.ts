@@ -113,4 +113,60 @@ describe("export parity (canvas ↔ export)", () => {
     expect(site).toContain('<meta name="injected" />');
     expect(site).toContain("window.injected = true");
   });
+
+  it("exports API bindings and form bindings with their runtime", () => {
+    const target = project();
+    target.settings.apiBaseUrl = "https://api.example.com/app/1";
+    const section = firstSection(target);
+    section.children!.push({
+      id: "el_heading_bind",
+      type: "heading",
+      props: { text: "Products", level: 2 },
+      styles: { base: {} },
+      bindings: {
+        api: {
+          routePath: "/products",
+          fieldMap: { text: "name" },
+          repeat: true,
+          conditionField: "status",
+          conditionEquals: "published",
+        },
+      },
+    });
+    section.children!.push({
+      id: "el_form_bind",
+      type: "form",
+      props: { buttonLabel: "Send" },
+      styles: { base: {} },
+      bindings: {
+        form: {
+          routePath: "/contact",
+          fieldMap: { email: "email", message: "body" },
+          successMessage: "Sent!",
+          errorMessage: "Nope",
+        },
+      },
+    });
+
+    const files = exportSite(target);
+    const html = files["index.html"];
+    expect(html).toContain("data-sc-api=");
+    expect(html).toContain("data-sc-form=");
+    expect(html).toContain("data-sc-form-state");
+    expect(html).toContain("Sent!");
+
+    const js = files["assets/js/main.js"];
+    expect(js).toContain("https://api.example.com/app/1");
+    expect(js).toContain("bindForms");
+    expect(js).toContain("data-sc-state");
+    expect(js).toContain("config.repeat");
+    expect(js).toContain("config.conditionField");
+    expect(js).toContain("payload[config.fields[inputName]]");
+
+    // États loading/success/error stylés dans le CSS exporté.
+    const css = files["assets/css/styles.css"];
+    expect(css).toContain('[data-sc-state="loading"]');
+    expect(css).toContain('[data-sc-state="success"] .form-state');
+    expect(css).toContain('[data-sc-state="error"] .form-state');
+  });
 });

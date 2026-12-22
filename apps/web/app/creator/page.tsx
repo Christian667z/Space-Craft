@@ -26,10 +26,10 @@ export default async function CreatorPage() {
   if (!owner) redirect("/signin");
 
   const projects = await listProjects(owner);
-  const templates = listTemplatesByCreator(owner);
-  const balance = getCreatorBalance(owner);
-  const payouts = listCreatorPayouts(owner);
-  const sales = countCreatorSales(owner);
+  const templates = await listTemplatesByCreator(owner);
+  const balance = await getCreatorBalance(owner);
+  const payouts = await listCreatorPayouts(owner);
+  const sales = await countCreatorSales(owner);
   const activeTemplates = templates.filter(
     (template) => template.status === "approved",
   ).length;

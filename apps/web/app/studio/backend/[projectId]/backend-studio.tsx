@@ -3,13 +3,25 @@
 import Link from "next/link";
 import { useCallback, useState } from "react";
 import type {
+  BackendAccess,
   BackendLog,
   BackendMethod,
   BackendOperation,
   BackendRoute,
 } from "@/lib/studio-backend";
+import type { EnvEnvironment, EnvVarSummary } from "@/lib/env-vars";
+import type { BackendFunction } from "@/lib/studio-functions";
+import type { AppRole, AppUser } from "@/lib/studio-auth";
+import type { BackendMiddleware } from "@/lib/studio-middleware";
+import type { ProjectDocs } from "@/lib/studio-docs";
+import AuthBuilder from "./auth-builder";
+import DocsView from "./docs-view";
+import FunctionBuilder from "./function-builder";
+import MiddlewareBuilder from "./middleware-builder";
 
 type TableOption = { id: string; name: string };
+
+type StudioView = "api" | "functions" | "auth" | "middleware" | "docs";
 
 const METHODS: BackendMethod[] = ["GET", "POST", "PATCH", "DELETE"];
 const OPERATIONS: BackendOperation[] = [
@@ -26,21 +38,133 @@ type TestResult = {
   body: string;
 };
 
+/** Permissions d'un endpoint : accès + rôle applicatif requis. */
+function RoutePermissions({
+  projectId,
+  route,
+  roles,
+  onUpdated,
+}: {
+  projectId: string;
+  route: BackendRoute;
+  roles: AppRole[];
+  onUpdated: (route: BackendRoute) => void;
+}) {
+  const [access, setAccess] = useState<BackendAccess>(route.access);
+  const [requiredRole, setRequiredRole] = useState(route.requiredRole ?? "");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [saved, setSaved] = useState(false);
+
+  const save = async () => {
+    if (busy) return;
+    setBusy(true);
+    setError(null);
+    setSaved(false);
+    try {
+      const response = await fetch(
+        `/api/studio/backend/${projectId}/routes/${route.id}`,
+        {
+          method: "PATCH",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ access, requiredRole: requiredRole || null }),
+        },
+      );
+      const data = (await response.json()) as {
+        route?: BackendRoute;
+        message?: string;
+      };
+      if (!response.ok || !data.route) {
+        throw new Error(data.message ?? "Could not save permissions");
+      }
+      onUpdated(data.route);
+      setSaved(true);
+    } catch (permissionError) {
+      setError(
+        permissionError instanceof Error
+          ? permissionError.message
+          : "Could not save permissions",
+      );
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="bk-permissions">
+      <p className="db-section-label">Permissions</p>
+      <div className="bk-inline-form">
+        <select
+          className="db-input"
+          value={access}
+          onChange={(event) => setAccess(event.target.value as BackendAccess)}
+        >
+          <option value="public">Public</option>
+          <option value="authenticated">Authenticated</option>
+          <option value="admin">Admin only</option>
+        </select>
+        <select
+          className="db-input"
+          value={requiredRole}
+          onChange={(event) => setRequiredRole(event.target.value)}
+          title="App role required (Authentication Builder)"
+        >
+          <option value="">No required role</option>
+          {roles.map((role) => (
+            <option key={role.id} value={role.name}>
+              {role.name}
+            </option>
+          ))}
+        </select>
+        <button
+          type="button"
+          className="db-btn db-btn-primary"
+          onClick={() => void save()}
+          disabled={busy}
+        >
+          {busy ? "Saving…" : "Save permissions"}
+        </button>
+        {saved && <span className="db-flag">saved</span>}
+      </div>
+      {error && <p className="db-error">{error}</p>}
+    </div>
+  );
+}
+
 export default function BackendStudio({
   projectId,
   projectName,
   tables,
   initialRoutes,
   initialLogs,
+  initialEnvVars,
+  initialFunctions,
+  initialUsers,
+  initialRoles,
+  initialMiddleware,
+  docs,
 }: {
   projectId: string;
   projectName: string;
   tables: TableOption[];
   initialRoutes: BackendRoute[];
   initialLogs: BackendLog[];
+  initialEnvVars: EnvVarSummary[];
+  initialFunctions: BackendFunction[];
+  initialUsers: AppUser[];
+  initialRoles: AppRole[];
+  initialMiddleware: BackendMiddleware[];
+  docs: ProjectDocs;
 }) {
+  const [view, setView] = useState<StudioView>("api");
   const [routes, setRoutes] = useState(initialRoutes);
   const [logs, setLogs] = useState(initialLogs);
+  const [envVars, setEnvVars] = useState(initialEnvVars);
+  const [envKey, setEnvKey] = useState("");
+  const [envValue, setEnvValue] = useState("");
+  const [envEnvironment, setEnvEnvironment] =
+    useState<EnvEnvironment>("development");
+  const [envBusy, setEnvBusy] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(
     initialRoutes[0]?.id ?? null,
   );
@@ -52,6 +176,7 @@ export default function BackendStudio({
   const [path, setPath] = useState("/products");
   const [tableId, setTableId] = useState(tables[0]?.id ?? "");
   const [operation, setOperation] = useState<BackendOperation>("list");
+  const [access, setAccess] = useState<BackendAccess>("public");
   const [creating, setCreating] = useState(false);
 
   // Console de test
@@ -76,6 +201,59 @@ export default function BackendStudio({
     }
   }, [projectId]);
 
+  const saveEnv = async () => {
+    if (envBusy || !envKey.trim() || !envValue) return;
+    setEnvBusy(true);
+    setError(null);
+    try {
+      const response = await fetch(`/api/studio/backend/${projectId}/env`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          key: envKey,
+          value: envValue,
+          environment: envEnvironment,
+        }),
+      });
+      const data = (await response.json()) as {
+        envVar?: EnvVarSummary;
+        message?: string;
+      };
+      if (!response.ok || !data.envVar) {
+        throw new Error(data.message ?? "Could not save");
+      }
+      const saved = data.envVar;
+      setEnvVars((list) => [
+        ...list.filter((item) => item.id !== saved.id),
+        saved,
+      ]);
+      setEnvKey("");
+      setEnvValue("");
+    } catch (envError) {
+      setError(
+        envError instanceof Error ? envError.message : "Could not save",
+      );
+    } finally {
+      setEnvBusy(false);
+    }
+  };
+
+  const removeEnv = async (id: string) => {
+    if (!window.confirm("Delete this environment variable?")) return;
+    try {
+      const response = await fetch(
+        `/api/studio/backend/${projectId}/env/${id}`,
+        { method: "DELETE" },
+      );
+      if (!response.ok) throw new Error("Could not delete");
+      setEnvVars((list) => list.filter((item) => item.id !== id));
+    } catch (envError) {
+      setError(
+        envError instanceof Error ? envError.message : "Could not delete",
+      );
+    }
+  };
+
   const create = async () => {
     if (creating) return;
     setCreating(true);
@@ -84,7 +262,7 @@ export default function BackendStudio({
       const response = await fetch(`/api/studio/backend/${projectId}/routes`, {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ method, path, tableId, operation }),
+        body: JSON.stringify({ method, path, tableId, operation, access }),
       });
       const data = (await response.json()) as {
         route?: BackendRoute;
@@ -239,6 +417,18 @@ export default function BackendStudio({
                   </option>
                 ))}
               </select>
+              <select
+                className="db-input"
+                value={access}
+                onChange={(event) =>
+                  setAccess(event.target.value as BackendAccess)
+                }
+                title="Who can call this endpoint"
+              >
+                <option value="public">Public</option>
+                <option value="authenticated">Authenticated</option>
+                <option value="admin">Admin only</option>
+              </select>
               <button
                 type="button"
                 className="db-btn db-btn-primary"
@@ -280,6 +470,29 @@ export default function BackendStudio({
         </aside>
 
         <section className="db-main">
+          <div className="bk-tabs">
+            {(
+              [
+                ["api", "API routes"],
+                ["functions", "Functions"],
+                ["auth", "Auth"],
+                ["middleware", "Middleware"],
+                ["docs", "Docs"],
+              ] as Array<[StudioView, string]>
+            ).map(([value, label]) => (
+              <button
+                key={value}
+                type="button"
+                className={`db-tab${view === value ? " db-tab-active" : ""}`}
+                onClick={() => setView(value)}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+
+          {view === "api" && (
+            <>
           {error && <p className="db-error">{error}</p>}
 
           {selected ? (
@@ -310,12 +523,30 @@ export default function BackendStudio({
                   <dd>{selected.operation}</dd>
                 </div>
                 <div>
+                  <dt>Access</dt>
+                  <dd>{selected.access}</dd>
+                </div>
+                <div>
                   <dt>Runtime URL</dt>
                   <dd>
                     <code>/api/app/{projectId}{selected.path}</code>
                   </dd>
                 </div>
               </dl>
+
+              <RoutePermissions
+                key={selected.id}
+                projectId={projectId}
+                route={selected}
+                roles={initialRoles}
+                onUpdated={(updated) =>
+                  setRoutes((list) =>
+                    list.map((route) =>
+                      route.id === updated.id ? updated : route,
+                    ),
+                  )
+                }
+              />
 
               <div className="bk-test">
                 <p className="db-section-label">Test this endpoint</p>
@@ -374,6 +605,85 @@ export default function BackendStudio({
           )}
 
           <div className="bk-logs">
+            <p className="db-section-label">Environment variables</p>
+            <p className="db-erd-hint">
+              Stored encrypted (AES-256-GCM) · values are never sent back to the
+              browser.
+            </p>
+            <div className="bk-env-form">
+              <select
+                className="db-input"
+                value={envEnvironment}
+                onChange={(event) =>
+                  setEnvEnvironment(event.target.value as EnvEnvironment)
+                }
+              >
+                <option value="development">development</option>
+                <option value="preview">preview</option>
+                <option value="production">production</option>
+              </select>
+              <input
+                className="db-input"
+                placeholder="DATABASE_URL"
+                value={envKey}
+                onChange={(event) => setEnvKey(event.target.value.toUpperCase())}
+              />
+              <input
+                className="db-input"
+                type="password"
+                placeholder="value"
+                value={envValue}
+                onChange={(event) => setEnvValue(event.target.value)}
+              />
+              <button
+                type="button"
+                className="db-btn db-btn-primary"
+                onClick={saveEnv}
+                disabled={envBusy}
+              >
+                {envBusy ? "Saving…" : "Save"}
+              </button>
+            </div>
+            {envVars.length ? (
+              <table className="db-table">
+                <thead>
+                  <tr>
+                    <th>Key</th>
+                    <th>Environment</th>
+                    <th>Value</th>
+                    <th>Updated</th>
+                    <th />
+                  </tr>
+                </thead>
+                <tbody>
+                  {envVars.map((envVar) => (
+                    <tr key={envVar.id}>
+                      <td>{envVar.key}</td>
+                      <td>{envVar.environment}</td>
+                      <td>
+                        <code>{envVar.maskedValue}</code>
+                      </td>
+                      <td>{new Date(envVar.updatedAt).toLocaleDateString()}</td>
+                      <td className="db-cell-actions">
+                        <button
+                          type="button"
+                          className="db-icon-btn db-icon-danger"
+                          title="Delete"
+                          onClick={() => removeEnv(envVar.id)}
+                        >
+                          ✕
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            ) : (
+              <p className="db-empty">No environment variable yet.</p>
+            )}
+          </div>
+
+          <div className="bk-logs">
             <p className="db-section-label">Recent executions</p>
             {logs.length ? (
               <table className="db-table">
@@ -402,6 +712,31 @@ export default function BackendStudio({
               <p className="db-empty">No execution yet.</p>
             )}
           </div>
+            </>
+          )}
+
+          {view === "functions" && (
+            <FunctionBuilder
+              projectId={projectId}
+              initialFunctions={initialFunctions}
+            />
+          )}
+          {view === "auth" && (
+            <AuthBuilder
+              projectId={projectId}
+              initialUsers={initialUsers}
+              initialRoles={initialRoles}
+            />
+          )}
+          {view === "middleware" && (
+            <MiddlewareBuilder
+              projectId={projectId}
+              initialMiddleware={initialMiddleware}
+            />
+          )}
+          {view === "docs" && (
+            <DocsView projectId={projectId} docs={docs} />
+          )}
         </section>
       </div>
     </div>

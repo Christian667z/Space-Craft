@@ -10,15 +10,15 @@ type Context = { params: Promise<{ id: string }> };
 
 export async function GET(_request: Request, context: Context) {
   const { id } = await context.params;
-  const template = getTemplate(id);
+  const template = await getTemplate(id);
   if (!template) {
     return Response.json({ error: "Not found" }, { status: 404 });
   }
   const session = await auth();
   const owner = session?.user?.email ?? null;
-  const admin = isAdmin(owner);
-  const purchased = owner ? hasPurchased(owner, id) : false;
-  const canUse = canUseTemplate(owner, template, admin);
+  const admin = await isAdmin(owner);
+  const purchased = owner ? await hasPurchased(owner, id) : false;
+  const canUse = await canUseTemplate(owner, template, admin);
 
   if (template.status !== "approved" && !admin && owner !== template.creator) {
     return Response.json({ error: "Not found" }, { status: 404 });

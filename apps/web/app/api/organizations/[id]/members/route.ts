@@ -14,7 +14,7 @@ export async function POST(request: Request, context: Context) {
     return Response.json({ error: "Unauthorized" }, { status: 401 });
   }
   const { id } = await context.params;
-  const organization = getOrganization(id);
+  const organization = await getOrganization(id);
   if (!organization) {
     return Response.json({ error: "Not found" }, { status: 404 });
   }
@@ -29,8 +29,8 @@ export async function POST(request: Request, context: Context) {
   }
 
   // Sièges limités par le plan du propriétaire de l'organisation.
-  const seats = limitsFor(getEffectivePlanId(organization.owner)).teamSeats;
-  const members = listMembers(id);
+  const seats = limitsFor(await getEffectivePlanId(organization.owner)).teamSeats;
+  const members = await listMembers(id);
   const alreadyMember = members.some((member) => member.member === email);
   if (!alreadyMember && members.length >= seats) {
     return Response.json(
@@ -42,7 +42,7 @@ export async function POST(request: Request, context: Context) {
     );
   }
   try {
-    addMember(id, owner, email, role);
+    await addMember(id, owner, email, role);
     return Response.json({ ok: true });
   } catch (error) {
     return Response.json(
@@ -67,7 +67,7 @@ export async function DELETE(request: Request, context: Context) {
     return Response.json({ error: "Invalid email" }, { status: 400 });
   }
   try {
-    removeMember(id, owner, email);
+    await removeMember(id, owner, email);
     return Response.json({ ok: true });
   } catch (error) {
     return Response.json(

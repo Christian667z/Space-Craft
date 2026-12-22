@@ -3,6 +3,7 @@ import { studioErrorResponse } from "@/lib/studio-database";
 import {
   createRoute,
   listRoutes,
+  type BackendAccess,
   type BackendMethod,
   type BackendOperation,
 } from "@/lib/studio-backend";
@@ -31,6 +32,8 @@ export async function POST(request: Request, context: Context) {
     path?: string;
     tableId?: string;
     operation?: BackendOperation;
+    access?: BackendAccess;
+    requiredRole?: string | null;
   } | null;
   try {
     const route = await createRoute(owner, projectId, {
@@ -38,6 +41,8 @@ export async function POST(request: Request, context: Context) {
       path: body?.path ?? "",
       tableId: body?.tableId ?? "",
       operation: body?.operation ?? "list",
+      access: body?.access,
+      requiredRole: body?.requiredRole,
     });
     return Response.json({ route }, { status: 201 });
   } catch (error) {

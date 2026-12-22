@@ -7,7 +7,7 @@ export async function GET() {
   if (!owner) {
     return Response.json({ error: "Unauthorized" }, { status: 401 });
   }
-  return Response.json({ organizations: listOrganizations(owner) });
+  return Response.json({ organizations: await listOrganizations(owner) });
 }
 
 export async function POST(request: Request) {
@@ -26,5 +26,8 @@ export async function POST(request: Request) {
       { status: 400 },
     );
   }
-  return Response.json({ organization: createOrganization(owner, name) }, { status: 201 });
+  return Response.json(
+    { organization: await createOrganization(owner, name) },
+    { status: 201 },
+  );
 }

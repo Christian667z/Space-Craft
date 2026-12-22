@@ -1,18 +1,22 @@
 import { createHash, randomBytes } from "node:crypto";
 import bcrypt from "bcryptjs";
-import { getDatabase } from "./db";
+import { getDb } from "./db";
 
 /** Enregistre le compte la première fois qu'on le voit (date d'inscription réelle). */
-export function ensureUser(email: string): void {
-  getDatabase()
-    .prepare("INSERT OR IGNORE INTO users (email, created_at) VALUES (?, ?)")
-    .run(email.toLowerCase(), new Date().toISOString());
+export async function ensureUser(email: string): Promise<void> {
+  const db = await getDb();
+  await db.run(
+    "INSERT INTO users (email, created_at) VALUES (?, ?) ON CONFLICT(email) DO NOTHING",
+    [email.toLowerCase(), new Date().toISOString()],
+  );
 }
 
-export function getUserCreatedAt(email: string): string | undefined {
-  const row = getDatabase()
-    .prepare("SELECT created_at FROM users WHERE email = ?")
-    .get(email.toLowerCase()) as { created_at: string } | undefined;
+export async function getUserCreatedAt(email: string): Promise<string | undefined> {
+  const db = await getDb();
+  const row = await db.get<{ created_at: string }>(
+    "SELECT created_at FROM users WHERE email = ?",
+    [email.toLowerCase()],
+  );
   return row?.created_at;
 }
 
@@ -23,19 +27,17 @@ export type UserRecord = {
   emailVerifiedAt?: string;
 };
 
-export function getUser(email: string): UserRecord | undefined {
-  const row = getDatabase()
-    .prepare(
-      "SELECT email, created_at, password_hash, email_verified_at FROM users WHERE email = ?",
-    )
-    .get(email.toLowerCase()) as
-    | {
-        email: string;
-        created_at: string;
-        password_hash: string | null;
-        email_verified_at: string | null;
-      }
-    | undefined;
+export async function getUser(email: string): Promise<UserRecord | undefined> {
+  const db = await getDb();
+  const row = await db.get<{
+    email: string;
+    created_at: string;
+    password_hash: string | null;
+    email_verified_at: string | null;
+  }>(
+    "SELECT email, created_at, password_hash, email_verified_at FROM users WHERE email = ?",
+    [email.toLowerCase()],
+  );
   if (!row) return undefined;
   return {
     email: row.email,
@@ -51,80 +53,82 @@ export async function setUserPassword(
   password: string,
 ): Promise<void> {
   const normalized = email.toLowerCase();
-  ensureUser(normalized);
+  await ensureUser(normalized);
   const hash = await bcrypt.hash(password, 12);
-  getDatabase()
-    .prepare("UPDATE users SET password_hash = ? WHERE email = ?")
-    .run(hash, normalized);
+  const db = await getDb();
+  await db.run("UPDATE users SET password_hash = ? WHERE email = ?", [
+    hash,
+    normalized,
+  ]);
 }
 
 export async function verifyPassword(
   email: string,
   password: string,
 ): Promise<boolean> {
-  const user = getUser(email);
+  const user = await getUser(email);
   if (!user?.passwordHash) return false;
   return bcrypt.compare(password, user.passwordHash);
 }
 
-export function hasPassword(email: string): boolean {
-  return Boolean(getUser(email)?.passwordHash);
+export async function hasPassword(email: string): Promise<boolean> {
+  return Boolean((await getUser(email))?.passwordHash);
 }
 
 // ---------- Vérification d'email ----------
 
-export function markEmailVerified(email: string): void {
+export async function markEmailVerified(email: string): Promise<void> {
   const normalized = email.toLowerCase();
-  ensureUser(normalized);
-  getDatabase()
-    .prepare(
-      "UPDATE users SET email_verified_at = COALESCE(email_verified_at, ?) WHERE email = ?",
-    )
-    .run(new Date().toISOString(), normalized);
+  await ensureUser(normalized);
+  const db = await getDb();
+  await db.run(
+    "UPDATE users SET email_verified_at = COALESCE(email_verified_at, ?) WHERE email = ?",
+    [new Date().toISOString(), normalized],
+  );
 }
 
-export function isEmailVerified(email: string): boolean {
-  return Boolean(getUser(email)?.emailVerifiedAt);
+export async function isEmailVerified(email: string): Promise<boolean> {
+  return Boolean((await getUser(email))?.emailVerifiedAt);
 }
 
 /** Jeton de vérification (24 h, usage unique), stocké haché. */
-export function createVerificationToken(email: string): string {
+export async function createVerificationToken(email: string): Promise<string> {
   const token = randomBytes(32).toString("hex");
   const now = new Date();
-  getDatabase()
-    .prepare(
-      "INSERT INTO email_verification_tokens (token, owner, expires_at, created_at) VALUES (?, ?, ?, ?)",
-    )
-    .run(
+  const db = await getDb();
+  await db.run(
+    "INSERT INTO email_verification_tokens (token, owner, expires_at, created_at) VALUES (?, ?, ?, ?)",
+    [
       hashToken(token),
       email.toLowerCase(),
       new Date(now.getTime() + 24 * 60 * 60 * 1000).toISOString(),
       now.toISOString(),
-    );
+    ],
+  );
   return token;
 }
 
-export function verifyEmailToken(token: string): boolean {
-  const database = getDatabase();
+export async function verifyEmailToken(token: string): Promise<boolean> {
+  const db = await getDb();
   const hash = hashToken(token);
-  const row = database
-    .prepare(
-      "SELECT owner, expires_at, used_at FROM email_verification_tokens WHERE token = ?",
-    )
-    .get(hash) as
-    | { owner: string; expires_at: string; used_at: string | null }
-    | undefined;
+  const row = await db.get<{
+    owner: string;
+    expires_at: string;
+    used_at: string | null;
+  }>(
+    "SELECT owner, expires_at, used_at FROM email_verification_tokens WHERE token = ?",
+    [hash],
+  );
   if (!row || row.used_at || Date.parse(row.expires_at) < Date.now()) {
     return false;
   }
   // Consommation atomique : un seul gagnant même en cas de requêtes simultanées.
-  const claimed = database
-    .prepare(
-      "UPDATE email_verification_tokens SET used_at = ? WHERE token = ? AND used_at IS NULL",
-    )
-    .run(new Date().toISOString(), hash);
-  if (Number(claimed.changes) !== 1) return false;
-  markEmailVerified(row.owner);
+  const claimed = await db.run(
+    "UPDATE email_verification_tokens SET used_at = ? WHERE token = ? AND used_at IS NULL",
+    [new Date().toISOString(), hash],
+  );
+  if (claimed.changes !== 1) return false;
+  await markEmailVerified(row.owner);
   return true;
 }
 
@@ -138,26 +142,24 @@ function hashToken(token: string): string {
  * Jeton de réinitialisation (1 heure, usage unique), stocké HACHÉ.
  * Une nouvelle demande invalide les anciens jetons.
  */
-export function createResetToken(email: string): string {
-  const database = getDatabase();
+export async function createResetToken(email: string): Promise<string> {
+  const db = await getDb();
   const owner = email.toLowerCase();
-  database
-    .prepare(
-      "UPDATE password_reset_tokens SET used_at = ? WHERE owner = ? AND used_at IS NULL",
-    )
-    .run(new Date().toISOString(), owner);
+  await db.run(
+    "UPDATE password_reset_tokens SET used_at = ? WHERE owner = ? AND used_at IS NULL",
+    [new Date().toISOString(), owner],
+  );
   const token = randomBytes(32).toString("hex");
   const now = new Date();
-  database
-    .prepare(
-      "INSERT INTO password_reset_tokens (token, owner, expires_at, hashed, created_at) VALUES (?, ?, ?, 1, ?)",
-    )
-    .run(
+  await db.run(
+    "INSERT INTO password_reset_tokens (token, owner, expires_at, hashed, created_at) VALUES (?, ?, ?, 1, ?)",
+    [
       hashToken(token),
       owner,
       new Date(now.getTime() + 60 * 60 * 1000).toISOString(),
       now.toISOString(),
-    );
+    ],
+  );
   return token;
 }
 
@@ -170,24 +172,24 @@ export async function consumeResetToken(
   token: string,
   newPassword: string,
 ): Promise<boolean> {
-  const database = getDatabase();
+  const db = await getDb();
   const hash = hashToken(token);
-  const row = database
-    .prepare(
-      "SELECT owner, expires_at, used_at FROM password_reset_tokens WHERE token = ?",
-    )
-    .get(hash) as
-    | { owner: string; expires_at: string; used_at: string | null }
-    | undefined;
+  const row = await db.get<{
+    owner: string;
+    expires_at: string;
+    used_at: string | null;
+  }>(
+    "SELECT owner, expires_at, used_at FROM password_reset_tokens WHERE token = ?",
+    [hash],
+  );
   if (!row || row.used_at || Date.parse(row.expires_at) < Date.now()) {
     return false;
   }
-  const claimed = database
-    .prepare(
-      "UPDATE password_reset_tokens SET used_at = ? WHERE token = ? AND used_at IS NULL",
-    )
-    .run(new Date().toISOString(), hash);
-  if (Number(claimed.changes) !== 1) return false;
+  const claimed = await db.run(
+    "UPDATE password_reset_tokens SET used_at = ? WHERE token = ? AND used_at IS NULL",
+    [new Date().toISOString(), hash],
+  );
+  if (claimed.changes !== 1) return false;
   await setUserPassword(row.owner, newPassword);
   return true;
 }

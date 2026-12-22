@@ -128,7 +128,7 @@ const faqs = [
 export default async function Home() {
   const session = await auth();
   const owner = session?.user?.email ?? null;
-  const profile = owner ? getProfile(owner) : undefined;
+  const profile = owner ? await getProfile(owner) : undefined;
   const name =
     profile?.displayName ||
     session?.user?.name ||
@@ -157,7 +157,7 @@ export default async function Home() {
             <a href="#features">Features</a>
             <a href="#pricing">Pricing</a>
             <a href="#faq">FAQ</a>
-            <a href="/marketplace">Marketplace</a>
+            <Link href="/marketplace">Marketplace</Link>
             <a href="/studio">Studio</a>
           </nav>
           <div className="header-actions">
@@ -288,9 +288,9 @@ export default async function Home() {
                   make it <span className="hl">yours</span>.
                 </h2>
               </div>
-              <a className="btn btn-ghost btn-sm" href="/marketplace">
+              <Link className="btn btn-ghost btn-sm" href="/marketplace">
                 Explore marketplace ↗
-              </a>
+              </Link>
             </div>
             <div className="templates-grid">
               {templates.map((template) => (

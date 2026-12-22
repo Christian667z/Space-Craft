@@ -85,9 +85,10 @@ apps/web/lib/
 - Exploration : recherche, tri, pagination, comptage réel.
 - API par projet : `/api/studio/database/[projectId]/tables…`.
 
-Ce qui n'est pas encore là (honnêtement) : éditeur SQL avancé, migrations
-automatiques de schéma, ERD drag & drop. Les relations existent au niveau
-données (`reference`) et seront visualisées dans une phase suivante.
+Ce qui est encore limité (honnêtement) : l'éditeur SQL exécute uniquement des
+SELECT en lecture seule (pas de DDL), et les migrations sont des diffs de schéma
+logique prévisualisés puis appliqués - pas encore de génération DDL réversible
+vers PostgreSQL.
 
 ## 5. Backend Studio (phases suivantes)
 
@@ -109,10 +110,30 @@ données (`reference`) et seront visualisées dans une phase suivante.
 |---|---|---|
 | 0 | Audit + architecture | Fait (ce document) |
 | 1 | Fondations partagées (contexte projet, permissions, persistance) | Fait (étends les libs existantes) |
-| 2 | Database Studio | Fait (v1 réelle, voir section 4) |
-| 3 | Backend Studio | À venir |
+| 2 | Database Studio | Fait v1 + ERD interactif, édition inline, import avec mapping, aperçu des migrations |
+| 3 | Backend Studio | Fait v1 + Function Builder (sandbox réelle), Authentication Builder (identités, sessions, rôles), middleware, docs/OpenAPI, permissions par endpoint |
 | 4 | Automation Studio | À venir |
-| 5 | Intégration des 4 studios (binding, événements) | À venir |
+| 5 | Intégration des 4 studios (binding, événements) | Design ↔ Backend fait (bindings API/formulaire, repeater, visibilité conditionnelle, états loading/success/error, contrôle des dépendances) |
 | 6 | Runtime et publication dynamique | À venir |
 
 Chaque phase est livrée fonctionnelle et testée avant la suivante.
+
+## 8. État détaillé (dernier passage)
+
+- **Database Studio** : tables typées, enregistrements validés, SQL lecture seule,
+  migrations avec historique/rollback et **prévisualisation avant application**,
+  ERD interactif (déplacement, zoom, création/modification/suppression de relations),
+  édition inline des cellules, import CSV/JSON avec aperçu et mapping, clé primaire
+  et index dans les builders.
+- **Backend Studio** : routes CRUD, runtime réel avec journal, variables
+  d'environnement chiffrées, **fonctions JavaScript en sandbox** (worker + VM,
+  timeout, limites mémoire), **authentification applicative** (utilisateurs,
+  sessions par jeton, rôles), **middleware** (CORS, en-têtes, rate limit, auth),
+  **documentation générée** et export **OpenAPI 3.1**, permissions par endpoint
+  (`access` + `requiredRole`).
+- **Persistance** : SQLite en développement ; **PostgreSQL en production
+  derrière la même interface asynchrone** (`Db`) - pool de connexions,
+  transactions, migrations versionnées, sauvegarde / restauration et migration
+  des données SQLite → PostgreSQL. Toute la suite de tests est rejouée sur
+  PostgreSQL réel (PGlite) - voir `db/MIGRATION.md`.
+

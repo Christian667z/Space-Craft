@@ -12,12 +12,17 @@
     "build": "pnpm -r build",
     "build:packages": "pnpm -r --filter \"./packages/*\" build",
     "typecheck": "pnpm -r typecheck",
+    "lint": "pnpm --filter @spacecraft/web lint",
     "test": "vitest run",
     "test:watch": "vitest",
+    "test:postgres": "vitest run --config vitest.postgres.config.ts",
     "demo": "pnpm --filter @spacecraft/generator demo",
     "dev:web": "pnpm --filter @spacecraft/web dev"
   },
   "devDependencies": {
+    "@eslint/eslintrc": "^3.3.7",
+    "eslint": "^9.39.5",
+    "eslint-config-next": "^15.5.31",
     "vitest": "^5.1.2"
   }
 }
