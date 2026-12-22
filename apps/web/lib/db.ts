@@ -185,6 +185,32 @@ export function getDatabase(): DatabaseSync {
     );
     CREATE INDEX IF NOT EXISTS studio_records_table_idx ON studio_records(table_id);
 
+    -- Backend Studio : routes API du projet et journal d'exécution.
+    CREATE TABLE IF NOT EXISTS backend_routes (
+      id TEXT PRIMARY KEY,
+      project_id TEXT NOT NULL,
+      method TEXT NOT NULL,
+      path TEXT NOT NULL,
+      table_id TEXT,
+      operation TEXT NOT NULL,
+      auth_required INTEGER NOT NULL DEFAULT 0,
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    );
+    CREATE UNIQUE INDEX IF NOT EXISTS backend_routes_unique_idx
+      ON backend_routes(project_id, method, path);
+
+    CREATE TABLE IF NOT EXISTS backend_logs (
+      id TEXT PRIMARY KEY,
+      project_id TEXT NOT NULL,
+      method TEXT NOT NULL,
+      path TEXT NOT NULL,
+      status INTEGER NOT NULL,
+      duration_ms INTEGER NOT NULL,
+      created_at TEXT NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS backend_logs_project_idx ON backend_logs(project_id);
+
     CREATE TABLE IF NOT EXISTS password_reset_tokens (
       token TEXT PRIMARY KEY,
       owner TEXT NOT NULL,

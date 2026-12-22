@@ -147,6 +147,27 @@ export async function canWriteProject(
   return membership?.role === "owner" || membership?.role === "admin";
 }
 
+/** Lecture interne par identifiant (runtime applicatif, jobs). */
+export function getProjectById(id: string): {
+  id: string;
+  owner: string;
+  orgId?: string;
+  name: string;
+} | undefined {
+  const row = getDatabase()
+    .prepare("SELECT id, owner, org_id, name FROM projects WHERE id = ?")
+    .get(id) as
+    | { id: string; owner: string; org_id: string | null; name: string }
+    | undefined;
+  if (!row) return undefined;
+  return {
+    id: row.id,
+    owner: row.owner,
+    orgId: row.org_id ?? undefined,
+    name: row.name,
+  };
+}
+
 export async function countOwnedProjects(owner: string): Promise<number> {
   const row = getDatabase()
     .prepare("SELECT COUNT(*) AS n FROM projects WHERE owner = ?")

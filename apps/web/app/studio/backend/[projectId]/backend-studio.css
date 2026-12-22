@@ -1,0 +1,162 @@
+/* ============================================
+   Space Craft - Backend Studio
+   (complète database-studio.css, même thème)
+   ============================================ */
+
+.bk-form {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px;
+  border-bottom: 1px solid var(--db-border);
+}
+
+.bk-route-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+}
+
+.bk-method {
+  flex-shrink: 0;
+  padding: 1px 7px;
+  border-radius: 4px;
+  font-family: var(--font-mono);
+  font-size: 0.6rem;
+  font-style: normal;
+  font-weight: 800;
+}
+
+.bk-method-get {
+  background: rgba(47, 155, 255, 0.18);
+  color: #6bb6ff;
+}
+
+.bk-method-post {
+  background: rgba(40, 199, 111, 0.18);
+  color: #4ade80;
+}
+
+.bk-method-patch {
+  background: rgba(198, 251, 0, 0.16);
+  color: var(--db-yellow);
+}
+
+.bk-method-delete {
+  background: rgba(244, 41, 2, 0.16);
+  color: #ff6a4d;
+}
+
+.bk-details {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 1px;
+  margin: 0 0 20px;
+  border: 1px solid var(--db-border);
+  border-radius: 10px;
+  overflow: hidden;
+  background: var(--db-border);
+}
+
+.bk-details div {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 12px 14px;
+  background: var(--db-panel);
+}
+
+.bk-details dt {
+  font-family: var(--font-mono);
+  font-size: 0.6rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--db-muted);
+}
+
+.bk-details dd {
+  margin: 0;
+  font-size: 0.84rem;
+  font-weight: 600;
+}
+
+.bk-details code {
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  color: var(--db-yellow);
+}
+
+.bk-test {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: flex-start;
+  margin-bottom: 18px;
+}
+
+.bk-test .db-input {
+  width: 100%;
+  max-width: 480px;
+}
+
+.bk-body-input {
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  resize: vertical;
+}
+
+.bk-response {
+  margin-bottom: 22px;
+  border: 1px solid var(--db-border);
+  border-radius: 10px;
+  overflow: hidden;
+  background: #0f0f14;
+}
+
+.bk-response-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--db-border);
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  color: var(--db-muted);
+}
+
+.bk-status {
+  padding: 1px 9px;
+  border-radius: 999px;
+  font-weight: 800;
+}
+
+.bk-status-ok {
+  background: rgba(40, 199, 111, 0.18);
+  color: #4ade80;
+}
+
+.bk-status-error {
+  background: rgba(244, 41, 2, 0.16);
+  color: #ff6a4d;
+}
+
+.bk-response pre {
+  margin: 0;
+  padding: 12px 14px;
+  max-height: 300px;
+  overflow: auto;
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  line-height: 1.6;
+  color: var(--db-text);
+}
+
+.bk-logs {
+  margin-top: 32px;
+}

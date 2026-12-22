@@ -482,6 +482,19 @@ export async function listRecords(
   };
 }
 
+export async function getRecord(
+  owner: string,
+  projectId: string,
+  tableId: string,
+  recordId: string,
+): Promise<StudioRecord | undefined> {
+  await requireProject(owner, projectId);
+  const row = getDatabase()
+    .prepare("SELECT * FROM studio_records WHERE id = ? AND table_id = ?")
+    .get(recordId, tableId) as RecordRow | undefined;
+  return row ? rowToRecord(row) : undefined;
+}
+
 export async function createRecord(
   owner: string,
   projectId: string,
