@@ -327,6 +327,144 @@ body{
   animation:none !important;
 }
 .seek .hint{display:none}
+
+/* ── Studio v2 · mockup fidèle au vrai éditeur ───────────── */
+.studio .browser{
+  width:1240px; height:700px;
+  background:#141417; color:#e8e8ec; border-radius:18px;
+}
+.studio .bbar{height:40px;background:#1b1b20;border-bottom:1px solid #26262c;gap:12px;padding:0 16px}
+.studio .bbar .dot{width:9px;height:9px}
+.studio .bbar .url{
+  flex:1; max-width:520px; margin:0 auto;
+  background:#131316; border:1px solid #2a2a31; color:#8b8b96;
+  font-size:11.5px; padding:4px 12px;
+}
+.app{height:calc(100% - 40px);display:flex;flex-direction:column;background:#141417;font-family:Inter,system-ui,sans-serif}
+
+/* barre d'outils de l'app */
+.appbar{
+  height:48px; flex:none; display:flex; align-items:center; gap:12px;
+  padding:0 14px; background:#17171b; border-bottom:1px solid #26262c;
+  white-space:nowrap;
+}
+.app-brand{display:flex;align-items:center;gap:8px;font-family:'Space Grotesk';font-weight:700;font-size:13px;letter-spacing:-.01em}
+.app-brand svg{width:20px;height:18px}
+.app-brand b{color:var(--lime);font-weight:700}
+.project{font-size:11px;color:#8b8b96}
+.devices{display:flex;gap:2px;background:#101013;border:1px solid #26262c;border-radius:9px;padding:3px;margin-left:auto}
+.device{font-size:10.5px;font-weight:600;color:#9a9aa4;padding:4px 10px;border-radius:6px;transition:.3s}
+.device.on{background:var(--lime);color:var(--ink)}
+.app-actions{margin-left:auto;display:flex;align-items:center;gap:9px;font-size:10.5px}
+.saved{color:#8b8b96;display:flex;align-items:center;gap:5px}
+.saved i{color:var(--lime);font-style:normal}
+.icon-btn{color:#9a9aa4;font-size:13px}
+.abtn{color:#dcdce2;font-weight:600}
+.abtn.red{background:var(--red);color:#fff;padding:6px 11px;border-radius:7px}
+.abtn.line{border:1px solid #35353d;padding:5px 10px;border-radius:7px}
+.studio.published .abtn.red{animation:press .4s ease}
+.studio.export-hover #export-btn{
+  background:var(--lime); color:var(--ink); border-color:var(--lime);
+  box-shadow:0 0 18px rgba(198,251,0,.35);
+}
+
+/* corps : 3 panneaux */
+.app-body{flex:1;min-height:0;display:grid;grid-template-columns:236px 1fr 284px}
+.lpanel{
+  background:#101013; border-right:1px solid #26262c;
+  padding:12px 12px 16px; overflow:hidden;
+  display:flex; flex-direction:column; gap:10px;
+}
+.ltabs{display:flex;gap:14px;font-size:11px;font-weight:600;color:#8b8b96;border-bottom:1px solid #26262c;padding-bottom:9px}
+.ltabs .on{color:#fff;position:relative}
+.ltabs .on::after{content:'';position:absolute;left:0;right:0;bottom:-10px;height:2px;background:var(--lime)}
+.search{background:#17171b;border:1px solid #2a2a31;border-radius:7px;padding:7px 9px;font-size:10px;color:#74747f}
+.l-label{font-size:8.5px;letter-spacing:.22em;text-transform:uppercase;color:#74747f;margin-top:2px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.satool{
+  background:#17171b; border:1px solid #26262c; border-radius:8px;
+  padding:8px; font-size:9.5px; font-weight:600; color:#c9c9d2;
+  display:flex; flex-direction:column; gap:6px; line-height:1.25;
+  transition:.25s;
+}
+.satool .ic{font-size:11px;color:#9a9aa4;line-height:1}
+.studio.pick-hero #sec-hero{border-color:var(--lime);box-shadow:0 0 0 2px rgba(198,251,0,.18)}
+.studio.pick-hero #sec-hero .ic{color:var(--lime)}
+
+/* canvas central */
+.ccenter{background:#e9e9ec;display:flex;flex-direction:column;min-width:0;position:relative}
+.page-tabs{height:40px;flex:none;display:flex;align-items:center;gap:8px;padding:0 16px;color:var(--ink)}
+.ptab{font-size:10.5px;font-weight:600;padding:4px 10px;border-radius:6px;color:#5b5b66}
+.ptab.on{background:#fff;color:var(--ink);box-shadow:0 2px 8px rgba(17,17,20,.12)}
+.cwrap{
+  flex:1; min-height:0; overflow:hidden; padding:0 18px 18px;
+  background-image:radial-gradient(circle,#cfcfd6 1px,transparent 1.2px);
+  background-size:16px 16px;
+  display:flex; justify-content:center;
+}
+.site{
+  width:100%; max-width:560px; background:#fff; color:var(--ink);
+  box-shadow:0 10px 34px rgba(17,17,20,.16);
+  display:flex; flex-direction:column; overflow:hidden;
+  transition:max-width .65s cubic-bezier(.2,.9,.25,1);
+}
+.studio.mobile .site{max-width:320px}
+.site-nav{height:42px;flex:none;display:flex;align-items:center;gap:16px;padding:0 18px;font-size:10px;background:#fff}
+.site-nav b{font-family:'Space Grotesk';font-size:12px;margin-right:auto}
+.site-nav span{color:#5b5b66}
+.site-hero{background:#0d0d0f;color:#fff;text-align:center;padding:34px 24px 32px;position:relative}
+.site-hero h3{font-family:'Space Grotesk';font-size:44px;letter-spacing:-.03em;line-height:1}
+.site-hero p{font-size:10.5px;color:#cfcfd6;margin:10px 0 16px}
+.whatsapp{display:inline-block;background:var(--lime);color:var(--ink);font-weight:700;font-size:10px;padding:8px 16px;border-radius:20px}
+.studio.pick-hero .site-hero{outline:2px solid var(--lime);outline-offset:-2px}
+.sel-label{
+  position:absolute; top:0; left:0; background:var(--lime); color:var(--ink);
+  font-size:8.5px; font-weight:700; padding:2px 6px; border-radius:0 0 4px 0;
+  opacity:0; transition:.3s;
+}
+.studio.pick-hero .sel-label{opacity:1}
+.site-menu{padding:20px 22px 18px;background:#fff}
+.site-menu h4{font-family:'Space Grotesk';font-size:24px;letter-spacing:-.02em}
+.dish-row{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}
+.dish{background:#fff;border:1px solid #ececf1;border-radius:8px;padding:8px}
+.dish-img{height:52px;border-radius:5px;background:linear-gradient(135deg,#e6e6ec,#f4f4f7);margin-bottom:7px}
+.dish b{display:block;font-size:9px}
+.dish span{font-size:8.5px;color:#6b6b76}
+.studio.mobile .dish-row{grid-template-columns:1fr}
+.studio.mobile .dish{display:flex;align-items:center;gap:8px}
+.studio.mobile .dish-img{width:44px;height:34px;margin:0;flex:none}
+.site-foot{background:#0d0d0f;color:#8b8b96;font-size:8.5px;text-align:center;padding:8px}
+
+/* panneau droit */
+.rpanel{background:#101013;border-left:1px solid #26262c;padding:12px 14px;overflow:hidden}
+.r-label{font-size:8.5px;letter-spacing:.22em;text-transform:uppercase;color:#74747f;margin:4px 0 8px}
+.field{margin-bottom:9px}
+.field label{display:flex;justify-content:space-between;font-size:9px;color:#9a9aa4;margin-bottom:4px}
+.field label span{color:#65656f}
+.input{background:#17171b;border:1px solid #2a2a31;border-radius:6px;padding:6px 8px;font-size:9.5px;color:#d8d8de}
+.input.muted{color:#65656f}
+.textarea{background:#17171b;border:1px solid #2a2a31;border-radius:6px;padding:6px 8px;font-size:9px;color:#c9c9d2;line-height:1.45}
+.hint-txt{font-size:9px;color:#74747f;line-height:1.45;margin:10px 0 14px}
+.theme-row{display:flex;gap:8px;margin-top:6px}
+.t-sw{width:18px;height:18px;border-radius:5px;background:var(--c);box-shadow:inset 0 0 0 1px rgba(253,253,255,.14)}
+.t-sw.on{outline:2px solid #fff;outline-offset:2px}
+
+/* toast de publication */
+.toast{
+  position:absolute; left:50%; bottom:18px; transform:translate(-50%,14px);
+  background:#1c1c22; border:1px solid #32323c; color:#fff;
+  font-size:10.5px; font-weight:600; padding:8px 14px; border-radius:9px;
+  display:flex; align-items:center; gap:7px; opacity:0;
+  transition:.4s ease; box-shadow:0 14px 40px rgba(0,0,0,.4); z-index:7;
+}
+.toast i{color:var(--lime);font-style:normal}
+.studio.published .toast{opacity:1;transform:translate(-50%,0)}
+
+/* états devices + curseur */
+.studio.mobile #dev-desktop{background:transparent;color:#9a9aa4}
+.studio.mobile #dev-mobile{background:var(--lime);color:var(--ink)}
+.studio .cursor{opacity:0;transition:transform .75s cubic-bezier(.3,.8,.3,1), opacity .3s}
+.studio.moving .cursor{opacity:1}
 </style>
 </head>
 <body>
@@ -366,45 +504,105 @@ body{
     <div class="browser">
       <div class="bbar">
         <div class="dots"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span></div>
-        <div class="url">spacecraft.studio/templates/neige</div>
+        <div class="url">localhost:3000/studio</div>
       </div>
-      <div class="bbody">
-        <aside class="side">
-          <h4>Templates</h4>
-          <div class="tpls">
-            <div class="tpl" id="tpl-1"><div class="thumb t1"></div><div class="tpl-meta"><b>Studio Punk</b><span>Landing · dark</span></div></div>
-            <div class="tpl" id="tpl-2"><div class="thumb t2"></div><div class="tpl-meta"><b>Neige</b><span>Portfolio · light</span></div></div>
-            <div class="tpl" id="tpl-3"><div class="thumb t3"></div><div class="tpl-meta"><b>Encre</b><span>SaaS · dark</span></div></div>
+      <div class="app">
+        <header class="appbar">
+          <div class="app-brand">
+            <svg viewBox="0 0 120 104"><use href="#mark"/></svg>
+            <span>Space Craft <b>Studio</b></span>
           </div>
-          <div class="side-note">Le code complet<br>est inclus.</div>
-        </aside>
-        <main class="canvas">
-          <div class="preview">
-            <div class="pv-nav">
-              <div class="pv-logo"><span class="sq"></span>Space Craft</div>
-              <div class="pv-menu"><span></span><span></span><span></span></div>
+          <div class="project">Restaurant (copy)</div>
+          <div class="devices">
+            <span class="device on" id="dev-desktop">Desktop</span>
+            <span class="device" id="dev-tablet">Tablet</span>
+            <span class="device" id="dev-mobile">Mobile</span>
+          </div>
+          <div class="app-actions">
+            <span class="saved"><i>✓</i> Saved</span>
+            <span class="icon-btn">↺</span>
+            <span class="icon-btn">↻</span>
+            <span class="abtn">Check</span>
+            <span class="abtn">Preview</span>
+            <span class="abtn">Save</span>
+            <span class="abtn red" id="publish">Publish</span>
+            <span class="abtn line" id="export-btn">Export HTML</span>
+          </div>
+        </header>
+        <div class="app-body">
+          <aside class="lpanel">
+            <div class="ltabs"><span class="on">Add</span><span>Layers</span><span>Starters</span><span>Cloud</span></div>
+            <div class="search">Search: image, gallery, hero...</div>
+            <div class="l-label">Recently used</div>
+            <div class="grid2">
+              <div class="satool"><span class="ic">◌</span>Button</div>
+              <div class="satool"><span class="ic">$</span>Pricing</div>
+              <div class="satool"><span class="ic">✉</span>Form</div>
+              <div class="satool"><span class="ic">⌘</span>Custom HTML</div>
             </div>
-            <div class="pv-hero">
-              <div class="pv-eyebrow">TEMPLATE · NEIGE</div>
-              <div class="pv-title">Ton studio,<br><em>ton style.</em></div>
-              <div class="pv-sub">Choisis un template, personnalise-le en ligne, récupère tout le code.</div>
-              <div class="pv-btn">Acheter ce template →</div>
+            <div class="l-label">Sections</div>
+            <div class="grid2">
+              <div class="satool" id="sec-hero"><span class="ic">▮</span>Hero<br>centered</div>
+              <div class="satool"><span class="ic">▮</span>Hero split</div>
+              <div class="satool"><span class="ic">▤</span>About</div>
+              <div class="satool"><span class="ic">▤</span>Services</div>
+              <div class="satool"><span class="ic">$</span>Pricing</div>
+              <div class="satool"><span class="ic">?</span>FAQ</div>
+              <div class="satool"><span class="ic">❝</span>Testimonials</div>
+              <div class="satool"><span class="ic">✉</span>Contact</div>
             </div>
-          </div>
-          <div class="swatches">
-            <span class="sw red"></span>
-            <span class="sw lime"></span>
-            <span class="sw ink"></span>
-            <span class="sw paper"></span>
-          </div>
-        </main>
+          </aside>
+          <main class="ccenter">
+            <div class="page-tabs"><span class="ptab on">Home</span><span class="ptab">+ Page</span></div>
+            <div class="cwrap">
+              <div class="site">
+                <div class="site-nav"><b>Chez Marie</b><span>Menu</span><span>Contact</span></div>
+                <div class="site-hero">
+                  <span class="sel-label">Hero centered</span>
+                  <h3>Chez Marie</h3>
+                  <p>Cuisine haïtienne authentique, préparée avec amour.</p>
+                  <span class="whatsapp">Commander sur WhatsApp</span>
+                </div>
+                <div class="site-menu">
+                  <h4>Notre menu</h4>
+                  <div class="dish-row">
+                    <div class="dish"><div class="dish-img"></div><b>Griot</b><span>750 HTG</span></div>
+                    <div class="dish"><div class="dish-img"></div><b>Poule en sauce</b><span>900 HTG</span></div>
+                    <div class="dish"><div class="dish-img"></div><b>Poisson</b><span>500 HTG</span></div>
+                  </div>
+                </div>
+                <div class="site-foot">Chez Marie · Port-au-Prince</div>
+              </div>
+            </div>
+            <div class="toast"><i>✓</i> Site publié</div>
+          </main>
+          <aside class="rpanel">
+            <div class="r-label">Page settings</div>
+            <div class="field"><label>Name</label><div class="input">Home</div></div>
+            <div class="field"><label>Path</label><div class="input">/</div></div>
+            <div class="field"><label>SEO title <span>38/60</span></label><div class="input">Chez Marie – Cuisine haïtienne</div></div>
+            <div class="field"><label>SEO description <span>77/160</span></label><div class="textarea">Griot, poul ak nwa, soup joumou – la tradition haïtienne dans votre assiette.</div></div>
+            <p class="hint-txt">Select an element on the canvas to edit its content, styles, animations and responsive visibility.</p>
+            <div class="r-label">Site settings</div>
+            <div class="field"><label>Favicon URL</label><div class="input muted">https://.../favicon.png</div></div>
+            <div class="field"><label>Social preview image</label><div class="input muted">https://.../og-image.png</div></div>
+            <div class="field"><label>Language</label><div class="input">English ▾</div></div>
+            <div class="r-label">Theme</div>
+            <div class="theme-row">
+              <span class="t-sw on" style="--c:#F42902"></span>
+              <span class="t-sw" style="--c:#C6FB00"></span>
+              <span class="t-sw" style="--c:#111114"></span>
+              <span class="t-sw" style="--c:#FDFDFF"></span>
+            </div>
+          </aside>
+        </div>
       </div>
       <svg class="cursor" width="26" height="26" viewBox="0 0 20 22">
         <path d="M2 1 L2 19 L6.5 15 L9.5 21 L12.5 19.5 L9.5 13.5 L15 13.5 Z"
               fill="#FDFDFF" stroke="#111114" stroke-width="1.4" stroke-linejoin="round"/>
       </svg>
     </div>
-    <div class="caption">Choisis · Personnalise · Récupère le code</div>
+    <div class="caption">Éditeur visuel · responsive · publication</div>
   </section>
 
   <!-- 3 · export -->
@@ -473,7 +671,7 @@ body{
   const studio = document.querySelector('.studio');
   const exportS = document.querySelector('.export');
   const endcard = document.querySelector('.endcard');
-  const LOOP = 16000;
+  const LOOP = 19000;
 
   function fit(){
     const s = Math.min(innerWidth / 1600, innerHeight / 900);
@@ -504,26 +702,29 @@ body{
     [0,     () => intro.classList.add('on')],
     [3200,  () => intro.classList.remove('on')],
     [3500,  () => studio.classList.add('on')],
-    [4500,  () => pointAt('#tpl-2 .thumb')],
-    [5000,  () => studio.classList.add('pick-tpl')],
-    [5600,  () => pointAt('.sw.lime')],
-    [6100,  () => { studio.classList.remove('c-red','c-lime');  studio.classList.add('c-lime'); }],
-    [6600,  () => pointAt('.sw.red')],
-    [7000,  () => { studio.classList.remove('c-lime','c-red');  studio.classList.add('c-red'); }],
-    [7500,  () => pointAt('.pv-btn')],
-    [7900,  () => studio.classList.add('press-cta')],
-    [8400,  () => studio.classList.remove('on')],
-    [8700,  () => exportS.classList.add('on')],
-    [9000,  () => exportS.classList.add('cta-on')],
-    [9500,  () => exportS.classList.add('press')],
-    [9800,  () => exportS.classList.add('burst')],
-    [10700, () => exportS.classList.add('chips-on')],
-    [11600, () => exportS.classList.remove('on')],
-    [11900, () => endcard.classList.add('on')],
-    [12100, () => endcard.classList.add('line1')],
-    [12600, () => endcard.classList.add('line2')],
-    [13300, () => endcard.classList.add('meta-on')],
-    [15000, () => endcard.classList.add('fade')],
+    [4600,  () => studio.classList.add('moving')],
+    [4700,  () => pointAt('#sec-hero')],
+    [5200,  () => studio.classList.add('pick-hero')],
+    [5900,  () => pointAt('#dev-mobile')],
+    [6300,  () => studio.classList.add('mobile')],
+    [7400,  () => pointAt('#dev-desktop')],
+    [7800,  () => studio.classList.remove('mobile')],
+    [8600,  () => pointAt('#publish')],
+    [9000,  () => studio.classList.add('published')],
+    [9900,  () => pointAt('#export-btn')],
+    [10300, () => studio.classList.add('export-hover')],
+    [10700, () => studio.classList.remove('on')],
+    [11000, () => exportS.classList.add('on')],
+    [11300, () => exportS.classList.add('cta-on')],
+    [11800, () => exportS.classList.add('press')],
+    [12100, () => exportS.classList.add('burst')],
+    [13000, () => exportS.classList.add('chips-on')],
+    [13900, () => exportS.classList.remove('on')],
+    [14200, () => endcard.classList.add('on')],
+    [14400, () => endcard.classList.add('line1')],
+    [14900, () => endcard.classList.add('line2')],
+    [15600, () => endcard.classList.add('meta-on')],
+    [17600, () => endcard.classList.add('fade')],
   ];
 
   let start = performance.now();

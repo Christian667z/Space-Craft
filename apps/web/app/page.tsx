@@ -65,8 +65,8 @@ const features = [
   },
   {
     n: "04",
-    title: "Pay once, keep forever",
-    text: "One-time price. Personal or commercial license. The files are yours, and they never expire.",
+    title: "Monthly, cancel anytime",
+    text: "Plans that scale with you. Your exported code stays yours, whatever happens to your subscription.",
   },
 ];
 
@@ -162,7 +162,12 @@ export default async function Home() {
           </nav>
           <div className="header-actions">
             {owner ? (
-              <Link className="header-user" href="/dashboard">
+              <Link
+                className="header-user"
+                href="/dashboard"
+                title={`${name} - open your dashboard`}
+                aria-label={`${name} - open your dashboard`}
+              >
                 {profile?.avatarUrl ? (
                   <img className="header-avatar" src={profile.avatarUrl} alt="" />
                 ) : (
@@ -170,7 +175,6 @@ export default async function Home() {
                     {initials}
                   </span>
                 )}
-                <span className="header-user-name">{name}</span>
               </Link>
             ) : (
               <a className="signin-link" href="/signin">
@@ -336,7 +340,7 @@ export default async function Home() {
             <div className="section-head section-head-invert" data-reveal>
               <p className="eyebrow">Pricing</p>
               <h2>
-                Pay once. <span className="hl">Keep forever.</span>
+                Simple pricing. <span className="hl">Scale as you ship.</span>
               </h2>
             </div>
             <PricingPlans />

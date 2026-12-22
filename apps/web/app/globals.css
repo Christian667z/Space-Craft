@@ -1161,19 +1161,26 @@ h4 {
 /* ---------- Pricing ---------- */
 .plans {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 24px;
+  /* 4 offres : 4 colonnes pour éviter la carte orpheline. */
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 18px;
 }
 
 .plan {
   position: relative;
   display: flex;
   flex-direction: column;
-  padding: 32px;
+  height: 100%;
+  padding: 26px;
   border: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: var(--radius);
   background: #1a1a20;
   color: var(--paper);
+}
+
+/* Les CTA restent alignés sur la même ligne, quelle que soit la carte. */
+.plan .btn-block {
+  margin-top: auto;
 }
 
 .plan h3 {
@@ -1224,8 +1231,16 @@ h4 {
 
 .plan-features li::before {
   content: "✓";
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: rgba(198, 251, 0, 0.16);
   color: var(--yellow);
-  font-weight: 700;
+  font-size: 0.64rem;
+  font-weight: 800;
 }
 
 .plan-featured {
@@ -1245,6 +1260,7 @@ h4 {
 }
 
 .plan-featured .plan-features li::before {
+  background: rgba(244, 41, 2, 0.1);
   color: var(--red);
 }
 
@@ -1474,9 +1490,8 @@ h4 {
     grid-template-columns: repeat(2, 1fr);
   }
 
-  .plans,
-  .steps {
-    grid-template-columns: 1fr;
+  .plans {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .footer-grid {
@@ -1522,7 +1537,8 @@ h4 {
   }
 
   .templates-grid,
-  .features-grid {
+  .features-grid,
+  .plans {
     grid-template-columns: 1fr;
   }
 
@@ -2178,18 +2194,19 @@ html.js [data-reveal].is-visible .hl::after {
 
 /* ---------- Plans glow & checks ---------- */
 .plan-featured {
+  /* Halo réduit à un anneau net + ombre très douce (le radial suit le curseur). */
+  border: 2px solid var(--yellow);
   background-image: radial-gradient(
     260px circle at var(--gx, 50%) var(--gy, 0%),
-    rgba(198, 251, 0, 0.22),
+    rgba(198, 251, 0, 0.12),
     transparent 65%
   );
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.28);
   transition: box-shadow 0.3s ease, transform 0.2s ease;
 }
 
 .plan-featured:hover {
-  box-shadow:
-    0 24px 60px rgba(0, 0, 0, 0.35),
-    0 0 0 2px rgba(198, 251, 0, 0.45);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.32);
 }
 
 .plan-features li {
