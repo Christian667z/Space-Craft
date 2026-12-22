@@ -1,0 +1,525 @@
+/* ============================================
+   Space Craft - Database Studio
+   ============================================ */
+
+.db-studio {
+  --db-bg: #0d0d11;
+  --db-panel: #111116;
+  --db-surface: #17171d;
+  --db-border: rgba(255, 255, 255, 0.08);
+  --db-text: #e8e8ee;
+  --db-muted: #8e8e9a;
+  --db-red: #f42902;
+  --db-yellow: #c6fb00;
+
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  overflow: hidden;
+  background: var(--db-bg);
+  color: var(--db-text);
+}
+
+/* ---------- Header ---------- */
+.db-header {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding: 12px 18px;
+  border-bottom: 1px solid var(--db-border);
+  background: var(--db-panel);
+  flex-shrink: 0;
+}
+
+.db-logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  color: #fff;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 1rem;
+  text-decoration: none;
+}
+
+.db-logo img {
+  border-radius: 7px;
+}
+
+.db-logo span {
+  color: var(--db-red);
+}
+
+.db-crumb {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  color: var(--db-muted);
+}
+
+.db-nav {
+  display: flex;
+  gap: 16px;
+  margin-left: auto;
+}
+
+.db-nav a {
+  color: var(--db-muted);
+  font-size: 0.78rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.db-nav a:hover {
+  color: #fff;
+}
+
+/* ---------- Body ---------- */
+.db-body {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+.db-side {
+  width: 250px;
+  flex-shrink: 0;
+  border-right: 1px solid var(--db-border);
+  background: var(--db-panel);
+  overflow-y: auto;
+}
+
+.db-side-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--db-border);
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--db-muted);
+}
+
+.db-table-list {
+  margin: 0;
+  padding: 8px;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.db-table-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  padding: 8px 10px;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--db-text);
+  font-family: var(--font-body);
+  font-size: 0.82rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.db-table-item:hover {
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.db-table-item-active {
+  background: rgba(198, 251, 0, 0.12);
+  color: var(--db-yellow);
+}
+
+.db-table-item em {
+  font-style: normal;
+  font-family: var(--font-mono);
+  font-size: 0.64rem;
+  color: var(--db-muted);
+}
+
+/* ---------- Main ---------- */
+.db-main {
+  flex: 1;
+  min-width: 0;
+  padding: 22px 26px 40px;
+  overflow-y: auto;
+}
+
+.db-main-head {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 18px;
+}
+
+.db-main-head h1 {
+  margin: 0;
+  font-size: 1.4rem;
+  letter-spacing: -0.02em;
+}
+
+.db-tabs {
+  display: inline-flex;
+  padding: 3px;
+  border: 1px solid var(--db-border);
+  border-radius: 999px;
+  background: var(--db-surface);
+}
+
+.db-tab {
+  padding: 6px 14px;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--db-muted);
+  font-family: var(--font-body);
+  font-size: 0.76rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.db-tab-active {
+  background: var(--db-yellow);
+  color: #111114;
+}
+
+/* ---------- Buttons / inputs ---------- */
+.db-btn {
+  padding: 8px 14px;
+  border: 1px solid var(--db-border);
+  border-radius: 8px;
+  background: var(--db-surface);
+  color: var(--db-text);
+  font-family: var(--font-body);
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.db-btn:hover:not(:disabled) {
+  border-color: rgba(255, 255, 255, 0.3);
+}
+
+.db-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.db-btn-primary {
+  background: var(--db-red);
+  border-color: var(--db-red);
+  color: #fff;
+}
+
+.db-btn-primary:hover:not(:disabled) {
+  background: #c91f00;
+}
+
+.db-btn-danger {
+  margin-left: auto;
+  background: transparent;
+  border-color: rgba(244, 41, 2, 0.4);
+  color: #ff6a4d;
+}
+
+.db-icon-btn {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border: 1px solid var(--db-border);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--db-text);
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+
+.db-icon-btn:hover {
+  border-color: var(--db-yellow);
+  color: var(--db-yellow);
+}
+
+.db-icon-danger:hover {
+  border-color: var(--db-red);
+  color: var(--db-red);
+}
+
+.db-input {
+  padding: 8px 11px;
+  border: 1px solid var(--db-border);
+  border-radius: 8px;
+  background: var(--db-surface);
+  color: var(--db-text);
+  font: inherit;
+  font-size: 0.82rem;
+  min-width: 0;
+}
+
+.db-input:focus {
+  outline: none;
+  border-color: var(--db-red);
+}
+
+.db-search {
+  flex: 1;
+  max-width: 320px;
+}
+
+.db-error {
+  margin: 0 0 14px;
+  padding: 9px 12px;
+  border: 1px solid rgba(244, 41, 2, 0.35);
+  border-radius: 8px;
+  background: rgba(244, 41, 2, 0.08);
+  color: #ff8a75;
+  font-size: 0.8rem;
+}
+
+.db-empty {
+  padding: 18px;
+  color: var(--db-muted);
+  font-size: 0.82rem;
+}
+
+.db-section-label {
+  margin: 14px 0 8px;
+  font-family: var(--font-mono);
+  font-size: 0.64rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--db-muted);
+}
+
+/* ---------- Toolbar / table ---------- */
+.db-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+
+.db-count {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  color: var(--db-muted);
+  margin-left: auto;
+}
+
+.db-table-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--db-border);
+  border-radius: 10px;
+  background: var(--db-panel);
+}
+
+.db-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.82rem;
+}
+
+.db-table th,
+.db-table td {
+  padding: 10px 14px;
+  text-align: left;
+  border-bottom: 1px solid var(--db-border);
+  max-width: 240px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.db-table th {
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--db-muted);
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.db-table tr:last-child td {
+  border-bottom: none;
+}
+
+.db-table tbody tr:hover td {
+  background: rgba(255, 255, 255, 0.02);
+}
+
+.db-cell-actions {
+  text-align: right;
+}
+
+.db-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  margin-top: 16px;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  color: var(--db-muted);
+}
+
+/* ---------- Schema ---------- */
+.db-columns {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.db-columns li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 9px 12px;
+  border: 1px solid var(--db-border);
+  border-radius: 8px;
+  background: var(--db-panel);
+  font-size: 0.82rem;
+}
+
+.db-columns code {
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  color: var(--db-yellow);
+}
+
+.db-type {
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+}
+
+.db-flag {
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  color: var(--db-muted);
+}
+
+.db-column-row {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.db-column-row .db-input {
+  flex: 1;
+  min-width: 90px;
+}
+
+.db-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.72rem;
+  color: var(--db-muted);
+  white-space: nowrap;
+}
+
+.db-check input {
+  accent-color: var(--db-red);
+}
+
+/* ---------- Dialog / form ---------- */
+.db-dialog-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: rgba(0, 0, 0, 0.55);
+  backdrop-filter: blur(3px);
+}
+
+.db-dialog {
+  width: 100%;
+  max-width: 760px;
+  max-height: 86vh;
+  overflow-y: auto;
+  padding: 20px;
+  border: 1px solid var(--db-border);
+  border-radius: 14px;
+  background: #15151b;
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.6);
+}
+
+.db-form-panel {
+  margin-bottom: 16px;
+  padding: 16px;
+  border: 1px solid var(--db-border);
+  border-radius: 12px;
+  background: var(--db-panel);
+}
+
+.db-form-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+  font-size: 0.9rem;
+}
+
+.db-form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 10px;
+}
+
+.db-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--db-muted);
+}
+
+.db-form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.db-columns-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.db-blank {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  padding: 80px 20px;
+  color: var(--db-muted);
+}
+
+@media (max-width: 860px) {
+  .db-side {
+    width: 190px;
+  }
+}

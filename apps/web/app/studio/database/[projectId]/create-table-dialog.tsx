@@ -1,0 +1,230 @@
+"use client";
+
+import { useState } from "react";
+import type { StudioTable, TableColumn } from "@/lib/studio-database";
+
+type ColumnDraft = {
+  key: string;
+  label: string;
+  type: TableColumn["type"];
+  required: boolean;
+  unique: boolean;
+  default: string;
+  referenceTableId: string;
+};
+
+const EMPTY: ColumnDraft = {
+  key: "",
+  label: "",
+  type: "text",
+  required: false,
+  unique: false,
+  default: "",
+  referenceTableId: "",
+};
+
+const TYPES: TableColumn["type"][] = [
+  "text",
+  "number",
+  "boolean",
+  "date",
+  "json",
+  "reference",
+];
+
+export default function CreateTableDialog({
+  tables,
+  onClose,
+  onCreate,
+}: {
+  tables: StudioTable[];
+  onClose: () => void;
+  onCreate: (name: string, columns: TableColumn[]) => Promise<void>;
+}) {
+  const [name, setName] = useState("");
+  const [columns, setColumns] = useState<ColumnDraft[]>([
+    { ...EMPTY, key: "id", label: "ID", type: "text", required: true, unique: true },
+    { ...EMPTY, key: "title", label: "Title" },
+  ]);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const update = (index: number, patch: Partial<ColumnDraft>) => {
+    setColumns((list) =>
+      list.map((column, position) =>
+        position === index ? { ...column, ...patch } : column,
+      ),
+    );
+  };
+
+  const submit = async () => {
+    if (busy) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const mapped: TableColumn[] = columns.map((column) => ({
+        key: column.key.trim(),
+        label: column.label.trim() || column.key.trim(),
+        type: column.type,
+        required: column.required,
+        unique: column.unique,
+        default: column.default || undefined,
+        reference:
+          column.type === "reference"
+            ? { tableId: column.referenceTableId, column: "id" }
+            : undefined,
+      }));
+      await onCreate(name, mapped);
+      onClose();
+    } catch (submitError) {
+      setError(
+        submitError instanceof Error ? submitError.message : "Could not create",
+      );
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="db-dialog-backdrop" onClick={onClose}>
+      <div
+        className="db-dialog"
+        role="dialog"
+        aria-modal="true"
+        aria-label="Create table"
+        onClick={(event) => event.stopPropagation()}
+      >
+        <div className="db-form-head">
+          <strong>New table</strong>
+          <button type="button" className="db-icon-btn" onClick={onClose}>
+            ✕
+          </button>
+        </div>
+
+        <label className="db-field">
+          <span>Table name</span>
+          <input
+            className="db-input"
+            value={name}
+            maxLength={50}
+            placeholder="Products"
+            onChange={(event) => setName(event.target.value)}
+          />
+        </label>
+
+        <p className="db-section-label">Columns</p>
+        <div className="db-columns-editor">
+          {columns.map((column, index) => (
+            <div className="db-column-row" key={index}>
+              <input
+                className="db-input"
+                placeholder="key (snake_case)"
+                value={column.key}
+                onChange={(event) =>
+                  update(index, { key: event.target.value.toLowerCase() })
+                }
+              />
+              <input
+                className="db-input"
+                placeholder="Label"
+                value={column.label}
+                onChange={(event) => update(index, { label: event.target.value })}
+              />
+              <select
+                className="db-input"
+                value={column.type}
+                onChange={(event) =>
+                  update(index, {
+                    type: event.target.value as TableColumn["type"],
+                  })
+                }
+              >
+                {TYPES.map((type) => (
+                  <option key={type} value={type}>
+                    {type}
+                  </option>
+                ))}
+              </select>
+              {column.type === "reference" && (
+                <select
+                  className="db-input"
+                  value={column.referenceTableId}
+                  onChange={(event) =>
+                    update(index, { referenceTableId: event.target.value })
+                  }
+                >
+                  <option value="">target table…</option>
+                  {tables.map((table) => (
+                    <option key={table.id} value={table.id}>
+                      {table.name}
+                    </option>
+                  ))}
+                </select>
+              )}
+              <input
+                className="db-input"
+                placeholder="default"
+                value={column.default}
+                onChange={(event) => update(index, { default: event.target.value })}
+              />
+              <label className="db-check">
+                <input
+                  type="checkbox"
+                  checked={column.required}
+                  onChange={(event) =>
+                    update(index, { required: event.target.checked })
+                  }
+                />
+                req.
+              </label>
+              <label className="db-check">
+                <input
+                  type="checkbox"
+                  checked={column.unique}
+                  onChange={(event) =>
+                    update(index, { unique: event.target.checked })
+                  }
+                />
+                uniq.
+              </label>
+              <button
+                type="button"
+                className="db-icon-btn"
+                title="Remove column"
+                onClick={() =>
+                  setColumns((list) =>
+                    list.filter((_, position) => position !== index),
+                  )
+                }
+              >
+                ✕
+              </button>
+            </div>
+          ))}
+        </div>
+        <button
+          type="button"
+          className="db-btn"
+          onClick={() => setColumns((list) => [...list, { ...EMPTY }])}
+        >
+          + Add column
+        </button>
+
+        {error && <p className="db-error">{error}</p>}
+
+        <div className="db-form-actions">
+          <button type="button" className="db-btn" onClick={onClose} disabled={busy}>
+            Cancel
+          </button>
+          <button
+            type="button"
+            className="db-btn db-btn-primary"
+            onClick={submit}
+            disabled={busy}
+          >
+            {busy ? "Creating…" : "Create table"}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}

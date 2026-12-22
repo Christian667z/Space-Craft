@@ -165,6 +165,26 @@ export function getDatabase(): DatabaseSync {
       created_at TEXT NOT NULL
     );
 
+    -- Database Studio : tables logiques et enregistrements d'un projet.
+    CREATE TABLE IF NOT EXISTS studio_tables (
+      id TEXT PRIMARY KEY,
+      project_id TEXT NOT NULL,
+      name TEXT NOT NULL,
+      columns TEXT NOT NULL,
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS studio_tables_project_idx ON studio_tables(project_id);
+
+    CREATE TABLE IF NOT EXISTS studio_records (
+      id TEXT PRIMARY KEY,
+      table_id TEXT NOT NULL,
+      data TEXT NOT NULL,
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS studio_records_table_idx ON studio_records(table_id);
+
     CREATE TABLE IF NOT EXISTS password_reset_tokens (
       token TEXT PRIMARY KEY,
       owner TEXT NOT NULL,

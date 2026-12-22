@@ -54,7 +54,7 @@ body{
   position:absolute; inset:0;
   display:flex; flex-direction:column; align-items:center; justify-content:center;
   gap:22px;
-  opacity:0; transition:opacity .6s ease;
+  opacity:0; transition:opacity .8s ease;
   pointer-events:none;
 }
 .scene.on{opacity:1}
@@ -347,7 +347,7 @@ body{
 .shot-grad{position:absolute;left:0;right:0;bottom:0;height:220px;background:linear-gradient(transparent, rgba(8,8,10,.94))}
 .shot-chapter{position:absolute;left:0;right:0;bottom:26px;display:flex;justify-content:center}
 .shot-chapter .chapter{font-size:13px}
-.demo-flag{position:absolute;top:12px;right:16px;z-index:9;font-family:'JetBrains Mono',monospace;font-size:8.5px;letter-spacing:.12em;text-transform:uppercase;color:#b8b8c2;background:rgba(17,17,20,.6);border:1px solid rgba(253,253,255,.16);padding:3px 8px;border-radius:999px}
+.demo-flag{position:absolute;top:-30px;right:16px;z-index:9;font-family:'JetBrains Mono',monospace;font-size:8.5px;letter-spacing:.12em;text-transform:uppercase;color:#b8b8c2;background:rgba(17,17,20,.6);border:1px solid rgba(253,253,255,.16);padding:3px 8px;border-radius:999px}
 
 /* templates réels (fiches marketplace) */
 .treal-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:20px;width:1340px}
@@ -356,7 +356,7 @@ body{
 .gallery.on .treal-card:nth-child(2){transition-delay:.12s}
 .gallery.on .treal-card:nth-child(3){transition-delay:.24s}
 .gallery.on .treal-card:nth-child(4){transition-delay:.36s}
-.treal{height:330px;border-radius:12px;background-repeat:no-repeat;background-size:733px 412px;background-position:-111px -78px;background-color:#fff;box-shadow:0 24px 60px rgba(0,0,0,.45);border:1px solid #2a2a32}
+.treal{height:315px;border-radius:12px;background-repeat:no-repeat;background-size:733px 412px;background-position:-111px -94px;background-color:#fff;box-shadow:0 24px 60px rgba(0,0,0,.45);border:1px solid #2a2a32}
 .treal-meta{display:flex;justify-content:space-between;align-items:center;font-size:11px;color:#a0a0aa}
 .treal-meta b{color:var(--paper);font-family:'Space Grotesk';font-size:14px}
 
@@ -481,6 +481,18 @@ body{
 .lic i{font-style:normal;color:var(--lime);font-size:12px}
 .road-note{font-size:11px;color:#8b8b96;display:flex;align-items:center;gap:8px}
 .road-note b{color:var(--lime)}
+
+/* ── v3 · intégration des captures & statuts ── */
+.real-shot{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:top center;z-index:5}
+.home-win .real-shot ~ .home{display:none}
+.gl-row.old{display:none}
+.soon{display:inline-flex;align-items:center;font-family:'JetBrains Mono',monospace;font-size:7.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;background:var(--lime);color:var(--ink);padding:2px 6px;border-radius:999px;margin-left:6px;vertical-align:middle}
+.pub-field label{display:flex;align-items:center;gap:6px}
+.pub-field label .tag{font-size:7px;padding:1px 5px}
+.ver-head{display:flex;align-items:center;gap:6px;font-size:8.5px;letter-spacing:.14em;text-transform:uppercase;color:#8b8b96;margin-top:2px}
+.ver-head .tag{font-size:7px;padding:1px 5px}
+.pub-legend{display:flex;gap:10px;font-size:8px;color:#9a9aa4;margin-top:-2px}
+.pub-legend b{color:#6b6b76;font-weight:600}
 
 /* mode seek : ?t=secondes → image figée, sans transitions */
 .seek *,.seek *::before,.seek *::after{
@@ -863,6 +875,8 @@ body{
 .endcard.on .end-colors{opacity:1}
 .end-colors i{width:26px;height:10px;border-radius:5px;display:block}
 .end-colors i.outline{box-shadow:inset 0 0 0 1.5px var(--paper)}
+.end-note{font-size:10px;color:#5c5c66;max-width:760px;text-align:center;line-height:1.5;opacity:0;transition:opacity .6s ease 1.35s}
+.endcard.on .end-note{opacity:1}
 </style>
 </head>
 <body>
@@ -907,7 +921,7 @@ body{
       <div class="step" style="--d:1.1s"><b>2</b><span>Choisir</span><em>Un template du catalogue ou une page blanche.</em><u>3 templates MVP</u></div>
       <div class="step" style="--d:1.7s"><b>3</b><span>Personnaliser</span><em>Studio visuel : textes, couleurs, sections, calques.</em><u>Aperçu live</u></div>
       <div class="step" style="--d:2.3s"><b>4</b><span>Prévisualiser</span><em>Bureau, tablette et mobile, réglés séparément.</em><u>Responsive</u></div>
-      <div class="step" style="--d:2.9s"><b>5</b><span>Payer</span><em>Stripe d'abord, MonCash et NatCash en v1.</em><u>Dès 39 $</u></div>
+      <div class="step" style="--d:2.9s"><b>5</b><span>Payer</span><em>Stripe d'abord, MonCash et NatCash en v1.</em><u>Gratuit pour essayer</u></div>
       <div class="step" style="--d:3.5s"><b>6</b><span>Publier &amp; exporter</span><em>Sous-domaine gratuit, domaine perso, ZIP du code.</em><u>HTML · CSS · JS</u></div>
     </div>
     <div class="chapter"><span class="ch-n">02</span><span class="ch-t">Parcours utilisateur</span><span class="tag mvp">Parcours</span></div>
@@ -921,6 +935,7 @@ body{
         <span class="win-url">spacecraft.site</span>
       </div>
       <div class="win-body">
+        <img class="real-shot" src="img/home.png" alt="Accueil public Space Craft" />
         <div class="home">
           <header class="home-nav">
             <div class="brand">
@@ -979,15 +994,18 @@ body{
         <span class="win-url">spacecraft.site/signin → /dashboard</span>
       </div>
       <div class="win-body dash-body">
+        <span class="demo-flag">Démo · données fictives · space@exemple.com</span>
         <div class="auth-card">
           <svg viewBox="0 0 120 104"><use href="#mark"/></svg>
           <h3>Bienvenue sur Space Craft.</h3>
           <p>Connecte-toi pour continuer.</p>
           <div class="uinput">space@exemple.com <span>✉</span></div>
-          <div class="mbtn lime block">Recevoir un lien magique</div>
+          <div class="uinput">Mot de passe <span>••••••••</span></div>
+          <div class="mbtn red block">Se connecter</div>
           <div class="or">ou</div>
           <div class="mbtn ghost block">Continuer avec Google</div>
-          <p class="auth-foot">Pas de compte ? <b>Créer un compte</b></p>
+          <div class="mbtn ghost block">Recevoir un lien magique</div>
+          <p class="auth-foot">Mot de passe oublié ? · Pas de compte ? <b>Créer un compte</b></p>
         </div>
         <div class="appwin">
           <aside class="aw-side">
@@ -1079,21 +1097,116 @@ body{
             <span class="fchip price">Prix · Langue · Style ▾</span>
           </div>
           <div class="tgrid2">
-            <div class="tcard2"><span class="tbadge">Populaire</span><div class="tprev a"></div><div class="tinfo"><div><b>Restaurant Classic</b><span>par Space Craft</span></div><em>$39</em><span class="heart">♥</span></div></div>
-            <div class="tcard2"><div class="tprev b"></div><div class="tinfo"><div><b>Agency Showcase</b><span>par Space Craft</span></div><em>$19</em><span class="heart">♥</span></div></div>
-            <div class="tcard2"><div class="tprev c"></div><div class="tinfo"><div><b>Developer Portfolio</b><span>par Space Craft</span></div><em>$29</em><span class="heart">♥</span></div></div>
-            <div class="tcard2"><div class="tprev d"></div><div class="tinfo"><div><b>Église Lumière</b><span>par @lumiere</span></div><em>$25</em><span class="heart">♥</span></div></div>
-            <div class="tcard2"><span class="tbadge" style="background:#fff">Nouveau</span><div class="tprev e"></div><div class="tinfo"><div><b>Salon Éclat</b><span>par @eclat</span></div><em>$25</em><span class="heart">♥</span></div></div>
-            <div class="tcard2"><div class="tprev f"></div><div class="tinfo"><div><b>Boutique Artisan</b><span>par @artizan</span></div><em>$35</em><span class="heart">♥</span></div></div>
+            <div class="tcard2"><span class="tbadge">Populaire</span><div class="tprev a"></div><div class="tinfo"><div><b>SaaS Launch</b><span>par Space</span></div><em>$29</em><span class="heart">♥</span></div></div>
+            <div class="tcard2"><div class="tprev b"></div><div class="tinfo"><div><b>The Signal Blog</b><span>par Space</span></div><em>$19</em><span class="heart">♥</span></div></div>
+            <div class="tcard2"><div class="tprev c"></div><div class="tinfo"><div><b>Lakay Realty</b><span>par Space</span></div><em>$39</em><span class="heart">♥</span></div></div>
+            <div class="tcard2"><div class="tprev d"></div><div class="tinfo"><div><b>Nouvelle École</b><span>par Space</span></div><em>$19</em><span class="heart">♥</span></div></div>
+            <div class="tcard2"><span class="tbadge" style="background:#fff">Nouveau</span><div class="tprev e"></div><div class="tinfo"><div><b>Startup Landing</b><span>par Space</span></div><em>$9</em><span class="heart">♥</span></div></div>
+            <div class="tcard2"><div class="tprev f"></div><div class="tinfo"><div><b>Consultant One-Pager</b><span>par Space</span></div><em>Gratuit</em><span class="heart">♥</span></div></div>
           </div>
           <div class="mnote">Les créateurs gardent 80 % de chaque vente · Space Craft 20 %</div>
         </div>
       </div>
     </div>
-    <div class="chapter"><span class="ch-n">05</span><span class="ch-t">Marketplace</span><span class="tag road">Roadmap</span></div>
+    <div class="chapter"><span class="ch-n">05</span><span class="ch-t">Marketplace</span><span class="tag mvp">MVP</span><span class="tag road">Payouts créateur · Roadmap</span></div>
   </section>
 
-  <!-- 06 · studio -->
+  <!-- 07 · espace créateur -->
+  <section class="scene creator">
+    <div class="win creator-win">
+      <div class="win-bar">
+        <span class="wd r"></span><span class="wd y"></span><span class="wd g"></span>
+        <span class="win-url">spacecraft.site/creator</span>
+      </div>
+      <div class="win-body">
+        <span class="demo-flag">Démo · données fictives</span>
+        <div class="acct-top">
+          <div class="brand"><svg viewBox="0 0 120 104"><use href="#mark"/></svg><span>Space<b>Craft</b></span></div>
+          <div class="acct-tabs"><span>Tableau de bord</span><span>Marketplace</span><span>Studio</span><span class="on">Creator Studio</span></div>
+          <div class="avatar">S</div>
+        </div>
+        <div class="cbody">
+          <h3>Creator Studio</h3>
+          <p class="csub">Vends tes templates · part créateur 80 % · commission Space Craft 20 %</p>
+          <div class="ckpis">
+            <div class="ckpi"><p>Total gagné</p><b>1 240 $</b></div>
+            <div class="ckpi hl"><p>Solde disponible</p><b>318 $</b></div>
+            <div class="ckpi"><p>Demandé</p><b>120 $</b></div>
+            <div class="ckpi"><p>Versé</p><b>802 $</b></div>
+            <div class="ckpi"><p>Ventes</p><b>34</b></div>
+            <div class="ckpi"><p>Templates actifs</p><b>5</b></div>
+          </div>
+          <div class="cpayout">
+            <span class="mbtn red sm">Demander un retrait</span>
+            <span>Minimum 25 $ · traitement manuel après revue · Stripe/banque à configurer</span>
+            <span class="tag road">Retraits · Roadmap</span>
+          </div>
+          <div class="ccols">
+            <div class="ccard">
+              <h4>Mes templates <span>5 au total</span></h4>
+              <div class="sub-row"><div class="sthumb"></div><div><b>Chez Marie</b><span>Restaurant · $39</span></div><span class="st ok">Approuvé</span></div>
+              <div class="sub-row"><div class="sthumb" style="background:linear-gradient(135deg,#C6FB00,#111114)"></div><div><b>Portfolio dev</b><span>Portfolio · $29</span></div><span class="st rev">En revue</span></div>
+              <div class="sub-row"><div class="sthumb" style="background:linear-gradient(135deg,#F42902,#FF8A5C)"></div><div><b>Église Espérance</b><span>Église · $25</span></div><span class="st draft">Brouillon</span></div>
+              <div class="sub-row"><div class="sthumb" style="background:linear-gradient(135deg,#6B6B76,#111114)"></div><div><b>Salon Éclat</b><span>Salon · $25</span></div><span class="st ref">Refusé</span></div>
+              <div class="review-note">Refusé : les images d'exemple sont sous licence. Remplace-les par tes propres visuels, puis soumets à nouveau.</div>
+              <div class="mbtn ghost block">+ Soumettre un template</div>
+            </div>
+            <div class="ccard">
+              <h4>Retraits <span>minimum 25 $</span></h4>
+              <div class="pay-row"><span>12 déc.</span><b>120,00 $</b><span class="st rev">En attente</span></div>
+              <div class="pay-row"><span>2 déc.</span><b>200,00 $</b><span class="st ok">Approuvé</span></div>
+              <div class="pay-row"><span>18 nov.</span><b>150,00 $</b><span class="st ok">Payé</span></div>
+              <div class="pay-row"><span>4 nov.</span><b>80,00 $</b><span class="st ref">Refusé</span></div>
+              <div class="review-note" style="background:#f4f4f7;color:#6b6b76">Les retraits sont vérifiés manuellement ; le paiement Stripe/banque reste à configurer.</div>
+              <div class="mbtn ghost block">Voir l'historique complet</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="chapter"><span class="ch-n">07</span><span class="ch-t">Espace créateur</span><span class="tag mvp">Creator Studio · MVP</span><span class="tag road">Payouts · Roadmap</span></div>
+  </section>
+
+  <!-- 08 · profil public & activité -->
+  <section class="scene social">
+    <div class="win social-win">
+      <div class="win-bar">
+        <span class="wd r"></span><span class="wd y"></span><span class="wd g"></span>
+        <span class="win-url">spacecraft.site/marketplace/creator/spacecraft</span>
+      </div>
+      <div class="win-body">
+        <span class="demo-flag">Démo · données fictives</span>
+        <div class="social">
+          <div class="profile-card">
+            <div class="profile-ava">S</div>
+            <h3>Space</h3>
+            <span class="handle">@spacecraft · space@exemple.com</span>
+            <p class="bio">Créateur de templates Space Craft. Je fais des sites statiques rapides pour les commerces, les églises et les indépendants.</p>
+            <div class="pstats"><div><b>12</b>templates</div><div><b>340</b>ventes</div><div><b>4,9</b>note</div></div>
+            <div class="mbtn red block">Voir la boutique</div>
+            <div class="ptpls"><div class="ptpl"></div><div class="ptpl b"></div><div class="ptpl c"></div><div class="ptpl d"></div></div>
+          </div>
+          <div class="activity-card">
+            <div class="activity-head"><h3>Activité récente</h3><span class="tag mvp">MVP</span></div>
+            <div class="afilters"><span class="on">Tout</span><span>Projets</span><span>Publications</span><span>Achats</span><span>Templates</span></div>
+            <div class="afeed">
+              <div class="aitem"><i class="lime">✓</i><div><b>Site publié</b><span>Chez Marie · chez-marie.spacecraft.site</span></div><em>il y a 2 min</em></div>
+              <div class="aitem"><i class="red">$</i><div><b>Template acheté</b><span>Restaurant Classic · 39 $</span></div><em>il y a 1 h</em></div>
+              <div class="aitem"><i class="lime">✓</i><div><b>Template approuvé</b><span>Portfolio dev · en vente</span></div><em>hier</em></div>
+              <div class="aitem"><i class="grey">↑</i><div><b>Retrait demandé</b><span>120,00 $ · en attente de revue</span></div><em>hier</em></div>
+              <div class="aitem"><i class="grey">⧉</i><div><b>Projet dupliqué</b><span>Église Espérance</span></div><em>2 j</em></div>
+              <div class="aitem"><i class="red">!</i><div><b>Template refusé</b><span>Salon Éclat · images sous licence</span></div><em>3 j</em></div>
+              <div class="aitem"><i class="lime">✓</i><div><b>Retrait payé</b><span>150,00 $ versés</span></div><em>18 nov.</em></div>
+            </div>
+            <div class="mbtn ghost block">Voir toute l'activité</div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="chapter"><span class="ch-n">08</span><span class="ch-t">Profil créateur &amp; activité</span><span class="tag mvp">MVP</span></div>
+  </section>
+
+  <!-- 09 · studio -->
   <section class="scene studio">
     <div class="win studio-win">
       <div class="win-bar">
@@ -1196,10 +1309,128 @@ body{
               fill="#FDFDFF" stroke="#111114" stroke-width="1.4" stroke-linejoin="round"/>
       </svg>
     </div>
-    <div class="chapter"><span class="ch-n">06</span><span class="ch-t">Studio · éditeur visuel</span><span class="tag mvp">MVP</span></div>
+    <div class="chapter"><span class="ch-n">09</span><span class="ch-t">Studio · éditeur visuel</span><span class="tag mvp">MVP</span></div>
   </section>
 
-  <!-- 07 · la plateforme partout -->
+  <!-- 10 · studio · calques & propriétés -->
+  <section class="scene studio2">
+    <div class="win studio2-win">
+      <div class="win-bar">
+        <span class="wd r"></span><span class="wd y"></span><span class="wd g"></span>
+        <span class="win-url">localhost:3000/studio</span>
+      </div>
+      <div class="app">
+        <header class="appbar">
+          <div class="app-brand">
+            <svg viewBox="0 0 120 104"><use href="#mark"/></svg>
+            <span>Space Craft <b>Studio</b></span>
+          </div>
+          <div class="project">Restaurant (copie)</div>
+          <div class="devices">
+            <span class="device on">Bureau</span><span class="device">Tablette</span><span class="device">Mobile</span>
+          </div>
+          <div class="app-actions">
+            <span class="saved"><i>✓</i> Enregistré</span>
+            <span class="icon-btn">↺</span><span class="icon-btn">↻</span>
+            <span class="abtn">Vérifier</span><span class="abtn">Aperçu</span><span class="abtn">Enregistrer</span>
+            <span class="abtn red">Publier</span><span class="abtn line">Exporter HTML</span>
+          </div>
+        </header>
+        <div class="app-body">
+          <aside class="lpanel">
+            <div class="ltabs"><span>Ajouter</span><span class="on">Calques</span><span>Modèles</span><span>Cloud</span></div>
+            <div class="layer-list">
+              <div class="layer-row"><i>▤</i>Page · Accueil</div>
+              <div class="layer-row ind"><i>▣</i>Section héros</div>
+              <div class="layer-row ind2"><i>◫</i>Conteneur</div>
+              <div class="layer-row ind2 on"><i>T</i>Titre</div>
+              <div class="layer-row ind2"><i>¶</i>Texte</div>
+              <div class="layer-row ind2"><i>◌</i>Bouton</div>
+              <div class="layer-row ind"><i>▣</i>Section menu</div>
+              <div class="layer-row ind2"><i>T</i>Titre</div>
+              <div class="layer-row ind2"><i>▦</i>Grille · 3 plats</div>
+              <div class="layer-row ind"><i>▣</i>Pied de page</div>
+            </div>
+          </aside>
+          <main class="ccenter">
+            <div class="page-tabs"><span class="ptab on">Accueil</span><span class="ptab">+ Page</span></div>
+            <div class="cwrap">
+              <div class="site">
+                <div class="site-nav"><b>Chez Marie</b><span>Menu</span><span>Contact</span></div>
+                <div class="site-hero">
+                  <h3 class="sel-title">Chez Marie</h3>
+                  <p>Cuisine haïtienne authentique, préparée avec amour.</p>
+                  <span class="whatsapp">Commander sur WhatsApp</span>
+                </div>
+                <div class="site-menu">
+                  <h4>Notre menu</h4>
+                  <div class="dish-row">
+                    <div class="dish"><div class="dish-img"></div><b>Griot</b><span>750 HTG</span></div>
+                    <div class="dish"><div class="dish-img"></div><b>Poule en sauce</b><span>900 HTG</span></div>
+                    <div class="dish"><div class="dish-img"></div><b>Poisson</b><span>500 HTG</span></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </main>
+          <aside class="rpanel">
+            <div class="prop-tabs"><span class="on">Style</span><span>Animations</span><span>Responsive</span></div>
+            <div class="prop-group">
+              <label>Typographie</label>
+              <div class="prop-row"><div class="prop-field">Space Grotesk <span>▾</span></div></div>
+              <div class="prop-row"><div class="prop-field">Taille <span>44 px</span></div><div class="prop-field">Graisse <span>700</span></div></div>
+            </div>
+            <div class="prop-group">
+              <label>Couleur</label>
+              <div class="color-row">
+                <i style="background:#111114"></i><i style="background:#F42902"></i><i style="background:#C6FB00"></i><i style="background:#FDFDFF"></i><i style="background:#6B6B76"></i>
+              </div>
+            </div>
+            <div class="prop-group">
+              <label>Point de rupture</label>
+              <div class="bp-row"><span class="on">Bureau</span><span>Tablette</span><span>Mobile</span></div>
+            </div>
+            <div class="prop-group">
+              <label>Espacement</label>
+              <div class="prop-row"><div class="prop-field">Marge <span>24</span></div><div class="prop-field">Padding <span>32</span></div></div>
+            </div>
+            <div class="prop-group">
+              <label>Visibilité</label>
+              <div class="prop-row"><div class="prop-field">Bureau <span>✓</span></div><div class="prop-field">Mobile <span>✓</span></div></div>
+            </div>
+          </aside>
+        </div>
+      </div>
+    </div>
+    <div class="chapter"><span class="ch-n">10</span><span class="ch-t">Studio · calques &amp; propriétés</span><span class="tag mvp">MVP</span></div>
+  </section>
+
+  <!-- 11 · avant / après -->
+  <section class="scene ba">
+    <div class="ba-wrap">
+      <div class="ba-col">
+        <span class="ba-label">Avant · template brut</span>
+        <div class="ba-site before">
+          <div class="ba-nav"><b>Ton restaurant</b><span>Menu</span><span>Contact</span></div>
+          <div class="ba-hero"><h4>Ton restaurant</h4><p>Slogan du restaurant · cuisine locale</p><span class="ba-btn">Commander</span></div>
+          <div class="ba-sec"><b>Notre menu</b><div class="ba-dishes"><i></i><i></i><i></i></div></div>
+        </div>
+      </div>
+      <div class="ba-arrow">→</div>
+      <div class="ba-col">
+        <span class="ba-label">Après · personnalisé</span>
+        <div class="ba-site after">
+          <div class="ba-nav"><b>Chez Marie</b><span>Menu</span><span>Contact</span></div>
+          <div class="ba-hero"><h4>Chez Marie</h4><p>Cuisine haïtienne authentique, préparée avec amour.</p><span class="ba-btn">Commander sur WhatsApp</span></div>
+          <div class="ba-sec"><b>Notre menu</b><div class="ba-dishes"><i></i><i></i><i></i></div></div>
+        </div>
+      </div>
+    </div>
+    <div class="ba-changes"><span><b>Textes</b> · identité du restaurant</span><span><b>Couleurs</b> · thème de la marque</span><span><b>Sections</b> · menu activé</span></div>
+    <div class="chapter"><span class="ch-n">11</span><span class="ch-t">Avant / après</span><span class="tag mvp">MVP</span></div>
+  </section>
+
+  <!-- 12 · la plateforme partout -->
   <section class="scene frames">
     <div class="frames-row">
       <div class="device desktop">
@@ -1242,7 +1473,7 @@ body{
         <span class="dev-label">Mobile · 390</span>
       </div>
     </div>
-    <div class="chapter"><span class="ch-n">07</span><span class="ch-t">La plateforme partout</span><span class="tag mvp">MVP</span></div>
+    <div class="chapter"><span class="ch-n">12</span><span class="ch-t">La plateforme partout</span><span class="tag mvp">MVP</span></div>
   </section>
 
   <!-- 08 · galerie de sites finis -->
@@ -1250,9 +1481,15 @@ body{
     <div class="gl-head">
       <p class="kicker">Templates</p>
       <h2 class="scene-title">Des sites finis, prêts à héberger.</h2>
-      <p class="gl-sub">3 templates au MVP · 10 prévus en v1 · français / créole / anglais</p>
+      <p class="gl-sub">Aperçus générés par le Studio · noms et prix réels du catalogue</p>
     </div>
-    <div class="gl-row">
+    <div class="treal-grid">
+      <div class="treal-card"><div class="treal" style="background-image:url('img/template-saas.png')"></div><div class="treal-meta"><b>SaaS Launch</b><span>$29</span></div></div>
+      <div class="treal-card"><div class="treal" style="background-image:url('img/template-blog.png')"></div><div class="treal-meta"><b>The Signal Blog</b><span>$19</span></div></div>
+      <div class="treal-card"><div class="treal" style="background-image:url('img/template-realestate.png')"></div><div class="treal-meta"><b>Lakay Realty</b><span>$39</span></div></div>
+      <div class="treal-card"><div class="treal" style="background-image:url('img/template-school.png')"></div><div class="treal-meta"><b>Nouvelle École</b><span>$19</span></div></div>
+    </div>
+    <div class="gl-row old">
       <div class="site-card">
         <div class="sc-bar"><i></i><i></i><i></i></div>
         <div class="sc-site rest">
@@ -1290,7 +1527,7 @@ body{
         <div class="sc-meta"><b>Beauty Salon</b><span>Salon · $25</span></div>
       </div>
     </div>
-    <div class="chapter"><span class="ch-n">08</span><span class="ch-t">Exemples de sites finis</span><span class="tag mvp">Templates · MVP</span><span class="tag v1">10 en v1</span></div>
+    <div class="chapter"><span class="ch-n">06</span><span class="ch-t">Templates en grand</span><span class="tag mvp">Templates · MVP</span><span class="tag v2">Aperçus réels</span></div>
   </section>
 
   <!-- 09 · publication -->
@@ -1301,6 +1538,7 @@ body{
         <span class="win-url">spacecraft.site/chez-marie</span>
       </div>
       <div class="win-body">
+        <span class="demo-flag">Démo · URLs fictives</span>
         <div class="pub-bg">
           <div class="pb-side"></div>
           <div class="pb-main">
@@ -1318,18 +1556,20 @@ body{
             <span class="tag mvp">Prêt</span>
           </div>
           <div class="pub-field">
-            <label>URL publique</label>
+            <label>URL publique <span class="tag mvp">MVP</span></label>
             <div class="pub-input"><span>https://chez-marie.spacecraft.site</span><b>Copier</b></div>
           </div>
           <div class="pub-field">
-            <label>Domaine personnalisé</label>
+            <label>Domaine personnalisé <span class="tag v1">Selon plan</span></label>
             <div class="pub-input"><span>chezmarie.ht</span><span class="https">✓ HTTPS</span></div>
           </div>
+          <div class="ver-head">Historique des versions <span class="tag v2">v2</span></div>
           <div class="versions">
             <div class="ver"><b>v3</b><span>Publiée il y a 2 min</span><i>Actuelle</i></div>
             <div class="ver"><b>v2</b><span>Hier · 18:40</span><button>Restaurer</button></div>
             <div class="ver"><b>v1</b><span>12 déc.</span><button>Restaurer</button></div>
           </div>
+          <div class="pub-legend"><span><b>MVP</b> disponible</span><span><b>v1</b> prévu</span><span><b>v2</b> plus tard</span></div>
           <div class="pub-foot">
             <span class="mbtn ghost">Aperçu</span>
             <span class="mbtn red"><span class="pub-now">Publier</span><span class="pub-ok">Publié ✓</span></span>
@@ -1338,7 +1578,7 @@ body{
         <div class="pub-toast"><i>✓</i> Site publié · chez-marie.spacecraft.site</div>
       </div>
     </div>
-    <div class="chapter"><span class="ch-n">09</span><span class="ch-t">Publication &amp; hébergement</span><span class="tag mvp">MVP</span><span class="tag v2">Domaine managé · v2</span></div>
+    <div class="chapter"><span class="ch-n">13</span><span class="ch-t">Publication &amp; hébergement</span><span class="tag mvp">MVP</span><span class="tag v2">Domaine managé · v2</span></div>
   </section>
 
   <!-- 10 · export -->
@@ -1387,7 +1627,7 @@ body{
         </div>
       </div>
     </div>
-    <div class="chapter"><span class="ch-n">10</span><span class="ch-t">Export du code</span><span class="tag mvp">MVP</span></div>
+    <div class="chapter"><span class="ch-n">14</span><span class="ch-t">Export du code</span><span class="tag mvp">MVP</span></div>
   </section>
 
   <!-- 11 · compte & médias -->
@@ -1398,6 +1638,7 @@ body{
         <span class="win-url">spacecraft.site/account</span>
       </div>
       <div class="win-body">
+        <span class="demo-flag">Démo · données fictives</span>
         <div class="acct-top">
           <div class="brand"><svg viewBox="0 0 120 104"><use href="#mark"/></svg><span>Space<b>Craft</b></span></div>
           <div class="acct-tabs"><span class="on">Profil</span><span>Sécurité</span><span>Notifications</span><span>Médias</span></div>
@@ -1417,7 +1658,7 @@ body{
             <div class="fieldline"><span>Plan actuel</span><b>Personnel</b></div>
           </div>
           <div class="acct-card">
-            <div class="media-head"><b>Médiathèque</b><span class="mbtn red sm">Importer</span></div>
+            <div class="media-head"><b>Médiathèque <span class="soon">Aperçu · bientôt</span></b><span class="mbtn red sm">Importer</span></div>
             <div class="media-search">Rechercher une image, une vidéo…</div>
             <div class="folder-row"><span class="on">Tout</span><span>Projets</span><span>Templates</span><span>Logos</span></div>
             <div class="media-grid">
@@ -1435,14 +1676,14 @@ body{
         </div>
       </div>
     </div>
-    <div class="chapter"><span class="ch-n">11</span><span class="ch-t">Compte &amp; médias</span><span class="tag mvp">Compte · MVP</span><span class="tag road">Médiathèque · Roadmap</span></div>
+    <div class="chapter"><span class="ch-n">15</span><span class="ch-t">Compte &amp; médias</span><span class="tag mvp">Compte · MVP</span><span class="tag road">Médiathèque · Roadmap</span></div>
   </section>
 
   <!-- 12 · abonnements -->
   <section class="scene billing">
     <div class="bill-title">
       <h2>Des plans simples. <em>Grandis à ton rythme.</em></h2>
-      <p>Abonnements mensuels · Stripe · MonCash en v1</p>
+      <p>Feuille de route · abonnements mensuels · Stripe · MonCash en v1 · chiffres illustratifs</p>
     </div>
     <div class="bplans">
       <article class="bplan">
@@ -1476,7 +1717,11 @@ body{
       </article>
     </div>
     <div class="invoice"><span>Dernière facture</span><b>#1042</b><span>39,00 $</span><span>12 déc. 2026</span><span>Télécharger le PDF ↓</span></div>
-    <div class="chapter"><span class="ch-n">12</span><span class="ch-t">Abonnements &amp; facturation</span><span class="tag road">Roadmap</span><span class="tag v2">Stripe · MonCash v1</span></div>
+    <div class="license-row">
+      <div class="lic"><i>◉</i><div><b>Licence personnelle</b>Un site, un domaine, pour toi ou ton organisation. Le code ne se revend pas.</div></div>
+      <div class="lic"><i>◎</i><div><b>Licence commerciale</b>Tu livres le site à tes clients. Un site par licence ; le template lui-même ne se revend pas.</div></div>
+    </div>
+    <div class="chapter"><span class="ch-n">16</span><span class="ch-t">Abonnements &amp; licences</span><span class="tag road">Roadmap</span><span class="tag v2">Stripe · MonCash v1</span></div>
   </section>
 
   <!-- 13 · capacités -->
@@ -1500,7 +1745,7 @@ body{
       <div class="cap" style="--i:11"><i>⌂</i><b>E-commerce</b><span class="tag later">Plus tard</span></div>
     </div>
     <p class="caps-note">E-commerce : hors périmètre au lancement · à planifier (v3).</p>
-    <div class="chapter"><span class="ch-n">13</span><span class="ch-t">Capacités de la plateforme</span><span class="tag mvp">Réel</span><span class="tag road">Roadmap</span></div>
+    <div class="chapter"><span class="ch-n">17</span><span class="ch-t">Capacités de la plateforme</span><span class="tag mvp">Réel</span><span class="tag road">Roadmap</span></div>
   </section>
 
   <!-- 14 · fin -->
@@ -1524,6 +1769,7 @@ body{
       <i style="background:var(--paper)"></i>
       <i class="outline"></i>
     </div>
+    <p class="end-note">Chez Marie, Église Espérance, Salon Éclat, space@exemple.com et les montants affichés sont des données de démonstration.</p>
   </section>
 </div>
 
@@ -1538,7 +1784,7 @@ body{
     scenes[name] = el;
   });
 
-  const LOOP = 86500;
+  const LOOP = 122500;
 
   function fit(){
     const s = Math.min(innerWidth / 1600, innerHeight / 900);
@@ -1555,19 +1801,23 @@ body{
 
   const TIMELINE = [
     ['intro', 0, 3300],
-    ['journey', 3600, 8400],
-    ['home', 8700, 15000],
-    ['dash', 15300, 23600],
-    ['market', 23900, 30100],
-    ['studio', 30400, 40600],
-    ['frames', 40900, 45300],
-    ['gallery', 45600, 51100],
-    ['publish', 51400, 57100],
-    ['export', 57400, 62600],
-    ['account', 62900, 68900],
-    ['billing', 69200, 74900],
-    ['caps', 75200, 80900],
-    ['endcard', 81200, 86100],
+    ['journey', 3600, 11000],
+    ['home', 11300, 17300],
+    ['dash', 17600, 25400],
+    ['market', 25700, 31700],
+    ['gallery', 32000, 39000],
+    ['creator', 39300, 47300],
+    ['social', 47600, 54600],
+    ['studio', 54900, 64900],
+    ['studio2', 65200, 72700],
+    ['ba', 73000, 79000],
+    ['frames', 79300, 84300],
+    ['publish', 84600, 90600],
+    ['export', 90900, 96400],
+    ['account', 96700, 103200],
+    ['billing', 103500, 110500],
+    ['caps', 110800, 116800],
+    ['endcard', 117100, 122100],
   ];
 
   const events = [];
@@ -1590,10 +1840,10 @@ body{
     cursor.style.transform = `translate(${x - 3}px, ${y - 2}px)`;
   }
 
-  const ST = 30400;
+  const ST = 54900;
   events.push(
-    [18300, () => scenes.dash.classList.add('signed')],
-    [54800, () => scenes.publish.classList.add('done')],
+    [20400, () => scenes.dash.classList.add('signed')],
+    [87600, () => scenes.publish.classList.add('done')],
     [ST + 1200, () => scenes.studio.classList.add('moving')],
     [ST + 1300, () => pointAt('#sec-hero')],
     [ST + 1800, () => scenes.studio.classList.add('pick-hero')],

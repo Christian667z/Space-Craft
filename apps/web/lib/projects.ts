@@ -129,6 +129,24 @@ export async function getProject(
   return row ? rowToProject(row) : undefined;
 }
 
+/**
+ * Droits d'ÉCRITURE sur un projet : propriétaire, ou owner/admin de son
+ * organisation. Un membre simple peut seulement consulter.
+ */
+export async function canWriteProject(
+  owner: string,
+  project: StoredProject,
+): Promise<boolean> {
+  if (project.owner === owner) return true;
+  if (!project.orgId) return false;
+  const membership = getDatabase()
+    .prepare(
+      "SELECT role FROM organization_members WHERE org_id = ? AND member = ?",
+    )
+    .get(project.orgId, owner) as { role: string } | undefined;
+  return membership?.role === "owner" || membership?.role === "admin";
+}
+
 export async function countOwnedProjects(owner: string): Promise<number> {
   const row = getDatabase()
     .prepare("SELECT COUNT(*) AS n FROM projects WHERE owner = ?")

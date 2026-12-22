@@ -354,6 +354,13 @@ export default function DashboardProjects({
                 >
                   Open
                 </Link>
+                <Link
+                  className="dash-link-btn"
+                  href={`/studio/database/${project.id}`}
+                  title="Open Database Studio"
+                >
+                  Database
+                </Link>
                 <button
                   type="button"
                   className="dash-link-btn"
