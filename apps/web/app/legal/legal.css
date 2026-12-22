@@ -1,0 +1,134 @@
+.legal {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--paper, #fdfdff);
+  color: var(--ink, #111114);
+}
+
+.legal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding: 14px 32px;
+  border-bottom: 1px solid rgba(17, 17, 20, 0.1);
+}
+
+.legal-logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--font-display, sans-serif);
+  font-size: 1.08rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: inherit;
+  text-decoration: none;
+}
+
+.legal-logo img {
+  border-radius: 7px;
+}
+
+.legal-logo span {
+  color: #f42902;
+}
+
+.legal-nav {
+  display: flex;
+  gap: 18px;
+  font-size: 0.85rem;
+}
+
+.legal-nav a {
+  color: #6b6b76;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.legal-nav a:hover {
+  color: #111114;
+}
+
+.legal-body {
+  flex: 1;
+  width: 100%;
+  max-width: 760px;
+  margin-inline: auto;
+  padding: 56px 24px 96px;
+}
+
+.legal-body h1 {
+  margin: 0 0 6px;
+  font-family: var(--font-display, sans-serif);
+  font-size: clamp(2rem, 5vw, 3rem);
+  letter-spacing: -0.03em;
+}
+
+.legal-date {
+  margin: 0 0 32px;
+  font-family: var(--font-mono, monospace);
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: #6b6b76;
+}
+
+.legal-intro {
+  margin: 0 0 32px;
+  font-size: 1.02rem;
+  line-height: 1.7;
+  color: #33333a;
+}
+
+.legal-body section {
+  margin-bottom: 30px;
+}
+
+.legal-body h2 {
+  margin: 0 0 10px;
+  font-family: var(--font-display, sans-serif);
+  font-size: 1.15rem;
+}
+
+.legal-body p,
+.legal-body li {
+  font-size: 0.94rem;
+  line-height: 1.7;
+  color: #33333a;
+}
+
+.legal-body ul {
+  margin: 8px 0 0;
+  padding-left: 20px;
+}
+
+.legal-body a {
+  color: #f42902;
+  font-weight: 600;
+}
+
+.legal-placeholder {
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: rgba(198, 251, 0, 0.3);
+  font-family: var(--font-mono, monospace);
+  font-size: 0.8em;
+}
+
+.legal-footer {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding: 20px 32px;
+  border-top: 1px solid rgba(17, 17, 20, 0.1);
+  font-size: 0.78rem;
+  color: #6b6b76;
+}
+
+.legal-footer p {
+  margin: 0;
+}

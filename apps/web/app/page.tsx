@@ -59,8 +59,16 @@ const features = [
 
 const faqs = [
   {
+    q: "How do I sign in?",
+    a: "With your email and password, with Google, or with a magic link sent to your email. Accounts created with a password must confirm their email address first - publishing and purchases require a verified email.",
+  },
+  {
     q: "Do I need to know how to code?",
-    a: "No. You customize everything from the editor and download a ready-to-host site. Coding skills only help if you want to modify the code afterwards.",
+    a: "No. You build and customize everything in the visual studio, then export a ready-to-host site. Developers can still edit the clean HTML, CSS and JS afterwards.",
+  },
+  {
+    q: "What can I build in the studio?",
+    a: "Any static website: restaurant, portfolio, agency, SaaS, blog, school, real estate, event... Start from a template or a ready-made section (hero, services, pricing, FAQ, testimonials, contact), then edit texts, colors, layout, animations and responsive behavior element by element.",
   },
   {
     q: "Where can I host my site?",
@@ -68,27 +76,39 @@ const faqs = [
   },
   {
     q: "What exactly do I get when I buy?",
-    a: "A ZIP file with the complete site code, optimized assets, a README with step-by-step hosting guides, and your license file.",
+    a: "A ZIP with the complete code of every page, optimized assets, a README with hosting guides, and your license file.",
   },
   {
-    q: "Can I use the site for a client?",
-    a: "Yes, with the Commercial license. Each generated site needs its own license.",
+    q: "Who owns the sites I build?",
+    a: "You do: the generated code is yours. The template source itself stays Space Craft's and cannot be resold as a template. Client work requires the Commercial license - one site per license.",
   },
   {
-    q: "Can I resell the template itself?",
-    a: "No. You own the site you build, but the template cannot be resold or redistributed as a template.",
+    q: "Can I sell my own templates?",
+    a: "Yes. Submit a project from your Creator Studio - after review it appears in the marketplace. Creators keep 80% of each sale (Space Craft takes 20%), and earnings can be paid out once the minimum is reached.",
   },
   {
-    q: "Can I get a refund?",
-    a: "The code is delivered instantly, so purchases are final - that is why every template has a live demo before you buy.",
+    q: "What do the plans include?",
+    a: "Free lets you explore with one project and Space Craft branding. Personal, Commercial and Agency unlock more projects, code export, custom branding and team seats - see the pricing section for the details.",
+  },
+  {
+    q: "Can I work with a team?",
+    a: "Yes: create a workspace, invite collaborators by email and manage their roles. Members can read shared projects; editing, moving or deleting them requires the workspace owner or an admin.",
   },
   {
     q: "Do I need an account to buy a template?",
-    a: "No - you can customize and buy without one. But with an account (email or Google) your purchases are saved: you can re-download your files and manage your licenses anytime.",
+    a: "Yes - purchases, downloads and licenses are tied to your account. Signing up is free and takes seconds, and you can re-download your files anytime.",
   },
   {
     q: "How do I get my files again after purchase?",
-    a: "Sign in with the same email you used at checkout (or with Google) and open your account page. Every purchase stays available there - you never lose your ZIP.",
+    a: "Sign in and open your account page: every purchase stays available there with its license - you never lose your ZIP.",
+  },
+  {
+    q: "Can I get a refund?",
+    a: "The code is delivered instantly, so purchases are final - that is why every template has a live preview before you buy.",
+  },
+  {
+    q: "What happens to my data?",
+    a: "Your account, projects and purchases are stored to run the service; passwords are hashed and never stored in clear. See the Privacy Policy for what is collected and how to request deletion.",
   },
 ];
 
@@ -337,9 +357,9 @@ export default function Home() {
           </nav>
           <nav className="footer-col" aria-label="Legal">
             <h4>Legal</h4>
-            <a href="#faq">License</a>
-            <a href="#faq">Terms</a>
-            <a href="#faq">Privacy</a>
+            <a href="/legal/license">License</a>
+            <a href="/legal/terms">Terms</a>
+            <a href="/legal/privacy">Privacy</a>
           </nav>
         </div>
         <div className="container footer-bottom">

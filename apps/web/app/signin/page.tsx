@@ -191,7 +191,9 @@ export default async function SignInPage({
         )}
 
         <p className="auth-note">
-          By continuing you agree to our Terms and Privacy Policy.
+          By continuing you agree to our{" "}
+          <Link href="/legal/terms">Terms</Link> and{" "}
+          <Link href="/legal/privacy">Privacy Policy</Link>.
         </p>
       </div>
     </main>
