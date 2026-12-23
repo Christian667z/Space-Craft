@@ -120,3 +120,360 @@
   border-top: 1px solid var(--db-border);
   overflow: auto;
 }
+
+/* ---------- Blocs d'action repliables ---------- */
+.wf-action-icon {
+  display: grid;
+  width: 26px;
+  height: 26px;
+  flex: none;
+  place-items: center;
+  border-radius: 7px;
+  background: rgba(198, 251, 0, 0.1);
+  color: var(--db-yellow);
+  font-size: 0.85rem;
+}
+
+.wf-action-collapsed .wf-row:not(:first-child),
+.wf-action-collapsed > textarea {
+  display: none;
+}
+
+/* ---------- Menu de variables ---------- */
+.wf-vars {
+  position: relative;
+  flex: none;
+}
+
+.wf-vars summary {
+  padding: 7px 10px;
+  border: 1px solid var(--db-border);
+  border-radius: 8px;
+  color: var(--db-muted);
+  font-family: var(--font-mono);
+  font-size: 0.64rem;
+  cursor: pointer;
+  list-style: none;
+  user-select: none;
+}
+
+.wf-vars summary::-webkit-details-marker {
+  display: none;
+}
+
+.wf-vars[open] summary {
+  border-color: var(--db-yellow);
+  color: var(--db-yellow);
+}
+
+.wf-vars-list {
+  position: absolute;
+  right: 0;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-height: 220px;
+  min-width: 200px;
+  margin-top: 4px;
+  padding: 6px;
+  overflow: auto;
+  border: 1px solid var(--db-border);
+  border-radius: 10px;
+  background: #15151b;
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.5);
+}
+
+.wf-vars-list button {
+  padding: 4px 8px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--db-text);
+  font-family: var(--font-mono);
+  font-size: 0.64rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.wf-vars-list button:hover {
+  background: rgba(198, 251, 0, 0.1);
+  color: var(--db-yellow);
+}
+
+/* ---------- Logs d'exécution ---------- */
+.wf-log-pill {
+  display: inline-block;
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-family: var(--font-mono);
+  font-size: 0.58rem;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.wf-log-success {
+  background: rgba(74, 222, 128, 0.14);
+  color: #4ade80;
+}
+
+.wf-log-failed {
+  background: rgba(255, 106, 77, 0.16);
+  color: #ff6a4d;
+}
+
+.wf-log-retry {
+  background: rgba(255, 209, 102, 0.16);
+  color: #ffd166;
+}
+
+.wf-log-skipped {
+  background: rgba(255, 255, 255, 0.07);
+  color: var(--db-muted);
+}
+
+.wf-log-row-skipped td {
+  opacity: 0.55;
+}
+
+.wf-log-row-failed td {
+  color: #ffb3a7;
+}
+
+/* ---------- Canvas visuel (React Flow) ---------- */
+.wf-mode-toggle {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
+.wf-canvas {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 20px;
+}
+
+.wf-canvas-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.wf-canvas-title {
+  font-family: var(--font-mono);
+  font-size: 0.64rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--db-muted);
+}
+
+.wf-canvas-legend {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+  font-size: 0.62rem;
+  color: var(--db-muted);
+}
+
+.wf-canvas-flow {
+  height: 440px;
+  border: 1px solid var(--db-border);
+  border-radius: 12px;
+  overflow: hidden;
+  background: #0b0b0f;
+}
+
+.wf-canvas-flow .react-flow__background {
+  color: rgba(255, 255, 255, 0.12);
+}
+
+.wf-canvas-flow .react-flow__controls {
+  box-shadow: none;
+}
+
+.wf-canvas-flow .react-flow__controls button {
+  border-bottom: 1px solid var(--db-border);
+  background: #15151b;
+  color: var(--db-text);
+  fill: var(--db-text);
+}
+
+.wf-canvas-flow .react-flow__controls button:hover {
+  background: #1d1d25;
+}
+
+.wf-canvas-flow .react-flow__minimap {
+  background: #101016;
+  border: 1px solid var(--db-border);
+  border-radius: 8px;
+}
+
+.wf-canvas-flow .react-flow__edge-path {
+  stroke: rgba(198, 251, 0, 0.45);
+  stroke-width: 1.6;
+}
+
+.wf-canvas-flow .react-flow__handle {
+  width: 7px;
+  height: 7px;
+  border: none;
+  background: rgba(198, 251, 0, 0.5);
+}
+
+/* ---------- Nœuds ---------- */
+.wf-node {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 232px;
+  padding: 10px 12px;
+  border: 1px solid var(--db-border);
+  border-radius: 12px;
+  background: #15151b;
+  color: var(--db-text);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35);
+}
+
+.wf-node-trigger {
+  border-color: rgba(107, 182, 255, 0.5);
+}
+
+.wf-node-condition {
+  border-color: rgba(255, 209, 102, 0.5);
+}
+
+.wf-node-selected {
+  outline: 2px solid var(--db-yellow);
+  outline-offset: 1px;
+}
+
+.wf-node-status-success {
+  border-color: #4ade80;
+}
+
+.wf-node-status-failed {
+  border-color: #ff6a4d;
+}
+
+.wf-node-status-skipped {
+  opacity: 0.55;
+}
+
+.wf-node-icon {
+  display: grid;
+  width: 28px;
+  height: 28px;
+  flex: none;
+  place-items: center;
+  border-radius: 8px;
+  background: rgba(198, 251, 0, 0.1);
+  color: var(--db-yellow);
+  font-size: 0.9rem;
+}
+
+.wf-node-trigger .wf-node-icon {
+  background: rgba(107, 182, 255, 0.12);
+  color: #6bb6ff;
+}
+
+.wf-node-condition .wf-node-icon {
+  background: rgba(255, 209, 102, 0.12);
+  color: #ffd166;
+}
+
+.wf-node-body {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.wf-node-body strong {
+  font-size: 0.74rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.wf-node-body span {
+  font-family: var(--font-mono);
+  font-size: 0.58rem;
+  color: var(--db-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 150px;
+}
+
+.wf-node-attempts {
+  margin-left: auto;
+  font-family: var(--font-mono);
+  font-size: 0.6rem;
+  font-style: normal;
+  color: #ffd166;
+}
+
+.wf-node-dot {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  width: 9px;
+  height: 9px;
+  border: 2px solid #0b0b0f;
+  border-radius: 50%;
+  background: #4a4a55;
+}
+
+.wf-node-dot-success {
+  background: #4ade80;
+}
+
+.wf-node-dot-failed {
+  background: #ff6a4d;
+}
+
+.wf-node-dot-skipped {
+  background: #6b6b76;
+}
+
+.wf-node-dot-pending {
+  background: #6bb6ff;
+}
+
+/* ---------- Menu contextuel ---------- */
+.wf-context-menu {
+  position: fixed;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  min-width: 140px;
+  padding: 5px;
+  border: 1px solid var(--db-border);
+  border-radius: 10px;
+  background: #15151b;
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.55);
+}
+
+.wf-context-menu button {
+  padding: 6px 10px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--db-text);
+  font-size: 0.72rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.wf-context-menu button:hover {
+  background: rgba(198, 251, 0, 0.08);
+  color: var(--db-yellow);
+}
+
+.wf-context-danger {
+  color: #ff9d8f !important;
+}

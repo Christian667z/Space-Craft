@@ -18,6 +18,7 @@
   "dependencies": {
     "@spacecraft/components": "workspace:*",
     "@spacecraft/studio-core": "workspace:*",
+    "@xyflow/react": "^13.1.0",
     "bcryptjs": "^3.0.3",
     "fflate": "^0.8.2",
     "next": "^15.1.3",

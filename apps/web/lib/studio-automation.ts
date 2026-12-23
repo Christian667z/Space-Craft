@@ -1,4 +1,5 @@
 import { getDb } from "./db";
+import { sendTransactionalEmail } from "./email";
 import { getServerEnv } from "./env-vars";
 import { runFunctionInSandbox } from "./function-sandbox";
 import { canWriteProject, getProject, getProjectById } from "./projects";
@@ -48,6 +49,7 @@ export type ActionType =
   | "delete_record"
   | "run_function"
   | "send_http"
+  | "send_email"
   | "log";
 
 export type WorkflowAction = {
@@ -125,6 +127,7 @@ const ACTION_TYPES: ActionType[] = [
   "delete_record",
   "run_function",
   "send_http",
+  "send_email",
   "log",
 ];
 const OPERATORS: ConditionOperator[] = [
@@ -143,6 +146,14 @@ const runningWorkflows = new Set<string>();
 
 function newId(prefix: string): string {
   return `${prefix}_${Math.random().toString(36).slice(2, 10)}`;
+}
+
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
 }
 
 function rowToWorkflow(row: WorkflowRow): Workflow {
@@ -356,6 +367,16 @@ async function validateWorkflowInput(
         const url = String(config.url ?? "").trim();
         if (!url) throw new StudioError("HTTP action needs a URL", "invalid");
         assertSafeHttpUrl(url);
+      }
+      if (action.type === "send_email") {
+        const to = String(config.to ?? "").trim();
+        const subject = String(config.subject ?? "").trim();
+        if (!to) throw new StudioError("Email action needs a recipient", "invalid");
+        if (!subject) throw new StudioError("Email action needs a subject", "invalid");
+        const hasTemplate = to.includes("{{");
+        if (!hasTemplate && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to)) {
+          throw new StudioError("Email recipient is invalid", "invalid");
+        }
       }
       if (action.type === "log" && !String(config.message ?? "").trim()) {
         throw new StudioError("Log action needs a message", "invalid");
@@ -662,6 +683,29 @@ async function executeAction(
         throw new Error(`HTTP ${response.status}: ${text.slice(0, 300)}`);
       }
       return `HTTP ${response.status} (${text.length} bytes)`;
+    }
+    case "send_email": {
+      const to = String(config.to ?? "").trim();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to)) {
+        throw new Error(`Invalid recipient email "${to}"`);
+      }
+      const subject = String(config.subject ?? "").trim();
+      if (!subject) throw new Error("Email subject is empty");
+      const text = String(config.text ?? "").trim();
+      const html = String(config.html ?? "").trim();
+      if (!html && !text) throw new Error("Email needs HTML or text content");
+      const sent = await sendTransactionalEmail({
+        to,
+        subject,
+        html: html || `<pre style="font-family: inherit">${escapeHtml(text)}</pre>`,
+        text: text || undefined,
+      });
+      if (!sent) {
+        throw new Error(
+          "Email was not sent (AUTH_RESEND_KEY missing or provider refused)",
+        );
+      }
+      return `Email sent to ${to} - "${subject}"`;
     }
     default:
       throw new Error(`Unsupported action ${action.type}`);

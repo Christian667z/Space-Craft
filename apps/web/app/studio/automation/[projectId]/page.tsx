@@ -37,7 +37,14 @@ export default async function AutomationStudioPage({
       projectName={project.name}
       initialWorkflows={workflows}
       initialRuns={runs}
-      tables={tables.map((table) => ({ id: table.id, name: table.name }))}
+      tables={tables.map((table) => ({
+        id: table.id,
+        name: table.name,
+        columns: table.columns.map((column) => ({
+          key: column.key,
+          label: column.label,
+        })),
+      }))}
       functions={functions.map((fn) => ({ id: fn.id, name: fn.name }))}
     />
   );

@@ -10,8 +10,13 @@ import type {
   WorkflowRun,
   WorkflowTrigger,
 } from "@/lib/studio-automation";
+import WorkflowCanvas from "./workflow-canvas";
 
-type TableOption = { id: string; name: string };
+type TableOption = {
+  id: string;
+  name: string;
+  columns: { key: string; label: string }[];
+};
 type FunctionOption = { id: string; name: string };
 
 type ActionDraft = {
@@ -35,7 +40,18 @@ const ACTION_LABELS: Record<ActionType, string> = {
   delete_record: "Delete record",
   run_function: "Run function",
   send_http: "Send HTTP request",
+  send_email: "Send email",
   log: "Log a message",
+};
+
+const ACTION_ICONS: Record<ActionType, string> = {
+  create_record: "＋",
+  update_record: "✎",
+  delete_record: "✕",
+  run_function: "ƒ",
+  send_http: "↗",
+  send_email: "✉",
+  log: "▤",
 };
 
 const OPERATORS: ConditionOperator[] = [
@@ -49,6 +65,33 @@ const OPERATORS: ConditionOperator[] = [
 
 function actionId(): string {
   return `act_${Math.random().toString(36).slice(2, 10)}`;
+}
+
+/** Menu d'insertion des variables disponibles dans un champ template. */
+function VariableMenu({
+  variables,
+  onPick,
+}: {
+  variables: string[];
+  onPick: (variable: string) => void;
+}) {
+  if (!variables.length) return null;
+  return (
+    <details className="wf-vars">
+      <summary>+ variable</summary>
+      <div className="wf-vars-list">
+        {variables.map((variable) => (
+          <button
+            key={variable}
+            type="button"
+            onClick={() => onPick(variable)}
+          >
+            {`{{${variable}}}`}
+          </button>
+        ))}
+      </div>
+    </details>
+  );
 }
 
 function configToStrings(config: Record<string, unknown>): Record<string, string> {
@@ -128,6 +171,13 @@ function buildActionConfig(action: ActionDraft): Record<string, unknown> {
         headers: parseJson(config.headers ?? "{}", "Headers") ?? {},
         body: config.body ?? "",
       };
+    case "send_email":
+      return {
+        to: config.to ?? "",
+        subject: config.subject ?? "",
+        html: config.html ?? "",
+        text: config.text ?? "",
+      };
     case "log":
       return { message: config.message ?? "" };
     default:
@@ -167,6 +217,35 @@ export default function AutomationStudio({
   const [runPayload, setRunPayload] = useState(
     '{\n  "record": { "id": "rec_example", "data": { "status": "paid" } }\n}',
   );
+  const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
+  const [mode, setMode] = useState<"visual" | "advanced">("visual");
+  const [selectedActionId, setSelectedActionId] = useState<string | null>(null);
+
+  const lastRun = selectedId
+    ? runs.find((run) => run.workflowId === selectedId)
+    : undefined;
+
+  const focusAction = (id: string) => {
+    setSelectedActionId(id);
+    setCollapsed((current) => ({ ...current, [id]: false }));
+    window.setTimeout(() => {
+      document
+        .getElementById(`wf-action-${id}`)
+        ?.scrollIntoView({ behavior: "smooth", block: "center" });
+    }, 30);
+  };
+
+  // Variables disponibles dans les templates du workflow courant.
+  const variables: string[] = (() => {
+    const list = ["recordId", "trigger.type", "trigger.event", "run.id"];
+    const triggerTable = draft.trigger.tableId
+      ? tables.find((table) => table.id === draft.trigger.tableId)
+      : undefined;
+    for (const column of triggerTable?.columns ?? []) {
+      list.push(`record.${column.key}`);
+    }
+    return list;
+  })();
 
   const api = async <T,>(url: string, init?: RequestInit): Promise<T> => {
     let response: Response;
@@ -302,6 +381,11 @@ export default function AutomationStudio({
     }));
   };
 
+  const appendVariable = (index: number, key: string, variable: string) => {
+    const current = draft.actions[index]?.config[key] ?? "";
+    setConfig(index, key, `${current}{{${variable}}}`);
+  };
+
   const selectedRuns = selectedId
     ? runs.filter((run) => run.workflowId === selectedId)
     : runs;
@@ -387,6 +471,61 @@ export default function AutomationStudio({
               </button>
             )}
           </div>
+
+          {!creating && selectedId && (
+            <>
+              <div className="wf-mode-toggle" role="tablist" aria-label="Automation editor mode">
+                <button
+                  type="button"
+                  className={mode === "visual" ? "db-tab db-tab-active" : "db-tab"}
+                  onClick={() => setMode("visual")}
+                >
+                  Visual builder
+                </button>
+                <button
+                  type="button"
+                  className={mode === "advanced" ? "db-tab db-tab-active" : "db-tab"}
+                  onClick={() => setMode("advanced")}
+                >
+                  Advanced editor
+                </button>
+              </div>
+              {mode === "visual" && (
+                <WorkflowCanvas
+                  workflowId={selectedId}
+                  trigger={draft.trigger}
+                  conditions={draft.conditions}
+                  actions={draft.actions as unknown as Workflow["actions"]}
+                  lastRun={lastRun ?? null}
+                  selectedActionId={selectedActionId}
+                  onChangeActions={(next) =>
+                    setDraft((current) => ({
+                      ...current,
+                      actions: next.map((action) => ({
+                        id: action.id,
+                        type: action.type,
+                        retries: action.retries ?? 0,
+                        config: action.config as Record<string, string>,
+                      })),
+                    }))
+                  }
+                  onSelectAction={(id) => {
+                    if (id) focusAction(id);
+                    else setSelectedActionId(null);
+                  }}
+                  onAddAction={() =>
+                    setDraft((current) => ({
+                      ...current,
+                      actions: [
+                        ...current.actions,
+                        { id: actionId(), type: "log", retries: 0, config: {} },
+                      ],
+                    }))
+                  }
+                />
+              )}
+            </>
+          )}
 
           <div className="wf-form">
             <div className="wf-row">
@@ -596,8 +735,15 @@ export default function AutomationStudio({
 
             <p className="db-section-label">Actions (run in order)</p>
             {draft.actions.map((action, index) => (
-              <div className="wf-action" key={action.id}>
+              <div
+                className={`wf-action${collapsed[action.id] ? " wf-action-collapsed" : ""}`}
+                key={action.id}
+                id={`wf-action-${action.id}`}
+              >
                 <div className="wf-row">
+                  <span className="wf-action-icon" aria-hidden="true">
+                    {ACTION_ICONS[action.type]}
+                  </span>
                   <span className="db-count">#{index + 1}</span>
                   <select
                     className="db-input"
@@ -643,6 +789,19 @@ export default function AutomationStudio({
                       }
                     />
                   </label>
+                  <button
+                    type="button"
+                    className="db-icon-btn"
+                    title={collapsed[action.id] ? "Expand" : "Collapse"}
+                    onClick={() =>
+                      setCollapsed((current) => ({
+                        ...current,
+                        [action.id]: !current[action.id],
+                      }))
+                    }
+                  >
+                    {collapsed[action.id] ? "▸" : "▾"}
+                  </button>
                   <button
                     type="button"
                     className="db-icon-btn"
@@ -773,15 +932,81 @@ export default function AutomationStudio({
                     />
                   </>
                 )}
+                {action.type === "send_email" && (
+                  <>
+                    <div className="wf-row">
+                      <input
+                        className="db-input"
+                        placeholder="to - {{record.email}}"
+                        value={action.config.to ?? ""}
+                        onChange={(event) => setConfig(index, "to", event.target.value)}
+                      />
+                      <VariableMenu
+                        variables={variables}
+                        onPick={(variable) => appendVariable(index, "to", variable)}
+                      />
+                    </div>
+                    <div className="wf-row">
+                      <input
+                        className="db-input"
+                        placeholder="Subject - Confirmation for {{record.name}}"
+                        value={action.config.subject ?? ""}
+                        onChange={(event) =>
+                          setConfig(index, "subject", event.target.value)
+                        }
+                      />
+                      <VariableMenu
+                        variables={variables}
+                        onPick={(variable) =>
+                          appendVariable(index, "subject", variable)
+                        }
+                      />
+                    </div>
+                    <textarea
+                      className="db-input bk-body-input"
+                      rows={4}
+                      spellCheck={false}
+                      placeholder="<h1>Merci {{record.name}}</h1>"
+                      value={action.config.html ?? ""}
+                      onChange={(event) => setConfig(index, "html", event.target.value)}
+                    />
+                    <div className="wf-row">
+                      <textarea
+                        className="db-input bk-body-input"
+                        rows={2}
+                        spellCheck={false}
+                        placeholder="Plain text fallback"
+                        value={action.config.text ?? ""}
+                        onChange={(event) =>
+                          setConfig(index, "text", event.target.value)
+                        }
+                      />
+                      <VariableMenu
+                        variables={variables}
+                        onPick={(variable) =>
+                          appendVariable(index, "html", variable)
+                        }
+                      />
+                    </div>
+                  </>
+                )}
                 {action.type === "log" && (
-                  <input
-                    className="db-input"
-                    placeholder="Message (supports {{record.name}})"
-                    value={action.config.message ?? ""}
-                    onChange={(event) =>
-                      setConfig(index, "message", event.target.value)
-                    }
-                  />
+                  <div className="wf-row">
+                    <input
+                      className="db-input"
+                      placeholder="Message (supports {{record.name}})"
+                      value={action.config.message ?? ""}
+                      onChange={(event) =>
+                        setConfig(index, "message", event.target.value)
+                      }
+                    />
+                    <VariableMenu
+                      variables={variables}
+                      onPick={(variable) =>
+                        appendVariable(index, "message", variable)
+                      }
+                    />
+                  </div>
                 )}
               </div>
             ))}
@@ -891,16 +1116,31 @@ export default function AutomationStudio({
                             </tr>
                           </thead>
                           <tbody>
-                            {run.logs.map((log, index) => (
-                              <tr key={index}>
-                                <td>{log.step}</td>
-                                <td>{log.action}</td>
-                                <td>{log.status}</td>
-                                <td>{log.attempt}</td>
-                                <td>{log.durationMs} ms</td>
-                                <td>{log.message}</td>
-                              </tr>
-                            ))}
+                            {run.logs.map((log, index) => {
+                              const isRetry =
+                                log.status === "failed" &&
+                                run.logs
+                                  .slice(index + 1)
+                                  .some((later) => later.action === log.action);
+                              const label = isRetry ? "retry" : log.status;
+                              return (
+                                <tr
+                                  key={index}
+                                  className={`wf-log-row wf-log-row-${log.status}`}
+                                >
+                                  <td>{log.step}</td>
+                                  <td>{log.action}</td>
+                                  <td>
+                                    <span className={`wf-log-pill wf-log-${label}`}>
+                                      {label}
+                                    </span>
+                                  </td>
+                                  <td>{log.attempt || "—"}</td>
+                                  <td>{log.durationMs} ms</td>
+                                  <td>{log.message}</td>
+                                </tr>
+                              );
+                            })}
                           </tbody>
                         </table>
                       </div>

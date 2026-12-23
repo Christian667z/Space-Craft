@@ -1,4 +1,4 @@
-import { resolveAppFile } from "@/lib/app-runtime";
+import { adaptHtmlForBase, resolveAppFile } from "@/lib/app-runtime";
 import { getActiveDeployment, publishedFiles } from "@/lib/deployments";
 
 type Context = { params: Promise<{ slug: string; path?: string[] }> };
@@ -25,7 +25,10 @@ export async function GET(_request: Request, context: Context) {
   if (!file) {
     return new Response("Page not found", { status: 404 });
   }
-  return new Response(file.content, {
+  const content = file.mimeType.startsWith("text/html")
+    ? adaptHtmlForBase(file.content, `/p/${slug}`)
+    : file.content;
+  return new Response(content, {
     headers: {
       "content-type": file.mimeType,
       "cache-control": "public, max-age=60",

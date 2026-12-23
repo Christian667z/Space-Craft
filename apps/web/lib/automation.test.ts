@@ -299,6 +299,76 @@ describe("Automation Studio", () => {
     }
   });
 
+  it("sends a native email action with variables and handles failures", async () => {
+    await setupProject("prj_auto_7_email");
+    const fetchMock = vi.fn(
+      async (_url: string, _init?: RequestInit) =>
+        new Response(JSON.stringify({ id: "email_1" }), { status: 200 }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    process.env.AUTH_RESEND_KEY = "re_test_key";
+    try {
+      const workflow = await createWorkflow(owner, "prj_auto_7_email", {
+        name: "Email confirmation",
+        actions: [
+          {
+            id: "a1",
+            type: "send_email",
+            config: {
+              to: "{{record.email}}",
+              subject: "Merci {{record.name}}",
+              html: "<h1>Réservation confirmée</h1>",
+              text: "Réservation confirmée",
+            },
+          },
+        ],
+      });
+      const run = await runWorkflowManually(owner, "prj_auto_7_email", workflow.id, {
+        record: {
+          id: "rec_1",
+          data: { email: "client@example.com", name: "Marie" },
+        },
+      });
+      expect(run.status).toBe("success");
+      expect(run.logs[0].message).toContain("client@example.com");
+      const [url, init] = fetchMock.mock.calls[0] as unknown as [
+        string,
+        RequestInit,
+      ];
+      expect(String(url)).toContain("api.resend.com");
+      const sent = JSON.parse(String(init.body)) as {
+        to: string[];
+        subject: string;
+        html: string;
+        text: string;
+      };
+      expect(sent.to).toEqual(["client@example.com"]);
+      expect(sent.subject).toBe("Merci Marie");
+      expect(sent.html).toContain("Réservation confirmée");
+      expect(sent.text).toBe("Réservation confirmée");
+    } finally {
+      vi.unstubAllGlobals();
+      delete process.env.AUTH_RESEND_KEY;
+    }
+
+    // Sans fournisseur configuré : échec explicite (et retries respectés).
+    const failing = await createWorkflow(owner, "prj_auto_7_email", {
+      name: "Email without provider",
+      actions: [
+        {
+          id: "a1",
+          type: "send_email",
+          retries: 1,
+          config: { to: "client@example.com", subject: "Hi", text: "Hello" },
+        },
+      ],
+    });
+    const failed = await runWorkflowManually(owner, "prj_auto_7_email", failing.id);
+    expect(failed.status).toBe("failed");
+    expect(failed.attempts).toBe(2);
+    expect(failed.error).toContain("Email was not sent");
+  });
+
   it("enforces project permissions and CRUD lifecycle", async () => {
     await setupProject("prj_auto_7");
     const workflow = await createWorkflow(owner, "prj_auto_7", {

@@ -64,3 +64,34 @@ export function findPageByPath(
     (page) => (page.path.replace(/\/$/, "") || "/") === requested,
   );
 }
+
+/**
+ * Adapte le HTML exporté pour être servi sous un préfixe (/app/<id> ou /p/<slug>) :
+ * - `<base href="...">` pour que les assets relatifs (assets/css…) se résolvent ;
+ * - réécriture des liens absolus internes (href/src/action="/…") sous le préfixe,
+ *   sans toucher aux URLs externes, aux protocoles relatifs (//) ni à /api/.
+ */
+export function adaptHtmlForBase(html: string, base: string): string {
+  const normalized = base.endsWith("/") ? base : `${base}/`;
+  // La balise <base> existante ne doit pas être réécrite comme un lien.
+  const bases: string[] = [];
+  let output = html.replace(/<base\s[^>]*>/gi, (match) => {
+    bases.push(match);
+    return `\u0000BASE${bases.length - 1}\u0000`;
+  });
+  output = output.replace(
+    /\b(href|src|action)="\/(?!\/|api\/)/g,
+    (_match, attribute: string) => `${attribute}="${normalized}`,
+  );
+  output = output.replace(
+    /\u0000BASE(\d+)\u0000/g,
+    (_match, index: string) => bases[Number(index)],
+  );
+  if (!/<base\s/i.test(output)) {
+    output = output.replace(
+      /<head([^>]*)>/i,
+      `<head$1>\n  <base href="${normalized}" />`,
+    );
+  }
+  return output;
+}

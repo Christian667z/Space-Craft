@@ -8,6 +8,7 @@ async function sendEmail(input: {
   to: string;
   subject: string;
   html: string;
+  text?: string;
 }): Promise<boolean> {
   const key = process.env.AUTH_RESEND_KEY;
   if (!key) return false;
@@ -22,9 +23,23 @@ async function sendEmail(input: {
       to: [input.to],
       subject: input.subject,
       html: input.html,
+      ...(input.text ? { text: input.text } : {}),
     }),
   });
   return response.ok;
+}
+
+/**
+ * Email transactionnel générique (automations, applications).
+ * Retourne false si Resend n'est pas configuré ou refuse l'envoi.
+ */
+export async function sendTransactionalEmail(input: {
+  to: string;
+  subject: string;
+  html: string;
+  text?: string;
+}): Promise<boolean> {
+  return sendEmail(input);
 }
 
 function layout(title: string, body: string): string {

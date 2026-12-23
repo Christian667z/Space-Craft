@@ -14,7 +14,8 @@ export default defineConfig({
       "apps/web/lib/**/*.test.ts",
     ],
     environment: "node",
-    // bcrypt (cost 12) + SQLite sur machine lente : 5 s par défaut est trop court.
-    testTimeout: 20_000,
+    // bcrypt (cost 12) + SQLite + workers WASM sur machine chargée :
+    // 5 s par défaut est trop court, 20 s peut l'être sous forte parallélisation.
+    testTimeout: 30_000,
   },
 });

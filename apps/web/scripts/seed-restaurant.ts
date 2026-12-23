@@ -3,7 +3,7 @@ import { publishDeployment } from "../lib/deployments";
 import { getProject, upsertProject } from "../lib/projects";
 import { renderProjectPreview } from "../lib/preview";
 import { createAppRole, listAppRoles } from "../lib/studio-auth";
-import { createWorkflow, listWorkflows } from "../lib/studio-automation";
+import { createWorkflow, listWorkflows, updateWorkflow } from "../lib/studio-automation";
 import {
   createElement,
   createPage,
@@ -571,7 +571,10 @@ async function main(): Promise<void> {
   await ensureRoute("GET", "/reservation-log", reservationLog.table.id, "list");
 
   const workflows = await listWorkflows(owner, projectId);
-  if (!workflows.some((workflow) => workflow.name === "Reservation follow-up")) {
+  const existingWorkflow = workflows.find(
+    (workflow) => workflow.name === "Reservation follow-up",
+  );
+  if (!existingWorkflow) {
     await createWorkflow(owner, projectId, {
       name: "Reservation follow-up",
       trigger: {
@@ -604,6 +607,33 @@ async function main(): Promise<void> {
       ],
     });
     console.log("  + workflow Reservation follow-up");
+  } else if (!existingWorkflow.actions.some((action) => action.type === "send_email")) {
+    // L'action email n'est ajoutée que si un fournisseur est configuré :
+    // sinon le run échouerait à cause de l'action (comportement voulu, mais
+    // pas pour une démo sans clé Resend).
+    if (process.env.AUTH_RESEND_KEY) {
+      await updateWorkflow(owner, projectId, existingWorkflow.id, {
+        actions: [
+          ...existingWorkflow.actions,
+          {
+            id: "act_email",
+            type: "send_email",
+            retries: 1,
+            config: {
+              to: "{{record.email}}",
+              subject: "Réservation confirmée - Chez Marie",
+              html: "<h1>Merci {{record.name}}</h1><p>Votre réservation est confirmée.</p>",
+              text: "Merci {{record.name}}, votre réservation est confirmée.",
+            },
+          },
+        ],
+      });
+      console.log("  + email action on Reservation follow-up");
+    } else {
+      console.log(
+        "  ! email action skipped (AUTH_RESEND_KEY not configured)",
+      );
+    }
   }
 
   // ---- 9. Pages du Design Studio liées aux données ----

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { mimeTypeOf, resolveAppFile } from "./app-runtime";
+import { adaptHtmlForBase, mimeTypeOf, resolveAppFile } from "./app-runtime";
 
 const files: Record<string, string> = {
   "index.html": "<h1>home</h1>",
@@ -37,5 +37,30 @@ describe("app runtime file resolution", () => {
   it("knows common mime types", () => {
     expect(mimeTypeOf("a.webp")).toBe("image/webp");
     expect(mimeTypeOf("a.unknown")).toBe("application/octet-stream");
+  });
+
+  it("injects a base tag and rewrites absolute internal links", () => {
+    const html = `<!doctype html><html><head><title>x</title></head><body>
+      <a href="/menu">Menu</a>
+      <a href="/">Home</a>
+      <img src="/assets/a.png" />
+      <a href="https://example.com/x">external</a>
+      <a href="//cdn.example.com/lib.js">protocol-relative</a>
+      <form action="/api/app/prj_1/submit"></form>
+    </body></html>`;
+    const adapted = adaptHtmlForBase(html, "/app/prj_1");
+    expect(adapted).toContain('<base href="/app/prj_1/" />');
+    expect(adapted).toContain('href="/app/prj_1/menu"');
+    expect(adapted).toContain('href="/app/prj_1/"');
+    expect(adapted).toContain('src="/app/prj_1/assets/a.png"');
+    expect(adapted).toContain('href="https://example.com/x"');
+    expect(adapted).toContain('href="//cdn.example.com/lib.js"');
+    // L'API garde son chemin absolu.
+    expect(adapted).toContain('action="/api/app/prj_1/submit"');
+  });
+
+  it("does not inject a second base tag", () => {
+    const html = `<head><base href="/x/" /></head>`;
+    expect(adaptHtmlForBase(html, "/app/y")).toBe(html);
   });
 });

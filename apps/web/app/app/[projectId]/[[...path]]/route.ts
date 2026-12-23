@@ -1,6 +1,6 @@
 import { getProjectById } from "@/lib/projects";
 import { getDb } from "@/lib/db";
-import { mimeTypeOf, resolveAppFile } from "@/lib/app-runtime";
+import { adaptHtmlForBase, mimeTypeOf, resolveAppFile } from "@/lib/app-runtime";
 import { exportSite } from "@spacecraft/components";
 import { projectSchema, type Project } from "@spacecraft/studio-core";
 
@@ -50,7 +50,10 @@ export async function GET(_request: Request, context: Context) {
       headers: { "content-type": mimeTypeOf("txt") },
     });
   }
-  return new Response(file.content, {
+  const content = file.mimeType.startsWith("text/html")
+    ? adaptHtmlForBase(file.content, `/app/${projectId}`)
+    : file.content;
+  return new Response(content, {
     headers: {
       "content-type": file.mimeType,
       // Le design peut changer à tout moment : pas de cache long.
