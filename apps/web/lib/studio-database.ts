@@ -203,8 +203,8 @@ async function validateColumns(
         );
       }
       const db = await getDb();
-      const target = await db.get(
-        "SELECT id FROM studio_tables WHERE id = ? AND project_id = ?",
+      const target = await db.get<{ columns: string }>(
+        "SELECT columns FROM studio_tables WHERE id = ? AND project_id = ?",
         [reference.tableId, projectId],
       );
       if (!target) {
@@ -212,6 +212,27 @@ async function validateColumns(
           `Reference target for "${key}" does not exist in this project`,
           "invalid",
         );
+      }
+      // Une référence vers autre chose que l'identifiant d'enregistrement doit
+      // viser une colonne unique (sinon la valeur ne désigne pas un enregistrement).
+      const targetColumnKey = reference.column || "id";
+      if (targetColumnKey !== "id") {
+        const targetColumns = JSON.parse(target.columns) as TableColumn[];
+        const targetColumn = targetColumns.find(
+          (candidate) => candidate.key === targetColumnKey,
+        );
+        if (!targetColumn) {
+          throw new StudioError(
+            `Reference column "${key}" targets "${targetColumnKey}", which does not exist on the target table`,
+            "invalid",
+          );
+        }
+        if (!targetColumn.unique && !targetColumn.primaryKey) {
+          throw new StudioError(
+            `Reference column "${key}" targets "${targetColumnKey}", which must be unique or a primary key`,
+            "invalid",
+          );
+        }
       }
     }
     if (column.primaryKey) primaryKeys++;
@@ -896,12 +917,22 @@ async function validateRecord(
       }
     }
     if (column.type === "reference" && column.reference) {
+      const { tableId: targetTableId, column: targetColumnKey } =
+        column.reference;
       // FOR SHARE (PostgreSQL) empêche la cible d'être supprimée pendant la
       // validation ; SQLite sérialise les écritures sur une connexion.
-      const target = await database.get(
-        `SELECT id FROM studio_records WHERE id = ? AND table_id = ?${database.forShare}`,
-        [String(value), column.reference.tableId],
-      );
+      // "id" = identifiant interne de l'enregistrement, sinon valeur de la
+      // colonne unique visée.
+      const target =
+        !targetColumnKey || targetColumnKey === "id"
+          ? await database.get(
+              `SELECT id FROM studio_records WHERE id = ? AND table_id = ?${database.forShare}`,
+              [String(value), targetTableId],
+            )
+          : await database.get(
+              `SELECT id FROM studio_records WHERE table_id = ? AND ${database.jsonExtract("data", targetColumnKey)} = ?${database.forShare}`,
+              [targetTableId, database.jsonParam(value)],
+            );
       if (!target) {
         throw new StudioError(`"${column.label}" references a missing record`, "invalid");
       }
@@ -1352,12 +1383,29 @@ export async function checkIntegrity(
       rows.map((row) => ({ id: row.id, data: JSON.parse(row.data) as Record<string, unknown> })),
     );
   }
-  const idsByTable = new Map(
-    [...recordsByTable].map(([tableId, records]) => [
-      tableId,
-      new Set(records.map((record) => record.id)),
-    ]),
-  );
+  // Clés valides par colonne cible : "id" = identifiant d'enregistrement,
+  // sinon valeur de la colonne unique visée.
+  const referenceKey = (value: unknown): string =>
+    typeof value === "object" && value !== null
+      ? JSON.stringify(value)
+      : String(value);
+  const targetKeys = new Map<string, Set<string>>();
+  const keysFor = (tableId: string, columnKey: string): Set<string> | undefined => {
+    const cacheKey = `${tableId}:${columnKey}`;
+    const cached = targetKeys.get(cacheKey);
+    if (cached) return cached;
+    const targetRecords = recordsByTable.get(tableId);
+    if (!targetRecords) return undefined;
+    const keys = new Set(
+      targetRecords.map((record) =>
+        columnKey === "id"
+          ? record.id
+          : referenceKey(record.data[columnKey]),
+      ),
+    );
+    targetKeys.set(cacheKey, keys);
+    return keys;
+  };
 
   const issues: IntegrityIssue[] = [];
   let totalRecords = 0;
@@ -1368,18 +1416,19 @@ export async function checkIntegrity(
 
     for (const column of columns) {
       if (column.reference) {
-        const targetIds = idsByTable.get(column.reference.tableId);
+        const columnKey = column.reference.column || "id";
+        const validKeys = keysFor(column.reference.tableId, columnKey);
         for (const record of records) {
           const value = record.data[column.key];
           if (value === undefined || value === null || value === "") continue;
-          if (!targetIds?.has(String(value))) {
+          if (!validKeys?.has(referenceKey(value))) {
             issues.push({
               tableId: table.id,
               tableName: table.name,
               column: column.key,
               recordId: record.id,
               kind: "missing-reference",
-              message: `${table.name}.${column.key} points to a missing record (${String(value)})`,
+              message: `${table.name}.${column.key} points to a missing ${columnKey} (${String(value)})`,
             });
           }
         }
@@ -1532,16 +1581,31 @@ export async function deleteRecord(
       "SELECT id, name, columns FROM studio_tables WHERE project_id = ?",
       [projectId],
     );
+    const stored = await tx.get<{ data: string }>(
+      "SELECT data FROM studio_records WHERE id = ?",
+      [recordId],
+    );
+    const deletedData = stored
+      ? (JSON.parse(stored.data) as Record<string, unknown>)
+      : {};
     const references: string[] = [];
     for (const row of tables) {
       const columns = JSON.parse(row.columns) as TableColumn[];
       for (const column of columns) {
         if (column.reference?.tableId !== tableId) continue;
+        // "id" = identifiant d'enregistrement, sinon on compare à la valeur
+        // de la colonne unique visée dans l'enregistrement supprimé.
+        const targetColumn = column.reference.column || "id";
+        const compared =
+          targetColumn === "id" ? recordId : deletedData[targetColumn];
+        if (compared === undefined || compared === null || compared === "") {
+          continue;
+        }
         const referencing = await tx.get(
           `SELECT id FROM studio_records
            WHERE table_id = ? AND ${tx.jsonExtract("data", column.key)} = ? AND id != ?
            LIMIT 1`,
-          [row.id, tx.jsonParam(recordId), recordId],
+          [row.id, tx.jsonParam(compared), recordId],
         );
         if (referencing) references.push(`${row.name}.${column.key}`);
       }

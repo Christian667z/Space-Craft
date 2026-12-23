@@ -13,6 +13,7 @@ type ColumnDraft = {
   index: boolean;
   default: string;
   referenceTableId: string;
+  referenceColumn: string;
 };
 
 const EMPTY: ColumnDraft = {
@@ -25,6 +26,7 @@ const EMPTY: ColumnDraft = {
   index: false,
   default: "",
   referenceTableId: "",
+  referenceColumn: "id",
 };
 
 const TYPES: TableColumn["type"][] = [
@@ -94,7 +96,10 @@ export default function CreateTableDialog({
         default: column.default || undefined,
         reference:
           column.type === "reference"
-            ? { tableId: column.referenceTableId, column: "id" }
+            ? {
+                tableId: column.referenceTableId,
+                column: column.referenceColumn || "id",
+              }
             : undefined,
       }));
       await onCreate(name, mapped);
@@ -168,20 +173,45 @@ export default function CreateTableDialog({
                 ))}
               </select>
               {column.type === "reference" && (
-                <select
-                  className="db-input"
-                  value={column.referenceTableId}
-                  onChange={(event) =>
-                    update(index, { referenceTableId: event.target.value })
-                  }
-                >
-                  <option value="">target table…</option>
-                  {tables.map((table) => (
-                    <option key={table.id} value={table.id}>
-                      {table.name}
-                    </option>
-                  ))}
-                </select>
+                <>
+                  <select
+                    className="db-input"
+                    value={column.referenceTableId}
+                    onChange={(event) =>
+                      update(index, {
+                        referenceTableId: event.target.value,
+                        referenceColumn: "id",
+                      })
+                    }
+                  >
+                    <option value="">target table…</option>
+                    {tables.map((table) => (
+                      <option key={table.id} value={table.id}>
+                        {table.name}
+                      </option>
+                    ))}
+                  </select>
+                  <select
+                    className="db-input"
+                    title="Target column"
+                    value={column.referenceColumn}
+                    onChange={(event) =>
+                      update(index, { referenceColumn: event.target.value })
+                    }
+                  >
+                    <option value="id">id (record identifier)</option>
+                    {(
+                      tables.find(
+                        (table) => table.id === column.referenceTableId,
+                      )?.columns ?? []
+                    ).map((target) => (
+                      <option key={target.key} value={target.key}>
+                        {target.key}
+                        {target.unique || target.primaryKey ? "" : " (not unique)"}
+                      </option>
+                    ))}
+                  </select>
+                </>
               )}
               <input
                 className="db-input"
@@ -290,7 +320,7 @@ export default function CreateTableDialog({
                     column.index ? "indexed" : "",
                     column.default ? `default ${column.default}` : "",
                     column.type === "reference"
-                      ? `→ ${tables.find((table) => table.id === column.referenceTableId)?.name ?? "?"}`
+                      ? `→ ${tables.find((table) => table.id === column.referenceTableId)?.name ?? "?"}.${column.referenceColumn || "id"}`
                       : "",
                   ].filter(Boolean);
                   return (

@@ -658,7 +658,7 @@ export function translatePlaceholders(sql: string): string {
   return result;
 }
 
-class PostgresDb implements Db {
+export class PostgresDb implements Db {
   readonly dialect = "postgres" as const;
   readonly forUpdate = " FOR UPDATE";
   readonly forShare = " FOR SHARE";

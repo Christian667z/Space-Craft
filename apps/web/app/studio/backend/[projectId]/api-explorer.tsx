@@ -16,6 +16,10 @@ type ExplorerResponse = {
 type HistoryEntry = {
   method: BackendMethod;
   path: string;
+  pathId: string;
+  query: Pair[];
+  headers: Pair[];
+  body: string;
   status: number;
   durationMs: number;
   at: string;
@@ -123,7 +127,11 @@ export default function ApiExplorer({
         [
           {
             method,
-            path: resolvedPath,
+            path,
+            pathId,
+            query: query.map((pair) => ({ ...pair })),
+            headers: headers.map((pair) => ({ ...pair })),
+            body,
             status: result.status,
             durationMs,
             at: new Date().toISOString(),
@@ -333,8 +341,15 @@ export default function ApiExplorer({
                 <button
                   type="button"
                   onClick={() => {
+                    // Rejoue la requête complète : méthode, chemin, :id,
+                    // query params, headers et corps JSON.
                     setMethod(entry.method);
                     setPath(entry.path);
+                    setPathId(entry.pathId);
+                    setQuery(entry.query.map((pair) => ({ ...pair })));
+                    setHeaders(entry.headers.map((pair) => ({ ...pair })));
+                    setBody(entry.body);
+                    setError(null);
                   }}
                 >
                   <em
@@ -342,7 +357,15 @@ export default function ApiExplorer({
                   >
                     {entry.method}
                   </em>
-                  <code>{entry.path}</code>
+                  <code>
+                    {entry.path}
+                    {entry.query.some((pair) => pair.key.trim())
+                      ? `?${entry.query
+                          .filter((pair) => pair.key.trim())
+                          .map((pair) => `${pair.key}=${pair.value}`)
+                          .join("&")}`
+                      : ""}
+                  </code>
                   <span
                     className={
                       entry.status >= 200 && entry.status < 300

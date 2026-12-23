@@ -1,9 +1,9 @@
-﻿import { mkdtempSync } from "node:fs";
+import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 
-// Application restaurant rÃ©elle, sur une base isolÃ©e.
+// Application restaurant réelle, sur une base isolée.
 process.env.SPACECRAFT_DB_PATH = path.join(
   mkdtempSync(path.join(tmpdir(), "spacecraft-restaurant-")),
   "test.db",
@@ -83,7 +83,7 @@ describe("Restaurant app - Database Studio", () => {
       ],
     });
 
-    // MÃ©tadonnÃ©es de relation et de clÃ© primaire rÃ©ellement stockÃ©es.
+    // Métadonnées de relation et de clé primaire réellement stockées.
     expect(products.columns.find((column) => column.key === "id")?.primaryKey).toBe(
       true,
     );
@@ -103,7 +103,7 @@ describe("Restaurant app - Database Studio", () => {
       category: category.id,
     });
 
-    // Contraintes : requis, type, unicitÃ©, rÃ©fÃ©rence existante.
+    // Contraintes : requis, type, unicité, référence existante.
     await expect(
       createRecord(owner, projectId, products.id, { id: "p2", name: "x_table" }),
     ).rejects.toMatchObject({ code: "invalid" });
@@ -132,7 +132,7 @@ describe("Restaurant app - Database Studio", () => {
     );
     expect(updated.data.price).toBe(800);
 
-    // IntÃ©gritÃ© rÃ©fÃ©rentielle : suppression bloquÃ©e tant que la relation existe.
+    // Intégrité référentielle : suppression bloquée tant que la relation existe.
     await expect(
       deleteRecord(owner, projectId, categories.id, category.id),
     ).rejects.toMatchObject({ code: "conflict" });
@@ -140,7 +140,7 @@ describe("Restaurant app - Database Studio", () => {
       { code: "conflict" },
     );
 
-    // AprÃ¨s suppression du produit, la catÃ©gorie peut Ãªtre supprimÃ©e.
+    // Après suppression du produit, la catégorie peut être supprimée.
     expect(await deleteRecord(owner, projectId, products.id, product.id)).toBe(
       true,
     );
@@ -148,7 +148,7 @@ describe("Restaurant app - Database Studio", () => {
       true,
     );
 
-    // Persistance : relecture depuis la base (comme aprÃ¨s actualisation).
+    // Persistance : relecture depuis la base (comme après actualisation).
     expect((await getTable(owner, projectId, products.id)).recordCount).toBe(0);
   });
 
@@ -163,7 +163,7 @@ describe("Restaurant app - Database Studio", () => {
     await createRecord(owner, projectId, table.id, { name: "Griot", price: 750 });
     await createRecord(owner, projectId, table.id, { name: "Jus", price: 250 });
 
-    // AperÃ§u de migration avant modification du schÃ©ma.
+    // Aperçu de migration avant modification du schéma.
     const preview = await previewTableUpdate(owner, projectId, table.id, {
       columns: [...table.columns, { key: "stock", label: "Stock", type: "number" }],
     });
@@ -256,7 +256,7 @@ describe("Restaurant app - Database Studio", () => {
       operation: "delete",
     });
 
-    // Les donnÃ©es viennent bien de Database Studio.
+    // Les données viennent bien de Database Studio.
     const list = await executeRoute(
       projectId,
       "GET",
@@ -318,7 +318,7 @@ describe("Restaurant app - Database Studio", () => {
     expect(deleted.status).toBe(200);
     expect((await getTable(owner, projectId, table.id)).recordCount).toBe(2);
 
-    // Permissions : rÃ´le applicatif exigÃ©.
+    // Permissions : rôle applicatif exigé.
     const role = await createAppRole(owner, projectId, "staff");
     await createAppUser(owner, projectId, {
       email: "staff@test.dev",
@@ -372,7 +372,7 @@ describe("Restaurant app - Database Studio", () => {
     );
     expect(forbidden.status).toBe(403);
 
-    // Fonction sandbox + journal d'exÃ©cution.
+    // Fonction sandbox + journal d'exécution.
     await createFunction(owner, projectId, {
       name: "Health",
       method: "GET",
@@ -459,7 +459,7 @@ describe("Restaurant app - Database Studio", () => {
     expect(clean.tables).toBe(3);
     expect(clean.records).toBe(3);
 
-    // Corruption volontaire, hors validation (comme une vieille donnÃ©e importÃ©e).
+    // Corruption volontaire, hors validation (comme une vieille donnée importée).
     const db = await getDb();
     const now = new Date().toISOString();
     const rawInsert = (id: string, tableId: string, data: unknown) =>
@@ -491,7 +491,7 @@ describe("Restaurant app - Database Studio", () => {
     const project = "prj_refs_test";
     await upsertProject(owner, { id: project, name: "Refs", document: {} });
 
-    // --- Auto-rÃ©fÃ©rence ---
+    // --- Auto-référence ---
     const people = await createTable(owner, project, {
       name: "people",
       columns: [pk, { key: "name", label: "Name", type: "text" }],
@@ -522,7 +522,7 @@ describe("Restaurant app - Database Studio", () => {
     expect(await deleteRecord(owner, project, people.id, worker.id)).toBe(true);
     expect(await deleteRecord(owner, project, people.id, boss.id)).toBe(true);
 
-    // --- RÃ©fÃ©rences circulaires A <-> B ---
+    // --- Références circulaires A <-> B ---
     const a = await createTable(owner, project, {
       name: "circle_a",
       columns: [pk],
@@ -554,7 +554,7 @@ describe("Restaurant app - Database Studio", () => {
     const rb = await createRecord(owner, project, b.id, { id: "b1", a: ra.id });
     await updateRecord(owner, project, a.id, ra.id, { b: rb.id });
 
-    // Cycle : les deux cÃ´tÃ©s sont bloquÃ©s tant que le cycle existe.
+    // Cycle : les deux côtés sont bloqués tant que le cycle existe.
     await expect(
       deleteRecord(owner, project, a.id, ra.id),
     ).rejects.toMatchObject({ code: "conflict" });
@@ -567,7 +567,7 @@ describe("Restaurant app - Database Studio", () => {
     await deleteRecord(owner, project, a.id, ra.id);
     await deleteRecord(owner, project, b.id, rb.id);
 
-    // --- MÃªme cible rÃ©fÃ©rencÃ©e par plusieurs tables ---
+    // --- Même cible référencée par plusieurs tables ---
     const target = await createTable(owner, project, {
       name: "target",
       columns: [pk],
@@ -609,7 +609,7 @@ describe("Restaurant app - Database Studio", () => {
     await deleteRecord(owner, project, x.id, rx.id);
     await deleteRecord(owner, project, y.id, ry.id);
 
-    // --- Suppressions simultanÃ©es : une seule rÃ©ussit ---
+    // --- Suppressions simultanées : une seule réussit ---
     const results = await Promise.allSettled([
       deleteRecord(owner, project, target.id, rt.id),
       deleteRecord(owner, project, target.id, rt.id),
@@ -619,16 +619,103 @@ describe("Restaurant app - Database Studio", () => {
     );
     expect(succeeded).toHaveLength(1);
 
-    // --- CrÃ©ation de rÃ©fÃ©rence concurrente d'une suppression ---
+    // --- Création de référence concurrente d'une suppression ---
     const rt2 = await createRecord(owner, project, target.id, { id: "t2" });
     await Promise.allSettled([
       createRecord(owner, project, x.id, { id: "x2", target: rt2.id }),
       deleteRecord(owner, project, target.id, rt2.id),
     ]);
     const report = await checkIntegrity(owner, project);
-    // Invariant : jamais de rÃ©fÃ©rence orpheline, quel que soit l'ordre.
+    // Invariant : jamais de référence orpheline, quel que soit l'ordre.
     expect(
       report.issues.filter((issue) => issue.kind === "missing-reference"),
     ).toEqual([]);
+  });
+
+  it("supports references to a unique column other than id", async () => {
+    const project = "prj_ref_column_test";
+    await upsertProject(owner, { id: project, name: "Ref column", document: {} });
+    const suppliers = await createTable(owner, project, {
+      name: "suppliers",
+      columns: [
+        pk,
+        { key: "code", label: "Code", type: "text", required: true, unique: true },
+        { key: "region", label: "Region", type: "text" },
+      ],
+    });
+    const shipments = await createTable(owner, project, {
+      name: "shipments",
+      columns: [
+        pk,
+        {
+          key: "supplier",
+          label: "Supplier",
+          type: "reference",
+          reference: { tableId: suppliers.id, column: "code" },
+        },
+      ],
+    });
+    const supplier = await createRecord(owner, project, suppliers.id, {
+      id: "s1",
+      code: "SUP-1",
+    });
+    // La référence stocke la VALEUR de la colonne visée, pas le record id.
+    const shipment = await createRecord(owner, project, shipments.id, {
+      id: "sh1",
+      supplier: "SUP-1",
+    });
+    expect((await checkIntegrity(owner, project)).issues).toEqual([]);
+
+    // Valeur inconnue refusée à l'écriture.
+    await expect(
+      createRecord(owner, project, shipments.id, {
+        id: "sh2",
+        supplier: "SUP-404",
+      }),
+    ).rejects.toMatchObject({ code: "invalid" });
+
+    // Une colonne non unique ne peut pas être référencée.
+    const current = await getTable(owner, project, shipments.id);
+    const invalid = await updateTable(owner, project, shipments.id, {
+      columns: current.columns.map((column) =>
+        column.key === "supplier"
+          ? {
+              ...column,
+              reference: { tableId: suppliers.id, column: "region" },
+            }
+          : column,
+      ),
+    }).catch((error: Error) => error);
+    expect(invalid).toBeInstanceOf(Error);
+    expect((invalid as Error).message).toContain("unique");
+
+    // Corruption brute : l'audit contrôle la colonne visée (code).
+    const db = await getDb();
+    const now = new Date().toISOString();
+    await db.run(
+      "INSERT INTO studio_records (id, table_id, data, created_at, updated_at) VALUES (?, ?, ?, ?, ?)",
+      [
+        "rec_bad_code",
+        shipments.id,
+        JSON.stringify({ id: "sh3", supplier: "SUP-404" }),
+        now,
+        now,
+      ],
+    );
+    const report = await checkIntegrity(owner, project);
+    expect(
+      report.issues.some(
+        (issue) =>
+          issue.kind === "missing-reference" && issue.message.includes("code"),
+      ),
+    ).toBe(true);
+    await db.run("DELETE FROM studio_records WHERE id = ?", ["rec_bad_code"]);
+
+    // Suppression protégée par la valeur référencée, pas par le record id.
+    await expect(
+      deleteRecord(owner, project, suppliers.id, supplier.id),
+    ).rejects.toMatchObject({ code: "conflict" });
+    await deleteRecord(owner, project, shipments.id, shipment.id);
+    await deleteRecord(owner, project, suppliers.id, supplier.id);
   });
 });

@@ -284,14 +284,19 @@ export default function ErdView({
     setNewRelation(null);
   };
 
-  const updateRelationTarget = async (targetId: string) => {
+  const updateRelation = async (patch: { tableId?: string; column?: string }) => {
     if (!selectedRelation) return;
     const { table, column } = selectedRelation;
+    const targetTableId = patch.tableId ?? column.reference?.tableId ?? "";
+    const targetColumn = patch.column ?? column.reference?.column ?? "id";
     await saveColumns(
       table.id,
       table.columns.map((item) =>
         item.key === column.key
-          ? { ...item, reference: { tableId: targetId, column: "id" } }
+          ? {
+              ...item,
+              reference: { tableId: targetTableId, column: targetColumn },
+            }
           : item,
       ),
     );
@@ -481,6 +486,10 @@ export default function ErdView({
                               (candidate) =>
                                 candidate.id === column.reference?.tableId,
                             )?.name ?? "?"}
+                            {column.reference.column &&
+                            column.reference.column !== "id"
+                              ? `.${column.reference.column}`
+                              : ""}
                           </em>
                         )}
                         {column.primaryKey && <span className="db-flag">PK</span>}
@@ -505,12 +514,37 @@ export default function ErdView({
             <select
               className="db-input"
               value={selectedRelation.column.reference?.tableId ?? ""}
-              onChange={(event) => void updateRelationTarget(event.target.value)}
+              onChange={(event) =>
+                void updateRelation({ tableId: event.target.value, column: "id" })
+              }
               disabled={busy}
             >
               {tables.map((table) => (
                 <option key={table.id} value={table.id}>
                   {table.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="db-field">
+            <span>Target column</span>
+            <select
+              className="db-input"
+              value={selectedRelation.column.reference?.column ?? "id"}
+              onChange={(event) =>
+                void updateRelation({ column: event.target.value })
+              }
+              disabled={busy}
+            >
+              <option value="id">id (record identifier)</option>
+              {(
+                tables.find(
+                  (table) =>
+                    table.id === selectedRelation.column.reference?.tableId,
+                )?.columns ?? []
+              ).map((target) => (
+                <option key={target.key} value={target.key}>
+                  {target.key}
                 </option>
               ))}
             </select>

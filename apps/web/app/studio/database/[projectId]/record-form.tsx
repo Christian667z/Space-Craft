@@ -57,17 +57,33 @@ export default function RecordForm({
             records: { id: string; data: Record<string, unknown> }[];
           };
           if (cancelled) return;
+          const targetColumn = column.reference.column || "id";
           setReferenceOptions((current) => ({
             ...current,
-            [column.key]: data.records.map((record) => {
-              const firstText = Object.values(record.data).find(
-                (value) => typeof value === "string" && value,
-              );
-              return {
-                id: record.id,
-                label: `${String(firstText ?? record.id)}`,
-              };
-            }),
+            [column.key]: data.records
+              .map((record) => {
+                const value =
+                  targetColumn === "id"
+                    ? record.id
+                    : record.data[targetColumn];
+                if (value === undefined || value === null || value === "") {
+                  return null;
+                }
+                const display =
+                  targetColumn === "id"
+                    ? Object.values(record.data).find(
+                        (item) => typeof item === "string" && item,
+                      )
+                    : record.data[targetColumn];
+                return {
+                  id: String(value),
+                  label: String(display ?? value),
+                };
+              })
+              .filter(
+                (option): option is { id: string; label: string } =>
+                  option !== null,
+              ),
           }));
         } catch {
           // option indisponible

@@ -17,6 +17,7 @@ type ColumnDraft = {
   index: boolean;
   default: string;
   referenceTableId: string;
+  referenceColumn: string;
 };
 
 const TYPES: TableColumn["type"][] = [
@@ -38,6 +39,7 @@ const EMPTY: ColumnDraft = {
   index: false,
   default: "",
   referenceTableId: "",
+  referenceColumn: "id",
 };
 
 function toDraft(column: TableColumn): ColumnDraft {
@@ -51,6 +53,7 @@ function toDraft(column: TableColumn): ColumnDraft {
     index: Boolean(column.index),
     default: column.default ?? "",
     referenceTableId: column.reference?.tableId ?? "",
+    referenceColumn: column.reference?.column ?? "id",
   };
 }
 
@@ -66,7 +69,10 @@ function toColumn(draft: ColumnDraft): TableColumn {
     default: draft.default || undefined,
     reference:
       draft.type === "reference"
-        ? { tableId: draft.referenceTableId, column: "id" }
+        ? {
+            tableId: draft.referenceTableId,
+            column: draft.referenceColumn || "id",
+          }
         : undefined,
   };
 }
@@ -235,20 +241,44 @@ export default function SchemaEditor({
               ))}
             </select>
             {column.type === "reference" && (
-              <select
-                className="db-input"
-                value={column.referenceTableId}
-                onChange={(event) =>
-                  update(index, { referenceTableId: event.target.value })
-                }
-              >
-                <option value="">target table…</option>
-                {tables.map((candidate) => (
-                  <option key={candidate.id} value={candidate.id}>
-                    {candidate.name}
-                  </option>
-                ))}
-              </select>
+              <>
+                <select
+                  className="db-input"
+                  value={column.referenceTableId}
+                  onChange={(event) =>
+                    update(index, {
+                      referenceTableId: event.target.value,
+                      referenceColumn: "id",
+                    })
+                  }
+                >
+                  <option value="">target table…</option>
+                  {tables.map((candidate) => (
+                    <option key={candidate.id} value={candidate.id}>
+                      {candidate.name}
+                    </option>
+                  ))}
+                </select>
+                <select
+                  className="db-input"
+                  title="Target column"
+                  value={column.referenceColumn}
+                  onChange={(event) =>
+                    update(index, { referenceColumn: event.target.value })
+                  }
+                >
+                  <option value="id">id (record identifier)</option>
+                  {(
+                    tables.find((candidate) => candidate.id === column.referenceTableId)
+                      ?.columns ?? []
+                  ).map((target) => (
+                    <option key={target.key} value={target.key}>
+                      {target.key}
+                      {target.unique || target.primaryKey ? "" : " (not unique)"}
+                    </option>
+                  ))}
+                </select>
+              </>
             )}
             <input
               className="db-input"
