@@ -22,6 +22,7 @@ import type {
 } from "@/lib/studio-automation";
 import {
   buildWorkflowGraph,
+  isShortcutBlocked,
   layoutNodes,
   reorderActionsByY,
   type GraphNodeData,
@@ -195,8 +196,8 @@ export default function WorkflowCanvas({
   // Clavier : Ctrl+Z / Ctrl+Y / Ctrl+D / Suppr.
   useEffect(() => {
     const handler = (event: KeyboardEvent) => {
-      const target = event.target as HTMLElement | null;
-      if (target?.closest("input, textarea, select, [contenteditable]")) return;
+      // Ne jamais voler les raccourcis d'un champ texte (Ctrl+Z = annuler la saisie).
+      if (isShortcutBlocked(event.target as HTMLElement | null)) return;
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "z") {
         event.preventDefault();
         if (event.shiftKey) redo();

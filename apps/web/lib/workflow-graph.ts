@@ -39,9 +39,12 @@ const GAP = 44;
 function statusFromLogs(
   run: WorkflowRun | null | undefined,
   step: number,
+  actionName?: string,
 ): { status: NodeStatus; attempts: number } {
   if (!run) return { status: "idle", attempts: 0 };
-  const entries = run.logs.filter((log) => log.step === step);
+  const entries = run.logs.filter(
+    (log) => log.step === step && (!actionName || log.action === actionName),
+  );
   if (!entries.length) {
     return { status: run.status === "running" ? "pending" : "idle", attempts: 0 };
   }
@@ -50,6 +53,52 @@ function statusFromLogs(
     status: last.status === "success" ? "success" : last.status,
     attempts: entries.length,
   };
+}
+
+/**
+ * Statut du nœud Trigger : distinct de celui de la condition.
+ * Le déclencheur est "skipped" s'il a été bloqué (workflow désactivé, garde
+ * anti-boucle) et "success" dès qu'un run a démarré.
+ */
+function triggerStatus(
+  run: WorkflowRun | null | undefined,
+): NodeStatus {
+  if (!run) return "idle";
+  const blocked = run.logs.some(
+    (log) => log.action === "trigger" || log.action === "guard",
+  );
+  const hasCondition = run.logs.some((log) => log.action === "condition");
+  if (run.status === "skipped" && blocked && !hasCondition) return "skipped";
+  return run.status === "running" ? "pending" : "success";
+}
+
+/**
+ * Statut de la condition : "skipped" si elle n'est pas remplie,
+ * "success" si un run est allé au-delà du déclencheur.
+ */
+function conditionStatus(
+  run: WorkflowRun | null | undefined,
+): NodeStatus {
+  if (!run) return "idle";
+  const conditionLog = run.logs.find((log) => log.action === "condition");
+  if (conditionLog?.status === "skipped") return "skipped";
+  // Run arrêté avant la condition (workflow désactivé, garde anti-boucle).
+  if (run.status === "skipped" && !conditionLog) return "idle";
+  if (run.logs.some((log) => log.step > 0)) return "success";
+  return run.status === "running" ? "pending" : "success";
+}
+
+/**
+ * Les raccourcis du canvas doivent-ils être ignorés ? Oui quand le focus est
+ * dans un champ texte : Ctrl+Z y annule la saisie, pas l'édition du graphe.
+ */
+export function isShortcutBlocked(
+  target: { tagName?: string; isContentEditable?: boolean } | null | undefined,
+): boolean {
+  if (!target) return false;
+  if (target.isContentEditable) return true;
+  const tag = (target.tagName ?? "").toUpperCase();
+  return ["INPUT", "TEXTAREA", "SELECT", "OPTION"].includes(tag);
 }
 
 /** Construit le graphe visuel d'un workflow (trigger → condition → actions). */
@@ -63,7 +112,7 @@ export function buildWorkflowGraph(input: {
   const nodes: GraphNode[] = [];
   const edges: GraphEdge[] = [];
 
-  const triggerStatus = statusFromLogs(input.lastRun, 0);
+  const triggerState = triggerStatus(input.lastRun);
   nodes.push({
     id: "trigger",
     data: {
@@ -76,14 +125,12 @@ export function buildWorkflowGraph(input: {
           : input.trigger.type === "schedule"
             ? `Schedule · every ${input.trigger.everyMinutes ?? 60} min`
             : "Manual run",
-      status:
-        triggerStatus.status === "skipped" ? "idle" : triggerStatus.status,
-      attempts: triggerStatus.attempts,
+      status: triggerState,
     },
   });
 
   if (input.conditions.length > 0) {
-    const conditionStatus = statusFromLogs(input.lastRun, 0);
+    const conditionState = conditionStatus(input.lastRun);
     nodes.push({
       id: "condition",
       data: {
@@ -97,12 +144,7 @@ export function buildWorkflowGraph(input: {
           )
           .join(" · ")
           .slice(0, 90),
-        status:
-          conditionStatus.status === "skipped"
-            ? "skipped"
-            : conditionStatus.status === "success"
-              ? "success"
-              : conditionStatus.status,
+        status: conditionState,
       },
     });
   }

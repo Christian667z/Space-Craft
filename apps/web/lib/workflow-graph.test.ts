@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   buildWorkflowGraph,
+  isShortcutBlocked,
   layoutNodes,
   reorderActionsByY,
 } from "./workflow-graph";
@@ -86,11 +87,43 @@ describe("workflow graph", () => {
       lastRun: run,
     });
     const byId = Object.fromEntries(graph.nodes.map((node) => [node.id, node.data]));
-    expect(byId.trigger.status).toBe("idle");
+    expect(byId.trigger.status).toBe("success");
     expect(byId.condition.status).toBe("skipped");
     expect(byId.a1.status).toBe("success");
     expect(byId.a1.attempts).toBe(2);
     expect(byId.a2.status).toBe("skipped");
+  });
+
+  it("distinguishes the trigger from the condition when the run stops on a condition", () => {
+    const conditionRun: WorkflowRun = {
+      id: "run_2",
+      workflowId: "wf_1",
+      status: "skipped",
+      trigger: {},
+      attempts: 0,
+      startedAt: "2026-12-22T10:00:00.000Z",
+      logs: [
+        {
+          step: 0,
+          action: "condition",
+          status: "skipped",
+          attempt: 0,
+          durationMs: 0,
+          message: "Condition not met",
+        },
+      ],
+    };
+    const graph = buildWorkflowGraph({
+      trigger: { type: "manual" },
+      conditions: [{ field: "record.email", operator: "exists" }],
+      actions,
+      lastRun: conditionRun,
+    });
+    const byId = Object.fromEntries(graph.nodes.map((node) => [node.id, node.data]));
+    // Le trigger a bien déclenché : seul le nœud condition est "skipped".
+    expect(byId.trigger.status).toBe("success");
+    expect(byId.condition.status).toBe("skipped");
+    expect(byId.a1.status).toBe("idle");
   });
 
   it("lays nodes out vertically and reorders actions by y", () => {
@@ -108,5 +141,17 @@ describe("workflow graph", () => {
       a2: { y: 100 },
     });
     expect(reordered.map((action) => action.id)).toEqual(["a2", "a1"]);
+  });
+
+  it("ignores canvas shortcuts while typing in a field", () => {
+    expect(isShortcutBlocked({ tagName: "INPUT" })).toBe(true);
+    expect(isShortcutBlocked({ tagName: "textarea" })).toBe(true);
+    expect(isShortcutBlocked({ tagName: "SELECT" })).toBe(true);
+    expect(isShortcutBlocked({ tagName: "DIV", isContentEditable: true })).toBe(
+      true,
+    );
+    expect(isShortcutBlocked({ tagName: "DIV" })).toBe(false);
+    expect(isShortcutBlocked({ tagName: "BUTTON" })).toBe(false);
+    expect(isShortcutBlocked(null)).toBe(false);
   });
 });

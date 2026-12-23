@@ -17,5 +17,8 @@ export default defineConfig({
     // bcrypt (cost 12) + SQLite + workers WASM sur machine chargée :
     // 5 s par défaut est trop court, 20 s peut l'être sous forte parallélisation.
     testTimeout: 30_000,
+    // Les tests sandbox/SQL démarrent des workers Node : trop de fichiers en
+    // parallèle affame la machine et provoque des timeouts aléatoires.
+    maxWorkers: 8,
   },
 });
