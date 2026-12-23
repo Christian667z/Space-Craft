@@ -1469,3 +1469,62 @@
   font-size: 0.72rem;
   line-height: 1.5;
 }
+
+/* ---------- Aperçu des données réelles (binding) ---------- */
+.binding-hint {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  color: rgba(255, 255, 255, 0.55);
+}
+
+.binding-hint-error {
+  color: #ffd166;
+}
+
+.binding-sample {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px;
+  border: 1px solid rgba(198, 251, 0, 0.3);
+  border-radius: 8px;
+  background: rgba(198, 251, 0, 0.05);
+}
+
+.binding-fields {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.binding-field {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  padding: 3px 8px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  font-size: 0.64rem;
+  cursor: pointer;
+}
+
+.binding-field:hover {
+  border-color: #c6fb00;
+}
+
+.binding-field code {
+  color: #c6fb00;
+  font-family: var(--font-mono);
+}
+
+.binding-field span {
+  overflow: hidden;
+  max-width: 140px;
+  color: rgba(255, 255, 255, 0.55);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

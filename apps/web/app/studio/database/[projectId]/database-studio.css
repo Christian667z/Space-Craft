@@ -928,3 +928,22 @@
   color: #ffd166;
   border-color: rgba(255, 209, 102, 0.45);
 }
+
+.db-schema-preview {
+  margin-top: 14px;
+}
+
+.db-schema-preview .db-table {
+  font-size: 0.72rem;
+}
+
+.db-type-badge {
+  margin-left: 6px;
+  padding: 0 5px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--db-muted);
+  font-family: var(--font-mono);
+  font-size: 0.56rem;
+  text-transform: uppercase;
+}

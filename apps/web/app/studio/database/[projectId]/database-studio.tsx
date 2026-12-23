@@ -515,7 +515,13 @@ export default function DatabaseStudio({
                       <thead>
                         <tr>
                           {selected.columns.map((column) => (
-                            <th key={column.key}>{column.label}</th>
+                            <th
+                              key={column.key}
+                              title={`${column.type}${column.required ? " · required" : ""}${column.primaryKey ? " · primary key" : ""}`}
+                            >
+                              {column.label}
+                              <span className="db-type-badge">{column.type}</span>
+                            </th>
                           ))}
                           <th />
                         </tr>

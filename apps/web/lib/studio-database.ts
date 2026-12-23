@@ -513,7 +513,7 @@ export async function runSql(
     let executionTimer: ReturnType<typeof setTimeout> | undefined;
     const startupTimer = setTimeout(
       () => finish({ ok: false, error: "Query worker did not start in time" }),
-      15_000,
+      30_000,
     );
     worker.on("online", () => {
       clearTimeout(startupTimer);
@@ -1397,6 +1397,32 @@ export async function deleteRecord(
 ): Promise<boolean> {
   await requireWrite(owner, projectId);
   const db = await getDb();
+
+  // Intégrité référentielle : refuse de supprimer un enregistrement encore
+  // référencé par une autre table (ou par lui-même via une relation).
+  const tables = await db.all<{ id: string; name: string; columns: string }>(
+    "SELECT id, name, columns FROM studio_tables WHERE project_id = ?",
+    [projectId],
+  );
+  for (const row of tables) {
+    const columns = JSON.parse(row.columns) as TableColumn[];
+    for (const column of columns) {
+      if (column.reference?.tableId !== tableId) continue;
+      const referencing = await db.get(
+        `SELECT id FROM studio_records
+         WHERE table_id = ? AND ${db.jsonExtract("data", column.key)} = ? AND id != ?
+         LIMIT 1`,
+        [row.id, db.jsonParam(recordId), recordId],
+      );
+      if (referencing) {
+        throw new StudioError(
+          `Record is referenced by "${row.name}.${column.key}" - delete or update those records first`,
+          "conflict",
+        );
+      }
+    }
+  }
+
   const result = await db.run(
     "DELETE FROM studio_records WHERE id = ? AND table_id = ?",
     [recordId, tableId],

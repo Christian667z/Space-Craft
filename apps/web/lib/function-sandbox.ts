@@ -367,7 +367,7 @@ export async function runFunctionInSandbox(
         logs: [],
         error: "Sandbox did not start in time",
       });
-    }, 15_000);
+    }, 30_000);
     worker.on("online", () => {
       clearTimeout(startupTimer);
       executionTimer = setTimeout(() => {

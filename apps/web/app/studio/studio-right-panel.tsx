@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { registry, type PropField } from "@spacecraft/components";
 import {
   checkBindings,
@@ -58,6 +58,8 @@ type Props = {
   }[];
   onBinding: (id: string, binding: ApiBinding | undefined) => void;
   onFormBinding: (id: string, binding: FormBinding | undefined) => void;
+  /** Base du runtime API du projet (/api/app/<id>) pour l'aperçu des données. */
+  apiBase?: string;
   onSettings: (patch: Partial<ProjectSettings>) => void;
   onThemeColor: (key: string, value: string) => void;
   onThemeFont: (key: string, value: string) => void;
@@ -512,6 +514,7 @@ function BindingEditor({
   routes,
   tables,
   issues,
+  apiBase,
   onBinding,
 }: {
   element: Element;
@@ -524,6 +527,7 @@ function BindingEditor({
   }[];
   tables: { id: string; name: string; columns: { key: string; label: string }[] }[];
   issues: DependencyIssue[];
+  apiBase?: string;
   onBinding: (id: string, binding: ApiBinding | undefined) => void;
 }) {
   const existing = element.bindings?.api;
@@ -548,6 +552,53 @@ function BindingEditor({
   const table = route?.tableId
     ? tables.find((candidate) => candidate.id === route.tableId)
     : undefined;
+
+  // Données réelles du Backend/Database Studio pour cette route.
+  const [sample, setSample] = useState<{
+    fields: string[];
+    count: number;
+    record: Record<string, unknown>;
+  } | null>(null);
+  const [sampleError, setSampleError] = useState<string | null>(null);
+  const [sampleLoading, setSampleLoading] = useState(false);
+
+  useEffect(() => {
+    if (!apiBase || !routePath || route?.method !== "GET") {
+      setSample(null);
+      setSampleError(null);
+      return;
+    }
+    let cancelled = false;
+    setSampleLoading(true);
+    setSampleError(null);
+    fetch(`${apiBase}${routePath}?limit=1`)
+      .then(async (response) => {
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        const payload = (await response.json()) as {
+          data?: Array<{ data?: Record<string, unknown> }>;
+          total?: number;
+        };
+        const list = payload?.data ?? [];
+        const record = list[0]?.data ?? {};
+        if (cancelled) return;
+        setSample({
+          fields: Object.keys(record),
+          count: Number(payload?.total ?? list.length),
+          record,
+        });
+      })
+      .catch((error: unknown) => {
+        if (!cancelled) {
+          setSampleError(error instanceof Error ? error.message : "Failed");
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setSampleLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [apiBase, routePath, route?.method]);
 
   const apply = () => {
     const fieldMap: Record<string, string> = {};
@@ -585,6 +636,40 @@ function BindingEditor({
           ))}
         </select>
       </label>
+
+      {sampleLoading && <p className="binding-hint">Loading live data…</p>}
+      {sampleError && (
+        <p className="binding-hint binding-hint-error">
+          Live data unavailable: {sampleError}
+        </p>
+      )}
+      {sample && sample.fields.length > 0 && (
+        <div className="binding-sample">
+          <p className="field-label">
+            Live from the studio · {sample.count} record(s)
+          </p>
+          <div className="binding-fields">
+            {sample.fields.map((field) => (
+              <button
+                key={field}
+                type="button"
+                className="binding-field"
+                title="Use this field"
+                onClick={() => {
+                  if (supportsText) setTextField(field);
+                  else if (supportsImage) setImageField(field);
+                }}
+              >
+                <code>{field}</code>
+                <span>
+                  {String(sample.record[field] ?? "").slice(0, 40) || "—"}
+                </span>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
       {supportsText && (
         <label className="field">
           <span className="field-label">Text from field</span>
@@ -1586,6 +1671,7 @@ export function StudioRightPanel(props: Props) {
             routes={props.backendRoutes}
             tables={props.backendTables}
             issues={elementIssues}
+            apiBase={props.apiBase}
             onBinding={props.onBinding}
           />
         )}

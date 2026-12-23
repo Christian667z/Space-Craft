@@ -235,7 +235,7 @@ export default function FunctionBuilder({
                   }))
                 }
               >
-                {(["GET", "POST", "PATCH", "DELETE"] as const).map((method) => (
+                {(["GET", "POST", "PUT", "PATCH", "DELETE"] as const).map((method) => (
                   <option key={method} value={method}>
                     {method}
                   </option>

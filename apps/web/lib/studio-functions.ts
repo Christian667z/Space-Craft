@@ -36,7 +36,7 @@ export type FunctionIdentity = {
   roles?: string[];
 };
 
-const METHODS: BackendMethod[] = ["GET", "POST", "PATCH", "DELETE"];
+const METHODS: BackendMethod[] = ["GET", "POST", "PUT", "PATCH", "DELETE"];
 const PATH_PATTERN = /^\/(?:[a-z0-9-]+|:\w+)(?:\/(?:[a-z0-9-]+|:\w+))*$/;
 const MAX_CODE = 60_000;
 

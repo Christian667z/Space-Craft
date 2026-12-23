@@ -553,6 +553,7 @@ export default function StudioApp({
           }
           backendRoutes={backendRoutes}
           backendTables={backendTables}
+          apiBase={projectId ? `/api/app/${projectId}` : undefined}
           onBinding={(id, binding) =>
             dispatch({ type: "binding", id, binding })
           }

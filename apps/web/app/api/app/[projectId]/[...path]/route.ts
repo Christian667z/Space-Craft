@@ -167,6 +167,10 @@ export async function POST(request: Request, context: Context) {
   return handle(request, context);
 }
 
+export async function PUT(request: Request, context: Context) {
+  return handle(request, context);
+}
+
 export async function PATCH(request: Request, context: Context) {
   return handle(request, context);
 }

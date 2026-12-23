@@ -23,7 +23,7 @@ type TableOption = { id: string; name: string };
 
 type StudioView = "api" | "functions" | "auth" | "middleware" | "docs";
 
-const METHODS: BackendMethod[] = ["GET", "POST", "PATCH", "DELETE"];
+const METHODS: BackendMethod[] = ["GET", "POST", "PUT", "PATCH", "DELETE"];
 const OPERATIONS: BackendOperation[] = [
   "list",
   "get",
@@ -36,6 +36,7 @@ type TestResult = {
   status: number;
   durationMs: number;
   body: string;
+  headers?: Record<string, string>;
 };
 
 /** Permissions d'un endpoint : accès + rôle applicatif requis. */
@@ -181,6 +182,7 @@ export default function BackendStudio({
 
   // Console de test
   const [idValue, setIdValue] = useState("");
+  const [headersInput, setHeadersInput] = useState("{}");
   const [bodyInput, setBodyInput] = useState(
     '{\n  "data": { "name": "New item", "price": 10 }\n}',
   );
@@ -188,6 +190,29 @@ export default function BackendStudio({
   const [testResult, setTestResult] = useState<TestResult | null>(null);
 
   const selected = routes.find((route) => route.id === selectedId) ?? null;
+
+  const errorCount = logs.filter((log) => log.status >= 400).length;
+  const stats: Array<[string, number]> = [
+    ["Routes", routes.length],
+    ["Functions", initialFunctions.length],
+    ["App users", initialUsers.length],
+    ["Middleware", initialMiddleware.length],
+    ["Errors logged", errorCount],
+  ];
+
+  /** Suggestions d'endpoints prêts à tester pour la première table. */
+  const examples = (() => {
+    const table = tables[0];
+    if (!table) return [];
+    const slug = table.name.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+    return [
+      { method: "GET" as BackendMethod, path: `/${slug}`, operation: "list" as BackendOperation },
+      { method: "POST" as BackendMethod, path: `/${slug}`, operation: "create" as BackendOperation },
+      { method: "GET" as BackendMethod, path: `/${slug}/:id`, operation: "get" as BackendOperation },
+      { method: "PUT" as BackendMethod, path: `/${slug}/:id`, operation: "update" as BackendOperation },
+      { method: "DELETE" as BackendMethod, path: `/${slug}/:id`, operation: "delete" as BackendOperation },
+    ];
+  })();
 
   const refreshLogs = useCallback(async () => {
     try {
@@ -310,14 +335,33 @@ export default function BackendStudio({
     setTestResult(null);
     const started = performance.now();
     try {
+      let extraHeaders: Record<string, string> = {};
+      if (headersInput.trim()) {
+        try {
+          const parsed = JSON.parse(headersInput) as Record<string, unknown>;
+          if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+            extraHeaders = Object.fromEntries(
+              Object.entries(parsed).map(([key, value]) => [key, String(value)]),
+            );
+          }
+        } catch {
+          throw new Error("Headers must be valid JSON");
+        }
+      }
       const resolved = selected.path.includes(":id")
         ? selected.path.replace(":id", idValue.trim() || "missing-id")
         : selected.path;
       const url = `/api/app/${projectId}${resolved}`;
-      const hasBody = selected.method === "POST" || selected.method === "PATCH";
+      const hasBody =
+        selected.method === "POST" ||
+        selected.method === "PUT" ||
+        selected.method === "PATCH";
       const response = await fetch(url, {
         method: selected.method,
-        headers: hasBody ? { "content-type": "application/json" } : undefined,
+        headers: {
+          ...(hasBody ? { "content-type": "application/json" } : {}),
+          ...extraHeaders,
+        },
         body: hasBody ? bodyInput : undefined,
       });
       const text = await response.text();
@@ -331,6 +375,7 @@ export default function BackendStudio({
         status: response.status,
         durationMs: Math.round(performance.now() - started),
         body: formatted,
+        headers: Object.fromEntries(response.headers.entries()),
       });
       await refreshLogs();
     } catch (testError) {
@@ -339,6 +384,7 @@ export default function BackendStudio({
         durationMs: Math.round(performance.now() - started),
         body:
           testError instanceof Error ? testError.message : "Request failed",
+        headers: {},
       });
     } finally {
       setTesting(false);
@@ -470,6 +516,15 @@ export default function BackendStudio({
         </aside>
 
         <section className="db-main">
+          <div className="bk-stats">
+            {stats.map(([label, value]) => (
+              <div className="bk-stat" key={label}>
+                <strong>{value}</strong>
+                <span>{label}</span>
+              </div>
+            ))}
+          </div>
+
           <div className="bk-tabs">
             {(
               [
@@ -558,7 +613,20 @@ export default function BackendStudio({
                     onChange={(event) => setIdValue(event.target.value)}
                   />
                 )}
-                {(selected.method === "POST" || selected.method === "PATCH") && (
+                <label className="db-field bk-headers-field">
+                  <span>Headers (JSON)</span>
+                  <textarea
+                    className="db-input bk-body-input"
+                    rows={2}
+                    spellCheck={false}
+                    placeholder={'{ "authorization": "Bearer …" }'}
+                    value={headersInput}
+                    onChange={(event) => setHeadersInput(event.target.value)}
+                  />
+                </label>
+                {(selected.method === "POST" ||
+                  selected.method === "PUT" ||
+                  selected.method === "PATCH") && (
                   <textarea
                     className="db-input bk-body-input"
                     rows={5}
@@ -588,19 +656,70 @@ export default function BackendStudio({
                     <span>{testResult.durationMs} ms</span>
                   </div>
                   <pre>{testResult.body}</pre>
+                  {testResult.headers &&
+                    Object.keys(testResult.headers).length > 0 && (
+                      <details className="bk-response-headers">
+                        <summary>Response headers</summary>
+                        <pre>
+                          {Object.entries(testResult.headers)
+                            .map(([key, value]) => `${key}: ${value}`)
+                            .join("\n")}
+                        </pre>
+                      </details>
+                    )}
                 </div>
               )}
             </>
           ) : (
             <div className="db-blank">
-              <p>No route selected.</p>
+              <p>
+                {routes.length
+                  ? "No route selected."
+                  : "No endpoint yet - your API is empty."}
+              </p>
+              {!routes.length && examples.length > 0 && (
+                <>
+                  <p className="db-erd-hint">
+                    Start from an example on table « {tables[0].name} » :
+                  </p>
+                  <div className="bk-examples">
+                    {examples.map((example) => (
+                      <button
+                        key={`${example.method}-${example.path}`}
+                        type="button"
+                        className="db-btn"
+                        onClick={() => {
+                          setMethod(example.method);
+                          setPath(example.path);
+                          setOperation(example.operation);
+                          setTableId(tables[0].id);
+                          setShowForm(true);
+                        }}
+                      >
+                        <em
+                          className={`bk-method bk-method-${example.method.toLowerCase()}`}
+                        >
+                          {example.method}
+                        </em>{" "}
+                        {example.path}
+                      </button>
+                    ))}
+                  </div>
+                </>
+              )}
               <button
                 type="button"
                 className="db-btn db-btn-primary"
                 onClick={() => setShowForm(true)}
+                disabled={!tables.length}
               >
-                Create your first endpoint
+                {routes.length ? "Create an endpoint" : "Create your first endpoint"}
               </button>
+              {!tables.length && (
+                <p className="db-erd-hint">
+                  Create a table in the Database Studio first.
+                </p>
+              )}
             </div>
           )}
 

@@ -12,7 +12,8 @@
     "db:backup": "tsx scripts/backup.ts",
     "db:restore": "tsx scripts/restore.ts",
     "db:import-sqlite": "tsx scripts/sqlite-to-postgres.ts",
-    "db:export-schema": "tsx scripts/export-schema.ts"
+    "db:export-schema": "tsx scripts/export-schema.ts",
+    "seed:restaurant": "tsx scripts/seed-restaurant.ts"
   },
   "dependencies": {
     "@spacecraft/components": "workspace:*",

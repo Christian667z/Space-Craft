@@ -16,7 +16,7 @@ import type { AppIdentity } from "./studio-auth";
  * `/api/app/[projectId]/[...path]` contre les tables du Database Studio.
  */
 
-export type BackendMethod = "GET" | "POST" | "PATCH" | "DELETE";
+export type BackendMethod = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
 export type BackendOperation = "list" | "get" | "create" | "update" | "delete";
 
 /**
@@ -73,7 +73,7 @@ type RouteRow = {
   updated_at: string;
 };
 
-const METHODS: BackendMethod[] = ["GET", "POST", "PATCH", "DELETE"];
+const METHODS: BackendMethod[] = ["GET", "POST", "PUT", "PATCH", "DELETE"];
 const OPERATIONS: BackendOperation[] = [
   "list",
   "get",

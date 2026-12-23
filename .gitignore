@@ -8,4 +8,5 @@ data/
 .DS_Store
 Thumbs.db
 .next/
+.next-build/
 *.tsbuildinfo

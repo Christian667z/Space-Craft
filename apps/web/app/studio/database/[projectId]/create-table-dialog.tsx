@@ -36,6 +36,15 @@ const TYPES: TableColumn["type"][] = [
   "reference",
 ];
 
+const TYPE_LABELS: Record<TableColumn["type"], string> = {
+  text: "text - short or long text",
+  number: "number - integer or decimal",
+  boolean: "boolean - true / false",
+  date: "date - ISO date or date-time",
+  json: "json - structured object",
+  reference: "reference - link to another table",
+};
+
 export default function CreateTableDialog({
   tables,
   onClose,
@@ -154,7 +163,7 @@ export default function CreateTableDialog({
               >
                 {TYPES.map((type) => (
                   <option key={type} value={type}>
-                    {type}
+                    {TYPE_LABELS[type]}
                   </option>
                 ))}
               </select>
@@ -252,6 +261,54 @@ export default function CreateTableDialog({
         >
           + Add column
         </button>
+
+        {columns.some((column) => column.type === "reference") && (
+          <p className="db-erd-hint">
+            Relation example: a products table with a <code>category</code>{" "}
+            reference column pointing to <code>categories.id</code>.
+          </p>
+        )}
+
+        <div className="db-schema-preview">
+          <p className="db-section-label">Schema preview</p>
+          <table className="db-table">
+            <thead>
+              <tr>
+                <th>Column</th>
+                <th>Type</th>
+                <th>Flags</th>
+              </tr>
+            </thead>
+            <tbody>
+              {columns
+                .filter((column) => column.key.trim())
+                .map((column, index) => {
+                  const flags = [
+                    column.primaryKey ? "PK" : "",
+                    column.required ? "required" : "",
+                    column.unique ? "unique" : "",
+                    column.index ? "indexed" : "",
+                    column.default ? `default ${column.default}` : "",
+                    column.type === "reference"
+                      ? `→ ${tables.find((table) => table.id === column.referenceTableId)?.name ?? "?"}`
+                      : "",
+                  ].filter(Boolean);
+                  return (
+                    <tr key={index}>
+                      <td>
+                        <code>{column.key}</code>
+                      </td>
+                      <td>{column.type}</td>
+                      <td>{flags.length ? flags.join(" · ") : "—"}</td>
+                    </tr>
+                  );
+                })}
+            </tbody>
+          </table>
+          {!columns.some((column) => column.key.trim()) && (
+            <p className="db-empty">Add at least one column to see the preview.</p>
+          )}
+        </div>
 
         {error && <p className="db-error">{error}</p>}
 

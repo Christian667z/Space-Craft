@@ -12,9 +12,9 @@ export default mergeConfig(
       env: { SPACECRAFT_TEST_DRIVER: "postgres" },
       // PGlite (PostgreSQL en WASM) est plus lent qu'un serveur natif,
       // surtout quand toute la suite tourne en parallèle.
-      testTimeout: 40_000,
-      // Parallélisme réduit : 17 instances WASM simultanées saturent la machine.
-      maxWorkers: 4,
+      testTimeout: 60_000,
+      // Parallélisme réduit : 18 instances WASM simultanées saturent la machine.
+      maxWorkers: 2,
     },
   }),
 );
