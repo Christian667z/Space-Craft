@@ -947,3 +947,44 @@
   font-size: 0.56rem;
   text-transform: uppercase;
 }
+
+/* ---------- Intégrité ---------- */
+.db-integrity-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.db-integrity-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-height: 220px;
+  margin: 0 0 14px;
+  padding: 10px 12px;
+  overflow: auto;
+  border: 1px solid rgba(255, 209, 102, 0.35);
+  border-radius: 10px;
+  background: rgba(255, 209, 102, 0.05);
+  list-style: none;
+  font-size: 0.72rem;
+}
+
+.db-integrity-list li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--db-muted);
+}
+
+.db-error {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.db-error .db-icon-btn {
+  margin-left: auto;
+}

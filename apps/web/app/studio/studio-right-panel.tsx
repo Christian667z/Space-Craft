@@ -17,6 +17,7 @@ import {
   type ProjectSettings,
   type StyleProps,
 } from "@spacecraft/studio-core";
+import { normalizeApiSample } from "@/lib/live-preview";
 
 type Props = {
   project: Project;
@@ -574,18 +575,9 @@ function BindingEditor({
     fetch(`${apiBase}${routePath}?limit=1`)
       .then(async (response) => {
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
-        const payload = (await response.json()) as {
-          data?: Array<{ data?: Record<string, unknown> }>;
-          total?: number;
-        };
-        const list = payload?.data ?? [];
-        const record = list[0]?.data ?? {};
+        const payload: unknown = await response.json();
         if (cancelled) return;
-        setSample({
-          fields: Object.keys(record),
-          count: Number(payload?.total ?? list.length),
-          record,
-        });
+        setSample(normalizeApiSample(payload));
       })
       .catch((error: unknown) => {
         if (!cancelled) {

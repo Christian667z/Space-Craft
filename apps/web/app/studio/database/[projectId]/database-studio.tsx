@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import type {
+  IntegrityIssue,
   SqlResult,
   StudioMigration,
   StudioRecord,
@@ -58,6 +59,12 @@ export default function DatabaseStudio({
   >([]);
   const [migrations, setMigrations] = useState<StudioMigration[]>([]);
   const [showImport, setShowImport] = useState(false);
+  const [integrity, setIntegrity] = useState<{
+    issues: IntegrityIssue[];
+    tables: number;
+    records: number;
+  } | null>(null);
+  const [integrityBusy, setIntegrityBusy] = useState(false);
   const [inline, setInline] = useState<{
     recordId: string;
     key: string;
@@ -69,14 +76,22 @@ export default function DatabaseStudio({
 
   const api = useCallback(
     async <T,>(path: string, init?: RequestInit): Promise<T> => {
-      const response = await fetch(`/api/studio/database/${projectId}${path}`, {
-        headers: { "content-type": "application/json" },
-        ...init,
-      });
+      let response: Response;
+      try {
+        response = await fetch(`/api/studio/database/${projectId}${path}`, {
+          headers: { "content-type": "application/json" },
+          ...init,
+        });
+      } catch {
+        throw new Error(
+          "Could not reach the server. Check your connection and try again.",
+        );
+      }
       const data = await response.json().catch(() => null);
       if (!response.ok) {
         throw new Error(
-          (data as { message?: string } | null)?.message ?? "Request failed",
+          (data as { message?: string } | null)?.message ??
+            `Request failed (HTTP ${response.status})`,
         );
       }
       return data as T;
@@ -351,6 +366,26 @@ export default function DatabaseStudio({
     }
   };
 
+  const runIntegrityCheck = async () => {
+    if (integrityBusy) return;
+    setIntegrityBusy(true);
+    setError(null);
+    try {
+      const data = await api<{
+        issues: IntegrityIssue[];
+        tables: number;
+        records: number;
+      }>("/integrity");
+      setIntegrity(data);
+    } catch (integrityError) {
+      setError(
+        integrityError instanceof Error ? integrityError.message : "Check failed",
+      );
+    } finally {
+      setIntegrityBusy(false);
+    }
+  };
+
   return (
     <div className="db-studio">
       <header className="db-header">
@@ -455,7 +490,19 @@ export default function DatabaseStudio({
                 </button>
               </div>
 
-              {error && <p className="db-error">{error}</p>}
+              {error && (
+                <p className="db-error" role="alert">
+                  {error}
+                  <button
+                    type="button"
+                    className="db-icon-btn"
+                    title="Dismiss"
+                    onClick={() => setError(null)}
+                  >
+                    ✕
+                  </button>
+                </p>
+              )}
 
               {tab === "data" ? (
                 <>
@@ -629,7 +676,10 @@ export default function DatabaseStudio({
                       </tbody>
                     </table>
                     {!records.length && (
-                      <p className="db-empty">No records in this table.</p>
+                      <p className="db-empty">
+                        No records yet. Use « + Add record » or « Import » to add
+                        your first one - double-click a cell to edit it inline.
+                      </p>
                     )}
                   </div>
 
@@ -671,17 +721,51 @@ export default function DatabaseStudio({
                 />
               ) : tab === "relations" ? (
                 tables.length > 0 ? (
-                  <ErdView
-                    projectId={projectId}
-                    tables={tables}
-                    onSaveColumns={saveColumnsFromErd}
-                    onOpenTable={(tableId) => {
-                      setSelectedId(tableId);
-                      setPage(1);
-                      setSearch("");
-                      setTab("data");
-                    }}
-                  />
+                  <>
+                    <div className="db-integrity-bar">
+                      <button
+                        type="button"
+                        className="db-btn"
+                        onClick={() => void runIntegrityCheck()}
+                        disabled={integrityBusy}
+                      >
+                        {integrityBusy ? "Checking…" : "Check integrity"}
+                      </button>
+                      {integrity && (
+                        <span className="db-count">
+                          {integrity.tables} table(s) · {integrity.records}{" "}
+                          record(s) ·{" "}
+                          {integrity.issues.length === 0
+                            ? "no issue"
+                            : `${integrity.issues.length} issue(s)`}
+                        </span>
+                      )}
+                    </div>
+                    {integrity && integrity.issues.length > 0 && (
+                      <ul className="db-integrity-list">
+                        {integrity.issues.slice(0, 50).map((issue, index) => (
+                          <li key={index}>
+                            <span className="db-flag">{issue.kind}</span>
+                            {issue.message}
+                          </li>
+                        ))}
+                        {integrity.issues.length > 50 && (
+                          <li>+{integrity.issues.length - 50} more…</li>
+                        )}
+                      </ul>
+                    )}
+                    <ErdView
+                      projectId={projectId}
+                      tables={tables}
+                      onSaveColumns={saveColumnsFromErd}
+                      onOpenTable={(tableId) => {
+                        setSelectedId(tableId);
+                        setPage(1);
+                        setSearch("");
+                        setTab("data");
+                      }}
+                    />
+                  </>
                 ) : (
                   <p className="db-empty">No table to display yet.</p>
                 )
@@ -792,6 +876,10 @@ export default function DatabaseStudio({
           ) : (
             <div className="db-blank">
               <p>No table selected.</p>
+              <p className="db-erd-hint">
+                A table stores your app data (products, orders, customers…) with
+                typed columns and relations. Create one to get started.
+              </p>
               <button
                 type="button"
                 className="db-btn db-btn-primary"

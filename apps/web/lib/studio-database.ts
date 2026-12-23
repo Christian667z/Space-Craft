@@ -896,8 +896,10 @@ async function validateRecord(
       }
     }
     if (column.type === "reference" && column.reference) {
+      // FOR SHARE (PostgreSQL) empêche la cible d'être supprimée pendant la
+      // validation ; SQLite sérialise les écritures sur une connexion.
       const target = await database.get(
-        "SELECT id FROM studio_records WHERE id = ? AND table_id = ?",
+        `SELECT id FROM studio_records WHERE id = ? AND table_id = ?${database.forShare}`,
         [String(value), column.reference.tableId],
       );
       if (!target) {
@@ -1315,6 +1317,114 @@ export async function previewImport(
   };
 }
 
+export type IntegrityIssue = {
+  tableId: string;
+  tableName: string;
+  column: string;
+  recordId: string;
+  kind: "missing-reference" | "duplicate-value" | "missing-required";
+  message: string;
+};
+
+/**
+ * Audit d'intégrité d'un projet : références cassées (toutes les relations),
+ * doublons sur les colonnes uniques / clés primaires, champs requis manquants.
+ * Lecture seule.
+ */
+export async function checkIntegrity(
+  owner: string,
+  projectId: string,
+): Promise<{ issues: IntegrityIssue[]; tables: number; records: number }> {
+  await requireProject(owner, projectId);
+  const db = await getDb();
+  const tables = await db.all<{ id: string; name: string; columns: string }>(
+    "SELECT id, name, columns FROM studio_tables WHERE project_id = ? ORDER BY created_at ASC",
+    [projectId],
+  );
+  const recordsByTable = new Map<string, Array<{ id: string; data: Record<string, unknown> }>>();
+  for (const table of tables) {
+    const rows = await db.all<{ id: string; data: string }>(
+      "SELECT id, data FROM studio_records WHERE table_id = ?",
+      [table.id],
+    );
+    recordsByTable.set(
+      table.id,
+      rows.map((row) => ({ id: row.id, data: JSON.parse(row.data) as Record<string, unknown> })),
+    );
+  }
+  const idsByTable = new Map(
+    [...recordsByTable].map(([tableId, records]) => [
+      tableId,
+      new Set(records.map((record) => record.id)),
+    ]),
+  );
+
+  const issues: IntegrityIssue[] = [];
+  let totalRecords = 0;
+  for (const table of tables) {
+    const columns = JSON.parse(table.columns) as TableColumn[];
+    const records = recordsByTable.get(table.id) ?? [];
+    totalRecords += records.length;
+
+    for (const column of columns) {
+      if (column.reference) {
+        const targetIds = idsByTable.get(column.reference.tableId);
+        for (const record of records) {
+          const value = record.data[column.key];
+          if (value === undefined || value === null || value === "") continue;
+          if (!targetIds?.has(String(value))) {
+            issues.push({
+              tableId: table.id,
+              tableName: table.name,
+              column: column.key,
+              recordId: record.id,
+              kind: "missing-reference",
+              message: `${table.name}.${column.key} points to a missing record (${String(value)})`,
+            });
+          }
+        }
+      }
+      if (column.unique || column.primaryKey) {
+        const seen = new Map<string, string>();
+        for (const record of records) {
+          const value = record.data[column.key];
+          if (value === undefined || value === null || value === "") continue;
+          const key = JSON.stringify(value);
+          const previous = seen.get(key);
+          if (previous) {
+            issues.push({
+              tableId: table.id,
+              tableName: table.name,
+              column: column.key,
+              recordId: record.id,
+              kind: "duplicate-value",
+              message: `${table.name}.${column.key} has a duplicate value (also in ${previous})`,
+            });
+          } else {
+            seen.set(key, record.id);
+          }
+        }
+      }
+      if (column.required) {
+        for (const record of records) {
+          const value = record.data[column.key];
+          if (value === undefined || value === null || value === "") {
+            issues.push({
+              tableId: table.id,
+              tableName: table.name,
+              column: column.key,
+              recordId: record.id,
+              kind: "missing-required",
+              message: `${table.name}.${column.key} is required but empty in ${record.id}`,
+            });
+          }
+        }
+      }
+    }
+  }
+  return { issues, tables: tables.length, records: totalRecords };
+}
+
 export async function getRecord(
   owner: string,
   projectId: string,
@@ -1339,20 +1449,27 @@ export async function createRecord(
 ): Promise<StudioRecord> {
   await requireWrite(owner, projectId);
   const table = await getTable(owner, projectId, tableId);
-  const db = dbOverride ?? (await getDb());
-  const data = await validateRecord(table, input, undefined, db);
-  const now = new Date().toISOString();
-  const id = newId("rec");
-  await db.run(
-    "INSERT INTO studio_records (id, table_id, data, created_at, updated_at) VALUES (?, ?, ?, ?, ?)",
-    [id, tableId, JSON.stringify(data), now, now],
-  );
-  const row = await db.get<RecordRow>(
-    "SELECT * FROM studio_records WHERE id = ?",
-    [id],
-  );
-  if (!row) throw new StudioError("Record not found after insert", "not_found");
-  return rowToRecord(row);
+
+  const execute = async (db: Db): Promise<StudioRecord> => {
+    const data = await validateRecord(table, input, undefined, db);
+    const now = new Date().toISOString();
+    const id = newId("rec");
+    await db.run(
+      "INSERT INTO studio_records (id, table_id, data, created_at, updated_at) VALUES (?, ?, ?, ?, ?)",
+      [id, tableId, JSON.stringify(data), now, now],
+    );
+    const row = await db.get<RecordRow>(
+      "SELECT * FROM studio_records WHERE id = ?",
+      [id],
+    );
+    if (!row) throw new StudioError("Record not found after insert", "not_found");
+    return rowToRecord(row);
+  };
+
+  // Dans une transaction d'import : on rejoint la transaction existante.
+  if (dbOverride) return execute(dbOverride);
+  const db = await getDb();
+  return db.transaction(execute);
 }
 
 export async function updateRecord(
@@ -1365,28 +1482,31 @@ export async function updateRecord(
   await requireWrite(owner, projectId);
   const table = await getTable(owner, projectId, tableId);
   const db = await getDb();
-  const existing = await db.get<RecordRow>(
-    "SELECT * FROM studio_records WHERE id = ? AND table_id = ?",
-    [recordId, tableId],
-  );
-  if (!existing) throw new StudioError("Record not found", "not_found");
+  return db.transaction(async (tx) => {
+    const existing = await tx.get<RecordRow>(
+      `SELECT * FROM studio_records WHERE id = ? AND table_id = ?${tx.forUpdate}`,
+      [recordId, tableId],
+    );
+    if (!existing) throw new StudioError("Record not found", "not_found");
 
-  const current = rowToRecord(existing);
-  const data = await validateRecord(
-    table,
-    { ...current.data, ...input },
-    recordId,
-  );
-  await db.run(
-    "UPDATE studio_records SET data = ?, updated_at = ? WHERE id = ?",
-    [JSON.stringify(data), new Date().toISOString(), recordId],
-  );
-  const row = await db.get<RecordRow>(
-    "SELECT * FROM studio_records WHERE id = ?",
-    [recordId],
-  );
-  if (!row) throw new StudioError("Record not found", "not_found");
-  return rowToRecord(row);
+    const current = rowToRecord(existing);
+    const data = await validateRecord(
+      table,
+      { ...current.data, ...input },
+      recordId,
+      tx,
+    );
+    await tx.run(
+      "UPDATE studio_records SET data = ?, updated_at = ? WHERE id = ?",
+      [JSON.stringify(data), new Date().toISOString(), recordId],
+    );
+    const row = await tx.get<RecordRow>(
+      "SELECT * FROM studio_records WHERE id = ?",
+      [recordId],
+    );
+    if (!row) throw new StudioError("Record not found", "not_found");
+    return rowToRecord(row);
+  });
 }
 
 export async function deleteRecord(
@@ -1397,35 +1517,46 @@ export async function deleteRecord(
 ): Promise<boolean> {
   await requireWrite(owner, projectId);
   const db = await getDb();
+  return db.transaction(async (tx) => {
+    // Verrou pessimiste sur la ligne cible (PostgreSQL) : deux suppressions
+    // simultanées sont sérialisées.
+    const target = await tx.get(
+      `SELECT id FROM studio_records WHERE id = ? AND table_id = ?${tx.forUpdate}`,
+      [recordId, tableId],
+    );
+    if (!target) return false;
 
-  // Intégrité référentielle : refuse de supprimer un enregistrement encore
-  // référencé par une autre table (ou par lui-même via une relation).
-  const tables = await db.all<{ id: string; name: string; columns: string }>(
-    "SELECT id, name, columns FROM studio_tables WHERE project_id = ?",
-    [projectId],
-  );
-  for (const row of tables) {
-    const columns = JSON.parse(row.columns) as TableColumn[];
-    for (const column of columns) {
-      if (column.reference?.tableId !== tableId) continue;
-      const referencing = await db.get(
-        `SELECT id FROM studio_records
-         WHERE table_id = ? AND ${db.jsonExtract("data", column.key)} = ? AND id != ?
-         LIMIT 1`,
-        [row.id, db.jsonParam(recordId), recordId],
-      );
-      if (referencing) {
-        throw new StudioError(
-          `Record is referenced by "${row.name}.${column.key}" - delete or update those records first`,
-          "conflict",
+    // Intégrité référentielle : refuse de supprimer un enregistrement encore
+    // référencé par une autre table (ou par lui-même via une relation).
+    const tables = await tx.all<{ id: string; name: string; columns: string }>(
+      "SELECT id, name, columns FROM studio_tables WHERE project_id = ?",
+      [projectId],
+    );
+    const references: string[] = [];
+    for (const row of tables) {
+      const columns = JSON.parse(row.columns) as TableColumn[];
+      for (const column of columns) {
+        if (column.reference?.tableId !== tableId) continue;
+        const referencing = await tx.get(
+          `SELECT id FROM studio_records
+           WHERE table_id = ? AND ${tx.jsonExtract("data", column.key)} = ? AND id != ?
+           LIMIT 1`,
+          [row.id, tx.jsonParam(recordId), recordId],
         );
+        if (referencing) references.push(`${row.name}.${column.key}`);
       }
     }
-  }
+    if (references.length) {
+      throw new StudioError(
+        `Record is referenced by ${references.join(", ")} - delete or update those records first`,
+        "conflict",
+      );
+    }
 
-  const result = await db.run(
-    "DELETE FROM studio_records WHERE id = ? AND table_id = ?",
-    [recordId, tableId],
-  );
-  return result.changes > 0;
+    const result = await tx.run(
+      "DELETE FROM studio_records WHERE id = ? AND table_id = ?",
+      [recordId, tableId],
+    );
+    return result.changes > 0;
+  });
 }

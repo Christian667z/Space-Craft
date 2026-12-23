@@ -10,6 +10,7 @@ const config = [
   {
     ignores: [
       ".next/**",
+      ".next-build/**",
       "node_modules/**",
       "data/**",
       "next-env.d.ts",

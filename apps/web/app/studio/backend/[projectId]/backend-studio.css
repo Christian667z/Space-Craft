@@ -491,3 +491,80 @@
   cursor: pointer;
   font-family: var(--font-mono);
 }
+
+/* ---------- API Explorer ---------- */
+.explorer-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.explorer-method {
+  width: 110px;
+  flex: none;
+}
+
+.explorer-path {
+  flex: 1;
+  min-width: 220px;
+  font-family: var(--font-mono);
+}
+
+.explorer-section {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 12px;
+}
+
+.explorer-pair {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.explorer-pair .db-input {
+  flex: 1;
+}
+
+.explorer-shortcuts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.explorer-history {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.explorer-history button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 6px 10px;
+  border: 1px solid var(--db-border);
+  border-radius: 8px;
+  background: var(--db-panel);
+  color: var(--db-muted);
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.explorer-history button:hover {
+  border-color: var(--db-yellow);
+}
+
+.explorer-history code {
+  flex: 1;
+  color: var(--db-text);
+}

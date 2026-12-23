@@ -15,13 +15,14 @@ import type { AppRole, AppUser } from "@/lib/studio-auth";
 import type { BackendMiddleware } from "@/lib/studio-middleware";
 import type { ProjectDocs } from "@/lib/studio-docs";
 import AuthBuilder from "./auth-builder";
+import ApiExplorer from "./api-explorer";
 import DocsView from "./docs-view";
 import FunctionBuilder from "./function-builder";
 import MiddlewareBuilder from "./middleware-builder";
 
 type TableOption = { id: string; name: string };
 
-type StudioView = "api" | "functions" | "auth" | "middleware" | "docs";
+type StudioView = "api" | "explorer" | "functions" | "auth" | "middleware" | "docs";
 
 const METHODS: BackendMethod[] = ["GET", "POST", "PUT", "PATCH", "DELETE"];
 const OPERATIONS: BackendOperation[] = [
@@ -529,6 +530,7 @@ export default function BackendStudio({
             {(
               [
                 ["api", "API routes"],
+                ["explorer", "API Explorer"],
                 ["functions", "Functions"],
                 ["auth", "Auth"],
                 ["middleware", "Middleware"],
@@ -834,6 +836,9 @@ export default function BackendStudio({
             </>
           )}
 
+          {view === "explorer" && (
+            <ApiExplorer projectId={projectId} routes={routes} />
+          )}
           {view === "functions" && (
             <FunctionBuilder
               projectId={projectId}

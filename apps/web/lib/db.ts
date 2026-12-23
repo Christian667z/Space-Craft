@@ -28,6 +28,9 @@ export interface Db {
   jsonParam(value: unknown): unknown;
   /** Colonne castée en texte (recherche LIKE sur un JSON). */
   textExpr(column: string): string;
+  /** Suffixe SQL de verrouillage pessimiste (vide sur SQLite). */
+  readonly forUpdate: string;
+  readonly forShare: string;
 }
 
 type SqlValue = string | number | bigint | null | Uint8Array;
@@ -45,6 +48,10 @@ const globalForDb = globalThis as unknown as {
 
 class SqliteDb implements Db {
   readonly dialect = "sqlite" as const;
+  readonly forUpdate = "";
+  readonly forShare = "";
+  /** Sérialise les transactions : une seule connexion SQLite partagée. */
+  private transactionQueue: Promise<unknown> = Promise.resolve();
 
   constructor(private readonly database: DatabaseSync) {}
 
@@ -75,15 +82,20 @@ class SqliteDb implements Db {
   }
 
   async transaction<T>(fn: (db: Db) => Promise<T>): Promise<T> {
-    this.database.exec("BEGIN");
-    try {
-      const result = await fn(this);
-      this.database.exec("COMMIT");
-      return result;
-    } catch (error) {
-      this.database.exec("ROLLBACK");
-      throw error;
-    }
+    const execute = async (): Promise<T> => {
+      this.database.exec("BEGIN");
+      try {
+        const result = await fn(this);
+        this.database.exec("COMMIT");
+        return result;
+      } catch (error) {
+        this.database.exec("ROLLBACK");
+        throw error;
+      }
+    };
+    const next = this.transactionQueue.then(execute, execute);
+    this.transactionQueue = next.catch(() => undefined);
+    return next;
   }
 
   jsonExtract(column: string, key: string): string {
@@ -648,6 +660,14 @@ export function translatePlaceholders(sql: string): string {
 
 class PostgresDb implements Db {
   readonly dialect = "postgres" as const;
+  readonly forUpdate = " FOR UPDATE";
+  readonly forShare = " FOR SHARE";
+  /**
+   * Sérialise les transactions quand le driver n'a qu'une connexion
+   * (PGlite en tests). Avec un pool, chaque transaction a sa connexion et
+   * les verrous FOR UPDATE / FOR SHARE font le travail.
+   */
+  private transactionQueue: Promise<unknown> = Promise.resolve();
 
   constructor(
     private readonly client: SqlClient,
@@ -698,17 +718,22 @@ class PostgresDb implements Db {
         client.release();
       }
     }
-    await this.client.query("BEGIN");
-    try {
-      const result = await fn(this);
-      await this.client.query("COMMIT");
-      return result;
-    } catch (error) {
-      await this.client.query("ROLLBACK");
-      throw error;
-    }
+    // Connexion unique (PGlite) : sérialiser pour éviter l'entrelacement.
+    const execute = async (): Promise<T> => {
+      await this.client.query("BEGIN");
+      try {
+        const result = await fn(this);
+        await this.client.query("COMMIT");
+        return result;
+      } catch (error) {
+        await this.client.query("ROLLBACK");
+        throw error;
+      }
+    };
+    const next = this.transactionQueue.then(execute, execute);
+    this.transactionQueue = next.catch(() => undefined);
+    return next;
   }
-
   jsonExtract(column: string, key: string): string {
     return `(${column} -> '${key.replace(/'/g, "''")}')`;
   }
