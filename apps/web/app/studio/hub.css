@@ -276,3 +276,126 @@
   color: var(--hub-muted);
   cursor: not-allowed;
 }
+
+.hub-app-link {
+  margin-left: 10px;
+  color: var(--hub-yellow);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.hub-app-link:hover {
+  text-decoration: underline;
+}
+
+/* ---------- Publication ---------- */
+.pub-panel {
+  margin-top: 34px;
+  padding: 20px;
+  border: 1px solid var(--hub-border);
+  border-radius: 16px;
+  background: var(--hub-panel);
+}
+
+.pub-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 14px;
+}
+
+.pub-head h2 {
+  margin: 0 0 6px;
+  font-family: var(--font-display, "Space Grotesk", sans-serif);
+  font-size: 1.2rem;
+}
+
+.pub-version {
+  color: var(--hub-yellow);
+}
+
+.pub-muted {
+  margin: 0;
+  color: var(--hub-muted);
+  font-size: 0.74rem;
+  line-height: 1.55;
+}
+
+.pub-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.pub-link {
+  padding: 6px 12px;
+  border: 1px solid var(--hub-border);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--hub-yellow);
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.pub-link:hover {
+  border-color: var(--hub-yellow);
+}
+
+.pub-danger {
+  padding: 6px 12px;
+  border: 1px solid rgba(244, 41, 2, 0.5);
+  border-radius: 999px;
+  background: transparent;
+  color: #ff9d8f;
+  font-size: 0.72rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.pub-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pub-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border: 1px solid var(--hub-border);
+  border-radius: 10px;
+  background: #0e0e13;
+  font-size: 0.74rem;
+}
+
+.pub-list code {
+  font-family: var(--font-mono, monospace);
+  color: var(--hub-muted);
+}
+
+.pub-status {
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-family: var(--font-mono, monospace);
+  font-size: 0.58rem;
+  text-transform: uppercase;
+}
+
+.pub-status-published {
+  background: rgba(198, 251, 0, 0.14);
+  color: var(--hub-yellow);
+}
+
+.pub-status-archived {
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--hub-muted);
+}

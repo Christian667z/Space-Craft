@@ -399,6 +399,7 @@ export default function DatabaseStudio({
         <nav className="db-nav">
           <Link href={`/studio/design?project=${projectId}`}>← Design Studio</Link>
           <Link href={`/studio/backend/${projectId}`}>Backend Studio</Link>
+          <Link href={`/studio/automation/${projectId}`}>Automation Studio</Link>
           <Link href="/dashboard">Dashboard</Link>
         </nav>
       </header>

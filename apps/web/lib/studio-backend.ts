@@ -1,6 +1,7 @@
 import { getDb } from "./db";
 import { canWriteProject, getProject, getProjectById } from "./projects";
 import { rateLimit } from "./rate-limit";
+import { emitAutomationEvent } from "./studio-automation";
 import {
   createRecord,
   deleteRecord,
@@ -538,6 +539,7 @@ export async function executeRoute(
             ? (body as { data: Record<string, unknown> }).data
             : ((body ?? {}) as Record<string, unknown>);
         const record = await createRecord(owner, projectId, route.tableId, data);
+        await emitAutomationEvent(projectId, route.tableId, "created", record);
         return { status: 201, body: { data: record } };
       }
       case "update": {
@@ -552,15 +554,30 @@ export async function executeRoute(
           params.id ?? "",
           data,
         );
+        await emitAutomationEvent(projectId, route.tableId, "updated", record);
         return { status: 200, body: { data: record } };
       }
       case "delete": {
+        const existing = await getRecord(
+          owner,
+          projectId,
+          route.tableId,
+          params.id ?? "",
+        );
         const deleted = await deleteRecord(
           owner,
           projectId,
           route.tableId,
           params.id ?? "",
         );
+        if (deleted && existing) {
+          await emitAutomationEvent(
+            projectId,
+            route.tableId,
+            "deleted",
+            existing,
+          );
+        }
         return deleted
           ? { status: 200, body: { data: { id: params.id } } }
           : { status: 404, body: { error: "Record not found" } };

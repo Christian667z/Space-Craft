@@ -1,5 +1,16 @@
 import { getDb } from "../lib/db";
+import { publishDeployment } from "../lib/deployments";
+import { getProject, upsertProject } from "../lib/projects";
+import { renderProjectPreview } from "../lib/preview";
 import { createAppRole, listAppRoles } from "../lib/studio-auth";
+import { createWorkflow, listWorkflows } from "../lib/studio-automation";
+import {
+  createElement,
+  createPage,
+  projectSchema,
+  type Page,
+  type Project,
+} from "@spacecraft/studio-core";
 import {
   createRoute,
   listRoutes,
@@ -31,6 +42,160 @@ import {
 function arg(name: string): string | undefined {
   const prefix = `--${name}=`;
   return process.argv.find((value) => value.startsWith(prefix))?.slice(prefix.length);
+}
+
+/** Page /menu : la carte des produits, répétée depuis l'API /products. */
+function buildMenuPage(): Page {
+  const page = createPage("Menu", "/menu");
+  page.title = "Notre menu - Restaurant";
+  page.description = "Plats et boissons, servis par les données du Database Studio";
+
+  const heading = createElement("heading", {
+    props: { text: "Notre menu", level: 1 },
+    styles: { base: { fontSize: "44px", textAlign: "center" } },
+  });
+  const intro = createElement("text", {
+    props: {
+      text: "Les plats disponibles aujourd'hui. Les cartes sont générées depuis la table products.",
+    },
+    styles: {
+      base: { color: "#6B6B76", textAlign: "center", maxWidth: "560px" },
+    },
+  });
+
+  const name = createElement("heading", {
+    props: { text: "Nom du plat", level: 3 },
+    styles: { base: { fontSize: "20px", margin: "0" } },
+  });
+  name.bindings = {
+    api: { routePath: "/products", fieldMap: { text: "data.name" } },
+  };
+  const description = createElement("text", {
+    props: { text: "Description du plat" },
+    styles: { base: { color: "#6B6B76", fontSize: "14px", margin: "0" } },
+  });
+  description.bindings = {
+    api: { routePath: "/products", fieldMap: { text: "data.description" } },
+  };
+  const price = createElement("text", {
+    props: { text: "$0" },
+    styles: { base: { color: "#F42902", fontWeight: "700", margin: "0" } },
+  });
+  price.bindings = {
+    api: { routePath: "/products", fieldMap: { text: "data.price" } },
+  };
+
+  const card = createElement("card", {
+    children: [name, description, price],
+    styles: {
+      base: {
+        display: "flex",
+        flexDirection: "column",
+        gap: "8px",
+        padding: "18px",
+        borderRadius: "12px",
+        borderWidth: "1px",
+        borderStyle: "solid",
+        borderColor: "#E5E5EA",
+        backgroundColor: "#FFFFFF",
+      },
+    },
+  });
+
+  const list = createElement("container", {
+    children: [card],
+    styles: {
+      base: {
+        display: "grid",
+        gap: "14px",
+        width: "100%",
+        maxWidth: "760px",
+        gridTemplateColumns: "repeat(auto-fill, minmax(220px, 1fr))",
+      },
+    },
+  });
+  // Répète la première carte pour chaque produit de la base.
+  list.bindings = {
+    api: { routePath: "/products", fieldMap: {}, repeat: true },
+  };
+
+  const section = createElement("section", {
+    children: [heading, intro, list],
+    styles: {
+      base: {
+        padding: "64px 24px",
+        display: "flex",
+        flexDirection: "column",
+        alignItems: "center",
+        gap: "18px",
+      },
+    },
+  });
+  page.root.children = [section];
+  return page;
+}
+
+/** Page /reserver : formulaire lié à la route POST /reservations. */
+function buildReservationPage(): Page {
+  const page = createPage("Réserver", "/reserver");
+  page.title = "Réserver une table";
+  page.description = "Réservation en ligne";
+
+  const heading = createElement("heading", {
+    props: { text: "Réserver une table", level: 1 },
+    styles: { base: { fontSize: "40px", textAlign: "center" } },
+  });
+  const intro = createElement("text", {
+    props: {
+      text: "Remplissez le formulaire : la réservation part directement dans le Database Studio.",
+    },
+    styles: { base: { color: "#6B6B76", textAlign: "center" } },
+  });
+  const form = createElement("form", {
+    props: {
+      buttonLabel: "Envoyer la réservation",
+      namePlaceholder: "Votre nom",
+      emailPlaceholder: "vous@email.com",
+      messagePlaceholder: "Date, heure, nombre de personnes…",
+    },
+    styles: {
+      base: {
+        display: "flex",
+        flexDirection: "column",
+        gap: "10px",
+        maxWidth: "480px",
+        padding: "24px",
+        borderRadius: "14px",
+        borderWidth: "1px",
+        borderStyle: "solid",
+        borderColor: "#E5E5EA",
+        backgroundColor: "#FFFFFF",
+      },
+    },
+  });
+  form.bindings = {
+    form: {
+      routePath: "/reservations",
+      fieldMap: { name: "name", email: "email", message: "message" },
+      successMessage: "Réservation envoyée - merci !",
+      errorMessage: "Impossible d'envoyer la réservation.",
+    },
+  };
+
+  const section = createElement("section", {
+    children: [heading, intro, form],
+    styles: {
+      base: {
+        padding: "64px 24px",
+        display: "flex",
+        flexDirection: "column",
+        alignItems: "center",
+        gap: "18px",
+      },
+    },
+  });
+  page.root.children = [section];
+  return page;
 }
 
 async function main(): Promise<void> {
@@ -390,10 +555,104 @@ async function main(): Promise<void> {
     "staff",
   );
 
+  // ---- 8. Réservations : table, endpoints, automatisation ----
+  const reservations = await ensureTable("reservations", [
+    { key: "name", label: "Name", type: "text", required: true },
+    { key: "email", label: "Email", type: "text" },
+    { key: "message", label: "Message", type: "text" },
+    { key: "status", label: "Status", type: "text", default: "new", index: true },
+    { key: "created_at", label: "Created at", type: "date" },
+  ]);
+  const reservationLog = await ensureTable("reservation_log", [
+    { key: "message", label: "Message", type: "text", required: true },
+  ]);
+  await ensureRoute("POST", "/reservations", reservations.table.id, "create");
+  await ensureRoute("GET", "/reservations", reservations.table.id, "list");
+  await ensureRoute("GET", "/reservation-log", reservationLog.table.id, "list");
+
+  const workflows = await listWorkflows(owner, projectId);
+  if (!workflows.some((workflow) => workflow.name === "Reservation follow-up")) {
+    await createWorkflow(owner, projectId, {
+      name: "Reservation follow-up",
+      trigger: {
+        type: "event",
+        tableId: reservations.table.id,
+        event: "created",
+      },
+      conditions: [{ field: "record.email", operator: "exists" }],
+      actions: [
+        {
+          id: "act_confirm",
+          type: "update_record",
+          config: {
+            tableId: reservations.table.id,
+            recordId: "{{recordId}}",
+            data: { status: "confirmed" },
+          },
+        },
+        {
+          id: "act_log",
+          type: "create_record",
+          config: {
+            tableId: reservationLog.table.id,
+            data: {
+              message:
+                "Reservation confirmed for {{record.name}} ({{record.email}})",
+            },
+          },
+        },
+      ],
+    });
+    console.log("  + workflow Reservation follow-up");
+  }
+
+  // ---- 9. Pages du Design Studio liées aux données ----
+  const stored = await getProject(owner, projectId);
+  if (stored) {
+    const parsed = projectSchema.safeParse(stored.document);
+    if (!parsed.success) {
+      console.warn("  ! design document invalid - pages skipped");
+    } else {
+      const design = parsed.data as unknown as Project;
+      let changed = false;
+      if (!design.pages.some((page) => page.path === "/menu")) {
+        design.pages.push(buildMenuPage());
+        changed = true;
+      }
+      if (!design.pages.some((page) => page.path === "/reserver")) {
+        design.pages.push(buildReservationPage());
+        changed = true;
+      }
+      if (design.settings.language === "en") {
+        design.settings.language = "fr";
+        changed = true;
+      }
+      if (changed) {
+        await upsertProject(owner, {
+          id: projectId,
+          name: project.name,
+          document: design,
+          previewHtml: renderProjectPreview(design),
+        });
+        console.log("  + design pages /menu and /reserver");
+      }
+    }
+  }
+
   console.log("\nDone. Open:");
   console.log(`  http://localhost:3000/studio/database/${projectId}`);
   console.log(`  http://localhost:3000/studio/backend/${projectId}`);
-  console.log(`  http://localhost:3000/studio/design?project=${projectId}`);}
+  console.log(`  http://localhost:3000/studio/automation/${projectId}`);
+  console.log(`  http://localhost:3000/studio/design?project=${projectId}`);
+  console.log(`  http://localhost:3000/app/${projectId}  (application complète)`);
+
+  if (process.argv.includes("--publish")) {
+    const deployment = await publishDeployment(owner, projectId);
+    console.log(
+      `  published v${deployment.version}: http://localhost:3000${deployment.url}`,
+    );
+  }
+}
 
 main().catch((error) => {
   console.error(error instanceof Error ? error.message : error);

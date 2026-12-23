@@ -403,6 +403,7 @@ export default function BackendStudio({
         <nav className="db-nav">
           <Link href={`/studio/design?project=${projectId}`}>← Design Studio</Link>
           <Link href={`/studio/database/${projectId}`}>Database Studio</Link>
+          <Link href={`/studio/automation/${projectId}`}>Automation Studio</Link>
           <Link href="/dashboard">Dashboard</Link>
         </nav>
       </header>

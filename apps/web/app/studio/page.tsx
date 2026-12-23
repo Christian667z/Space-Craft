@@ -4,7 +4,6 @@ import { auth } from "@/auth";
 import { listProjects } from "@/lib/projects";
 import StudioHub from "./studio-hub";
 import "./hub.css";
-
 export const metadata: Metadata = {
   title: "Studios - Space Craft",
   description:

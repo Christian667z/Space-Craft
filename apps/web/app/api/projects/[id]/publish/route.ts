@@ -5,6 +5,7 @@ import { getEffectivePlanId } from "@/lib/billing";
 import { limitsFor } from "@/lib/plans";
 import { isEmailVerified } from "@/lib/users";
 import { getProject, recordPublishedSite } from "@/lib/projects";
+import { publishDeployment } from "@/lib/deployments";
 import { exportSite } from "@spacecraft/components";
 import { projectSchema, slugify, type Project } from "@spacecraft/studio-core";
 
@@ -93,6 +94,8 @@ export async function POST(_request: Request, context: Context) {
 
   const url = `/sites/${slug}/`;
   await recordPublishedSite(owner, project.id, slug, url);
+  // Publication full-stack versionnée (snapshot servi sur /p/<slug>/).
+  const deployment = await publishDeployment(owner, stored.id);
 
-  return Response.json({ slug, url, files });
+  return Response.json({ slug, url, files, deployment });
 }

@@ -445,6 +445,56 @@ function initializeSqlite(database: DatabaseSync): void {
     );
     CREATE INDEX IF NOT EXISTS backend_middleware_project_idx
       ON backend_middleware(project_id);
+
+    -- Automation Studio : workflows déclenchables et historique d'exécution.
+    CREATE TABLE IF NOT EXISTS automation_workflows (
+      id TEXT PRIMARY KEY,
+      project_id TEXT NOT NULL,
+      name TEXT NOT NULL,
+      enabled INTEGER NOT NULL DEFAULT 1,
+      trigger_type TEXT NOT NULL DEFAULT 'manual',
+      trigger_config TEXT NOT NULL DEFAULT '{}',
+      conditions TEXT NOT NULL DEFAULT '[]',
+      actions TEXT NOT NULL DEFAULT '[]',
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS automation_workflows_project_idx
+      ON automation_workflows(project_id);
+
+    CREATE TABLE IF NOT EXISTS automation_runs (
+      id TEXT PRIMARY KEY,
+      project_id TEXT NOT NULL,
+      workflow_id TEXT NOT NULL,
+      status TEXT NOT NULL,
+      trigger TEXT NOT NULL DEFAULT '{}',
+      logs TEXT NOT NULL DEFAULT '[]',
+      error TEXT,
+      attempts INTEGER NOT NULL DEFAULT 0,
+      started_at TEXT NOT NULL,
+      finished_at TEXT
+    );
+    CREATE INDEX IF NOT EXISTS automation_runs_workflow_idx
+      ON automation_runs(workflow_id, started_at);
+
+    -- Publication : déploiements versionnés (snapshot du design).
+    CREATE TABLE IF NOT EXISTS deployments (
+      id TEXT PRIMARY KEY,
+      project_id TEXT NOT NULL,
+      slug TEXT NOT NULL,
+      version INTEGER NOT NULL,
+      status TEXT NOT NULL DEFAULT 'published',
+      document TEXT NOT NULL,
+      url TEXT NOT NULL,
+      published_by TEXT NOT NULL,
+      created_at TEXT NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS deployments_project_idx
+      ON deployments(project_id, version);
+    CREATE INDEX IF NOT EXISTS deployments_slug_idx
+      ON deployments(slug, status);
+    CREATE UNIQUE INDEX IF NOT EXISTS deployments_one_active_idx
+      ON deployments(slug) WHERE status = 'published';
   `);
   // Migrations légères : ajout de colonnes si absentes.
   const projectColumns = database

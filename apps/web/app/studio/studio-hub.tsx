@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import PublicationPanel from "./publication-panel";
 
 type ProjectOption = { id: string; name: string; updatedAt: string };
 
@@ -44,8 +45,8 @@ const STUDIOS: Studio[] = [
     name: "Automation Studio",
     glyph: "⟳",
     description:
-      "Workflows triggered by events, schedules or manual runs. Coming next.",
-    available: false,
+      "Workflows triggered by events, schedules or manually, with conditions, actions, retries and run logs.",
+    available: true,
   },
 ];
 
@@ -142,7 +143,10 @@ export default function StudioHub({
             {effectiveId ? (
               <>
                 Opening in <strong>{selectedProject?.name ?? effectiveId}</strong>{" "}
-                <code>{effectiveId}</code>
+                <code>{effectiveId}</code>{" "}
+                <Link className="hub-app-link" href={`/app/${effectiveId}`}>
+                  Open the live app ↗
+                </Link>
               </>
             ) : (
               <>
@@ -205,6 +209,8 @@ export default function StudioHub({
             </article>
           ))}
         </section>
+
+        {effectiveId && <PublicationPanel projectId={effectiveId} />}
       </main>
     </div>
   );

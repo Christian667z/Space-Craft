@@ -1,0 +1,122 @@
+/* ============================================
+   Space Craft - Automation Studio
+   (complète database-studio.css, même thème)
+   ============================================ */
+
+.wf-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 26px;
+}
+
+.wf-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.wf-row .db-input {
+  flex: 1;
+  min-width: 120px;
+}
+
+.wf-retries {
+  width: 70px;
+}
+
+.wf-method {
+  max-width: 110px;
+}
+
+.wf-action {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--db-border);
+  border-radius: 10px;
+  background: var(--db-panel);
+}
+
+.wf-save {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+/* ---------- Historique des runs ---------- */
+.wf-runs {
+  margin-top: 26px;
+}
+
+.wf-run-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.wf-run {
+  border: 1px solid var(--db-border);
+  border-radius: 10px;
+  overflow: hidden;
+  background: var(--db-panel);
+}
+
+.wf-run-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 8px 10px;
+  border: none;
+  background: transparent;
+  color: var(--db-text);
+  font-size: 0.72rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.wf-run-head code {
+  font-family: var(--font-mono);
+  font-size: 0.64rem;
+  color: var(--db-muted);
+}
+
+.wf-run-head span {
+  color: var(--db-muted);
+}
+
+.wf-run-head em {
+  margin-left: auto;
+  color: #ff9d8f;
+  font-style: normal;
+}
+
+.wf-status-success {
+  color: #4ade80 !important;
+}
+
+.wf-status-failed {
+  color: #ff6a4d !important;
+}
+
+.wf-status-skipped {
+  color: #ffd166 !important;
+}
+
+.wf-status-running {
+  color: #6bb6ff !important;
+}
+
+.wf-run-body {
+  padding: 4px 12px 12px;
+  border-top: 1px solid var(--db-border);
+  overflow: auto;
+}
