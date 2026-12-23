@@ -159,6 +159,7 @@ export default async function Home() {
             <a href="#faq">FAQ</a>
             <Link href="/marketplace">Marketplace</Link>
             <a href="/studio">Studio</a>
+            <Link href="/support">Support</Link>
           </nav>
           <div className="header-actions">
             {owner ? (
@@ -393,6 +394,7 @@ export default async function Home() {
               GitHub
             </a>
             <a href="#top">Contact</a>
+            <Link href="/support">Support</Link>
           </nav>
           <nav className="footer-col" aria-label="Legal">
             <h4>Legal</h4>
