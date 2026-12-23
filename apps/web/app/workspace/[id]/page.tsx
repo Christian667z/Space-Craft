@@ -87,7 +87,7 @@ export default async function WorkspaceDetailPage({
               <ul className="workspace-activity">
                 {projects.map((project) => (
                   <li key={project.id}>
-                    <Link href={`/studio?project=${project.id}`}>
+                    <Link href={`/studio/design?project=${project.id}`}>
                       {project.name}
                     </Link>
                     <em>

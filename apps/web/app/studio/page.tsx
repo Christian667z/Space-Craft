@@ -1,39 +1,26 @@
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 import { auth } from "@/auth";
-import { getEffectivePlanId } from "@/lib/billing";
-import { getProject } from "@/lib/projects";
-import { projectSchema, type Project } from "@spacecraft/studio-core";
-import StudioApp from "./studio-app";
+import { listProjects } from "@/lib/projects";
+import StudioHub from "./studio-hub";
+import "./hub.css";
 
 export const metadata: Metadata = {
-  title: "Studio - Space Craft",
-  description: "Build, customize and export your website visually.",
+  title: "Studios - Space Craft",
+  description:
+    "One project, four studios: Design, Database, Backend and Automation.",
 };
 
-export default async function StudioPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ project?: string }>;
-}) {
+export default async function StudioHubPage() {
   const session = await auth();
-  const owner = session?.user?.email ?? null;
-  const { project: projectId } = await searchParams;
+  const owner = session?.user?.email;
+  if (!owner) redirect("/signin");
 
-  let initialProject: Project | null = null;
-  if (owner && projectId) {
-    const stored = await getProject(owner, projectId);
-    if (stored) {
-      const parsed = projectSchema.safeParse(stored.document);
-      if (parsed.success) initialProject = parsed.data as unknown as Project;
-    }
-  }
+  const projects = (await listProjects(owner)).map((project) => ({
+    id: project.id,
+    name: project.name,
+    updatedAt: project.updatedAt,
+  }));
 
-  return (
-    <StudioApp
-      user={owner}
-      initialProject={initialProject}
-      planId={await getEffectivePlanId(owner)}
-      projectId={projectId ?? null}
-    />
-  );
+  return <StudioHub user={owner} projects={projects} />;
 }

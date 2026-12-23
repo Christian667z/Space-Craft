@@ -350,7 +350,7 @@ export default function DashboardProjects({
               <div className="dash-project-actions">
                 <Link
                   className="btn btn-dark btn-sm"
-                  href={`/studio?project=${project.id}`}
+                  href={`/studio/design?project=${project.id}`}
                 >
                   Open
                 </Link>

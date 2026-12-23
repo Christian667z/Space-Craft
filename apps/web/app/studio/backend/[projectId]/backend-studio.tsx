@@ -354,7 +354,7 @@ export default function BackendStudio({
         </Link>
         <span className="db-crumb">Backend Studio · {projectName}</span>
         <nav className="db-nav">
-          <Link href={`/studio?project=${projectId}`}>← Design Studio</Link>
+          <Link href={`/studio/design?project=${projectId}`}>← Design Studio</Link>
           <Link href={`/studio/database/${projectId}`}>Database Studio</Link>
           <Link href="/dashboard">Dashboard</Link>
         </nav>

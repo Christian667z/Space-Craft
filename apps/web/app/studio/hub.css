@@ -1,0 +1,278 @@
+/* ============================================
+   Space Craft - Hub des studios (même thème sombre)
+   ============================================ */
+.hub {
+  --hub-bg: #0b0b0f;
+  --hub-panel: #121218;
+  --hub-border: rgba(255, 255, 255, 0.1);
+  --hub-text: #f4f4f7;
+  --hub-muted: #9c9ca8;
+  --hub-red: #f42902;
+  --hub-yellow: #c6fb00;
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  background:
+    radial-gradient(ellipse at 15% 0%, rgba(244, 41, 2, 0.16), transparent 55%),
+    radial-gradient(ellipse at 90% 20%, rgba(198, 251, 0, 0.08), transparent 45%),
+    var(--hub-bg);
+  color: var(--hub-text);
+  font-family: var(--font-body, Inter, system-ui, sans-serif);
+}
+
+.hub-header {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 14px 26px;
+  border-bottom: 1px solid var(--hub-border);
+  background: rgba(11, 11, 15, 0.85);
+}
+
+.hub-logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--hub-text);
+  font-family: var(--font-display, "Space Grotesk", sans-serif);
+  font-weight: 800;
+  font-size: 1rem;
+  text-decoration: none;
+  letter-spacing: -0.01em;
+}
+
+.hub-logo span {
+  color: var(--hub-red);
+}
+
+.hub-crumb {
+  color: var(--hub-muted);
+  font-family: var(--font-mono, monospace);
+  font-size: 0.68rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.hub-nav {
+  display: flex;
+  gap: 14px;
+  margin-left: auto;
+}
+
+.hub-nav a {
+  color: var(--hub-muted);
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.hub-nav a:hover {
+  color: var(--hub-yellow);
+}
+
+.hub-body {
+  width: min(1100px, 94vw);
+  margin: 0 auto;
+  padding: 48px 0 64px;
+}
+
+.hub-eyebrow {
+  margin: 0 0 10px;
+  color: var(--hub-yellow);
+  font-family: var(--font-mono, monospace);
+  font-size: 0.68rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.hub-intro h1 {
+  margin: 0 0 12px;
+  font-family: var(--font-display, "Space Grotesk", sans-serif);
+  font-size: clamp(2rem, 5vw, 3.4rem);
+  line-height: 1.02;
+  letter-spacing: -0.03em;
+}
+
+.hub-intro h1 span {
+  color: var(--hub-red);
+}
+
+.hub-sub {
+  max-width: 620px;
+  margin: 0 0 32px;
+  color: var(--hub-muted);
+  font-size: 0.95rem;
+  line-height: 1.6;
+}
+
+.hub-project-picker {
+  margin-bottom: 30px;
+  padding: 16px 18px;
+  border: 1px solid var(--hub-border);
+  border-radius: 14px;
+  background: var(--hub-panel);
+}
+
+.hub-picker-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.hub-field {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 240px;
+}
+
+.hub-field span {
+  color: var(--hub-muted);
+  font-family: var(--font-mono, monospace);
+  font-size: 0.62rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.hub-input {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--hub-border);
+  border-radius: 8px;
+  outline: none;
+  background: #0b0b0f;
+  color: var(--hub-text);
+  font: inherit;
+  font-size: 0.82rem;
+}
+
+.hub-input:focus {
+  border-color: var(--hub-yellow);
+}
+
+.hub-selected {
+  margin: 12px 0 0;
+  color: var(--hub-muted);
+  font-size: 0.76rem;
+}
+
+.hub-selected strong {
+  color: var(--hub-text);
+}
+
+.hub-selected code {
+  color: var(--hub-yellow);
+  font-family: var(--font-mono, monospace);
+}
+
+.hub-selected a {
+  color: var(--hub-yellow);
+}
+
+.hub-filter-results {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.hub-filter-results button {
+  padding: 4px 9px;
+  border: 1px solid var(--hub-border);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--hub-text);
+  font-family: var(--font-mono, monospace);
+  font-size: 0.66rem;
+  cursor: pointer;
+}
+
+.hub-filter-results button:hover {
+  border-color: var(--hub-yellow);
+  color: var(--hub-yellow);
+}
+
+.hub-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 16px;
+}
+
+.hub-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 20px;
+  border: 1px solid var(--hub-border);
+  border-radius: 16px;
+  background: linear-gradient(180deg, var(--hub-panel), #0e0e13);
+  transition:
+    border-color 0.15s ease,
+    transform 0.15s ease;
+}
+
+.hub-card:hover {
+  border-color: rgba(198, 251, 0, 0.45);
+  transform: translateY(-2px);
+}
+
+.hub-card-soon {
+  opacity: 0.6;
+}
+
+.hub-card-soon:hover {
+  border-color: var(--hub-border);
+  transform: none;
+}
+
+.hub-glyph {
+  display: grid;
+  width: 40px;
+  height: 40px;
+  place-items: center;
+  border-radius: 10px;
+  background: rgba(244, 41, 2, 0.14);
+  color: var(--hub-red);
+  font-size: 1.3rem;
+}
+
+.hub-card h2 {
+  margin: 4px 0 0;
+  font-family: var(--font-display, "Space Grotesk", sans-serif);
+  font-size: 1.05rem;
+  letter-spacing: -0.01em;
+}
+
+.hub-card p {
+  flex: 1;
+  margin: 0;
+  color: var(--hub-muted);
+  font-size: 0.76rem;
+  line-height: 1.55;
+}
+
+.hub-open {
+  align-self: flex-start;
+  margin-top: 8px;
+  padding: 8px 16px;
+  border: none;
+  border-radius: 999px;
+  background: var(--hub-red);
+  color: #fff;
+  font-weight: 700;
+  font-size: 0.76rem;
+  cursor: pointer;
+}
+
+.hub-open:hover:not(:disabled) {
+  background: #c91f00;
+}
+
+.hub-open:disabled {
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--hub-muted);
+  cursor: not-allowed;
+}
