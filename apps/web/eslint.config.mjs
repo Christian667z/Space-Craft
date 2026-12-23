@@ -28,6 +28,9 @@ const config = [
           caughtErrorsIgnorePattern: "^_",
         },
       ],
+      // Les images du Studio sont dynamiques (data URLs, uploads, URLs distantes) :
+      // next/image n'apporte rien sans configuration de loader.
+      "@next/next/no-img-element": "off",
     },
   },
   {

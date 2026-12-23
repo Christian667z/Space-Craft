@@ -65,6 +65,10 @@ export default function DatabaseStudio({
     records: number;
   } | null>(null);
   const [integrityBusy, setIntegrityBusy] = useState(false);
+  const [sort, setSort] = useState<{ key: string; direction: "asc" | "desc" } | null>(
+    null,
+  );
+  const [selectedRecords, setSelectedRecords] = useState<string[]>([]);
   const [inline, setInline] = useState<{
     recordId: string;
     key: string;
@@ -106,12 +110,21 @@ export default function DatabaseStudio({
   }, [api]);
 
   const loadRecords = useCallback(
-    async (tableId: string, targetPage: number, query: string) => {
+    async (
+      tableId: string,
+      targetPage: number,
+      query: string,
+      sortState: { key: string; direction: "asc" | "desc" } | null,
+    ) => {
       const params = new URLSearchParams({
         page: String(targetPage),
         limit: String(LIMIT),
       });
       if (query.trim()) params.set("search", query.trim());
+      if (sortState) {
+        params.set("sort", sortState.key);
+        params.set("direction", sortState.direction);
+      }
       const data = await api<{ records: StudioRecord[]; total: number }>(
         `/tables/${tableId}/records?${params}`,
       );
@@ -144,7 +157,8 @@ export default function DatabaseStudio({
       return;
     }
     let cancelled = false;
-    loadRecords(selectedId, page, search).catch((loadError: unknown) => {
+    setSelectedRecords([]);
+    loadRecords(selectedId, page, search, sort).catch((loadError: unknown) => {
       if (!cancelled) {
         setError(
           loadError instanceof Error
@@ -156,7 +170,7 @@ export default function DatabaseStudio({
     return () => {
       cancelled = true;
     };
-  }, [selectedId, page, search, loadRecords]);
+  }, [selectedId, page, search, sort, loadRecords]);
 
   const createTable = async (name: string, columns: TableColumn[]) => {
     const data = await api<{ table: StudioTable }>("/tables", {
@@ -201,7 +215,7 @@ export default function DatabaseStudio({
       });
     }
     await refreshTables();
-    await loadRecords(selected.id, 1, search);
+    await loadRecords(selected.id, 1, search, sort);
     setPage(1);
   };
 
@@ -289,9 +303,45 @@ export default function DatabaseStudio({
   const importFinished = async () => {
     if (!selected) return;
     await refreshTables();
-    await loadRecords(selected.id, 1, search);
+    await loadRecords(selected.id, 1, search, sort);
     setPage(1);
   };
+
+  const toggleSort = (key: string) => {
+    setPage(1);
+    setSort((current) =>
+      current?.key !== key
+        ? { key, direction: "asc" }
+        : current.direction === "asc"
+          ? { key, direction: "desc" }
+          : null,
+    );
+  };
+
+  const deleteSelected = async () => {
+    if (!selected || !selectedRecords.length) return;
+    if (!window.confirm(`Delete ${selectedRecords.length} record(s)?`)) return;
+    try {
+      const result = await api<{ deleted: number; errors: string[] }>(
+        `/tables/${selected.id}/records`,
+        { method: "DELETE", body: JSON.stringify({ ids: selectedRecords }) },
+      );
+      if (result.errors.length) {
+        setError(
+          `${result.deleted} deleted · ${result.errors.length} error(s): ${result.errors[0]}`,
+        );
+      }
+      setSelectedRecords([]);
+      await refreshTables();
+      await loadRecords(selected.id, page, search, sort);
+    } catch (bulkError) {
+      setError(bulkError instanceof Error ? bulkError.message : "Delete failed");
+    }
+  };
+
+  const allSelected =
+    records.length > 0 &&
+    records.every((record) => selectedRecords.includes(record.id));
 
   /** Enregistre une seule cellule éditée en ligne (PATCH existant). */
   const saveInline = async () => {
@@ -541,6 +591,15 @@ export default function DatabaseStudio({
                     >
                       Import
                     </button>
+                    <button
+                      type="button"
+                      className="db-btn db-btn-danger"
+                      disabled={!selectedRecords.length}
+                      onClick={() => void deleteSelected()}
+                    >
+                      Delete selected
+                      {selectedRecords.length ? ` (${selectedRecords.length})` : ""}
+                    </button>
                     <span className="db-count">{total} record(s)</span>
                   </div>
 
@@ -562,13 +621,38 @@ export default function DatabaseStudio({
                     <table className="db-table">
                       <thead>
                         <tr>
+                          <th className="db-checkbox-cell">
+                            <input
+                              type="checkbox"
+                              aria-label="Select all records on this page"
+                              checked={allSelected}
+                              onChange={(event) =>
+                                setSelectedRecords(
+                                  event.target.checked
+                                    ? records.map((record) => record.id)
+                                    : [],
+                                )
+                              }
+                            />
+                          </th>
                           {selected.columns.map((column) => (
                             <th
                               key={column.key}
                               title={`${column.type}${column.required ? " · required" : ""}${column.primaryKey ? " · primary key" : ""}`}
                             >
-                              {column.label}
-                              <span className="db-type-badge">{column.type}</span>
+                              <button
+                                type="button"
+                                className="db-sort-btn"
+                                onClick={() => toggleSort(column.key)}
+                              >
+                                {column.label}
+                                {sort?.key === column.key
+                                  ? sort.direction === "asc"
+                                    ? " ↑"
+                                    : " ↓"
+                                  : ""}
+                                <span className="db-type-badge">{column.type}</span>
+                              </button>
                             </th>
                           ))}
                           <th />
@@ -577,6 +661,20 @@ export default function DatabaseStudio({
                       <tbody>
                         {records.map((record) => (
                           <tr key={record.id}>
+                            <td className="db-checkbox-cell">
+                              <input
+                                type="checkbox"
+                                aria-label={`Select ${record.id}`}
+                                checked={selectedRecords.includes(record.id)}
+                                onChange={(event) =>
+                                  setSelectedRecords((current) =>
+                                    event.target.checked
+                                      ? [...current, record.id]
+                                      : current.filter((id) => id !== record.id),
+                                  )
+                                }
+                              />
+                            </td>
                             {selected.columns.map((column) => {
                               const editing =
                                 inline?.recordId === record.id &&

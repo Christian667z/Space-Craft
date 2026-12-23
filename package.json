@@ -17,12 +17,15 @@
     "test:watch": "vitest",
     "test:postgres": "vitest run --config vitest.postgres.config.ts",
     "demo": "pnpm --filter @spacecraft/generator demo",
-    "dev:web": "pnpm --filter @spacecraft/web dev"
+    "dev:web": "pnpm --filter @spacecraft/web dev",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
   },
   "devDependencies": {
     "@eslint/eslintrc": "^3.3.7",
     "eslint": "^9.39.5",
     "eslint-config-next": "^15.5.31",
+    "prettier": "^3.10.3",
     "vitest": "^5.1.2"
   }
 }

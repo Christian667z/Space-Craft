@@ -6,12 +6,12 @@ import {
   Controls,
   Handle,
   MiniMap,
-  Position,
   ReactFlow,
   type Edge,
   type Node,
   type NodeChangeset,
   type NodeProps,
+  type Position,
 } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
 import type {
@@ -44,13 +44,18 @@ const KIND_ICONS: Record<string, string> = {
   action: "▣",
 };
 
+// L'enum Position n'est pas ré-exportée au runtime par @xyflow/react v13 :
+// on utilise ses valeurs ("top"/"bottom"), identiques à celles du moteur.
+const HANDLE_TOP = "top" as unknown as Position;
+const HANDLE_BOTTOM = "bottom" as unknown as Position;
+
 function WorkflowNode({ data, selected }: NodeProps) {
   const node = data as unknown as GraphNodeData;
   return (
     <div
       className={`wf-node wf-node-${node.kind} wf-node-status-${node.status}${selected ? " wf-node-selected" : ""}`}
     >
-      <Handle type="target" position={Position.Top} />
+      <Handle type="target" position={HANDLE_TOP} />
       <span className="wf-node-icon">{KIND_ICONS[node.kind]}</span>
       <div className="wf-node-body">
         <strong>{node.label}</strong>
@@ -60,7 +65,7 @@ function WorkflowNode({ data, selected }: NodeProps) {
         <em className="wf-node-attempts">×{node.attempts}</em>
       ) : null}
       <span className={`wf-node-dot wf-node-dot-${node.status}`} />
-      <Handle type="source" position={Position.Bottom} />
+      <Handle type="source" position={HANDLE_BOTTOM} />
     </div>
   );
 }

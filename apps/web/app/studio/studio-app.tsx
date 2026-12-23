@@ -163,6 +163,8 @@ export default function StudioApp({
       // stockage corrompu : on repart du starter
     }
     loaded.current = true;
+    // Chargé une seule fois au montage : initialProject est volontairement ignoré.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // Autosave (debounce)

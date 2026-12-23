@@ -392,6 +392,34 @@ function apiRuntimeScript(project: Project): string {
   const apiBase = project.settings.apiBaseUrl?.trim() || `/api/app/${project.id}`;
   return `(function () {
   var API_BASE = ${JSON.stringify(apiBase)};
+  var TOKEN_KEY = "spacecraft_token";
+  function authHeaders() {
+    try {
+      var token = localStorage.getItem(TOKEN_KEY);
+      return token ? { authorization: "Bearer " + token } : {};
+    } catch (error) {
+      return {};
+    }
+  }
+  var auth = {
+    get token() {
+      try { return localStorage.getItem(TOKEN_KEY); } catch (error) { return null; }
+    },
+    setToken: function (value) {
+      try { localStorage.setItem(TOKEN_KEY, value); } catch (error) {}
+    },
+    clear: function () {
+      try { localStorage.removeItem(TOKEN_KEY); } catch (error) {}
+    },
+    user: null,
+  };
+  window.SpaceCraftAuth = auth;
+  if (auth.token) {
+    fetch(API_BASE + "/auth/me", { headers: authHeaders() })
+      .then(function (response) { return response.ok ? response.json() : null; })
+      .then(function (payload) { if (payload && payload.user) auth.user = payload.user; })
+      .catch(function () {});
+  }
   function field(source, pathValue) {
     return String(pathValue).split(".").reduce(function (acc, key) {
       return acc === null || acc === undefined ? acc : acc[key];
@@ -406,7 +434,7 @@ function apiRuntimeScript(project: Project): string {
       if (!source) {
         el.setAttribute("data-sc-state", "loading");
         try {
-          var response = await fetch(API_BASE + config.path);
+          var response = await fetch(API_BASE + config.path, { headers: authHeaders() });
           if (!response.ok) throw new Error("HTTP " + response.status);
           var payload = await response.json();
           source = payload && payload.data !== undefined ? payload.data : payload;
@@ -466,7 +494,10 @@ function apiRuntimeScript(project: Project): string {
         try {
           var response = await fetch(API_BASE + config.path, {
             method: "POST",
-            headers: { "content-type": "application/json" },
+            headers: Object.assign(
+              { "content-type": "application/json" },
+              authHeaders(),
+            ),
             body: JSON.stringify({ data: payload }),
           });
           if (!response.ok) {

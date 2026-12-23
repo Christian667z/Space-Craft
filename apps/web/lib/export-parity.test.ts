@@ -162,6 +162,11 @@ describe("export parity (canvas ↔ export)", () => {
     expect(js).toContain("config.repeat");
     expect(js).toContain("config.conditionField");
     expect(js).toContain("payload[config.fields[inputName]]");
+    // Authentification applicative branchée dans le runtime du design.
+    expect(js).toContain("spacecraft_token");
+    expect(js).toContain("SpaceCraftAuth");
+    expect(js).toContain("authHeaders()");
+    expect(js).toContain("/auth/me");
 
     // États loading/success/error stylés dans le CSS exporté.
     const css = files["assets/css/styles.css"];

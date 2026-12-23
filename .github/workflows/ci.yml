@@ -32,5 +32,13 @@ jobs:
       - name: Typecheck web app
         run: pnpm --filter @spacecraft/web typecheck
 
+      - name: Unit tests on PostgreSQL
+        run: pnpm test:postgres
+
+      - name: Build web app
+        run: pnpm --filter @spacecraft/web build
+        env:
+          AUTH_SECRET: ci-build-secret
+
       - name: Lint web app
         run: pnpm --filter @spacecraft/web lint

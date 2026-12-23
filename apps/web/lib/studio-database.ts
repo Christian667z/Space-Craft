@@ -946,15 +946,36 @@ export async function listRecords(
   owner: string,
   projectId: string,
   tableId: string,
-  options: { search?: string; page?: number; limit?: number } = {},
+  options: {
+    search?: string;
+    page?: number;
+    limit?: number;
+    /** Colonne de tri (clé de colonne, created_at ou updated_at). */
+    sort?: string;
+    direction?: "asc" | "desc";
+  } = {},
 ): Promise<{ records: StudioRecord[]; total: number; page: number; limit: number }> {
   await requireProject(owner, projectId);
-  await getTable(owner, projectId, tableId);
+  const table = await getTable(owner, projectId, tableId);
   const database = await getDb();
   const limit = Math.min(100, Math.max(1, options.limit ?? 10));
   const page = Math.max(1, options.page ?? 1);
   const offset = (page - 1) * limit;
   const search = options.search?.trim();
+
+  // Tri whitelisté : jamais de SQL arbitraire depuis le client.
+  let orderBy = "ORDER BY created_at DESC";
+  const sort = options.sort?.trim();
+  if (sort) {
+    const direction = options.direction === "asc" ? "ASC" : "DESC";
+    if (sort === "created_at" || sort === "updated_at") {
+      orderBy = `ORDER BY ${sort} ${direction}`;
+    } else if (table.columns.some((column) => column.key === sort)) {
+      orderBy = `ORDER BY ${database.jsonExtract("data", sort)} ${direction}`;
+    } else {
+      throw new StudioError(`Unknown sort column "${sort}"`, "invalid");
+    }
+  }
 
   const where = search
     ? `WHERE table_id = ? AND ${database.textExpr("data")} LIKE ?`
@@ -968,7 +989,7 @@ export async function listRecords(
     params,
   );
   const rows = await database.all<RecordRow>(
-    `SELECT * FROM studio_records ${where} ORDER BY created_at DESC LIMIT ? OFFSET ?`,
+    `SELECT * FROM studio_records ${where} ${orderBy} LIMIT ? OFFSET ?`,
     [...params, limit, offset],
   );
 
@@ -1623,4 +1644,27 @@ export async function deleteRecord(
     );
     return result.changes > 0;
   });
+}
+
+/**
+ * Suppression groupée : chaque enregistrement garde ses contrôles (références,
+ * permissions) ; les échecs sont rapportés sans bloquer les autres.
+ */
+export async function deleteRecords(
+  owner: string,
+  projectId: string,
+  tableId: string,
+  ids: string[],
+): Promise<{ deleted: number; errors: string[] }> {
+  const unique = [...new Set(ids.map(String))].slice(0, 500);
+  let deleted = 0;
+  const errors: string[] = [];
+  for (const id of unique) {
+    try {
+      if (await deleteRecord(owner, projectId, tableId, id)) deleted++;
+    } catch (error) {
+      errors.push(`${id}: ${error instanceof Error ? error.message : "failed"}`);
+    }
+  }
+  return { deleted, errors: errors.slice(0, 20) };
 }

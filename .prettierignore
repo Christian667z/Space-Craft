@@ -1,0 +1,9 @@
+node_modules
+.next
+.next-build
+dist
+data
+coverage
+pnpm-lock.yaml
+*.tsbuildinfo
+promo/*.mp4

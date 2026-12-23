@@ -15,12 +15,14 @@ const {
   createRecord,
   createTable,
   checkIntegrity,
+  deleteRecords,
   deleteRecord,
   deleteTable,
   duplicateTable,
   exportRecords,
   getTable,
   importRecords,
+  listRecords,
   previewImport,
   previewTableUpdate,
   updateRecord,
@@ -717,5 +719,47 @@ describe("Restaurant app - Database Studio", () => {
     ).rejects.toMatchObject({ code: "conflict" });
     await deleteRecord(owner, project, shipments.id, shipment.id);
     await deleteRecord(owner, project, suppliers.id, supplier.id);
+  });
+
+  it("sorts records by column and deletes them in bulk", async () => {
+    const project = "prj_sort_test";
+    await upsertProject(owner, { id: project, name: "Sort", document: {} });
+    const table = await createTable(owner, project, {
+      name: "scores",
+      columns: [
+        { key: "name", label: "Name", type: "text" },
+        { key: "score", label: "Score", type: "number" },
+      ],
+    });
+    for (const [name, score] of [
+      ["b", 2],
+      ["a", 3],
+      ["c", 1],
+    ] as const) {
+      await createRecord(owner, project, table.id, { name, score });
+    }
+    const asc = await listRecords(owner, project, table.id, {
+      sort: "score",
+      direction: "asc",
+      limit: 10,
+    });
+    expect(asc.records.map((record) => record.data.score)).toEqual([1, 2, 3]);
+    const desc = await listRecords(owner, project, table.id, {
+      sort: "score",
+      direction: "desc",
+      limit: 10,
+    });
+    expect(desc.records.map((record) => record.data.score)).toEqual([3, 2, 1]);
+
+    // Tri whitelisté : pas d'injection SQL possible.
+    await expect(
+      listRecords(owner, project, table.id, { sort: "score; DROP TABLE scores" }),
+    ).rejects.toMatchObject({ code: "invalid" });
+
+    const ids = asc.records.slice(0, 2).map((record) => record.id);
+    const bulk = await deleteRecords(owner, project, table.id, ids);
+    expect(bulk.deleted).toBe(2);
+    expect(bulk.errors).toEqual([]);
+    expect((await listRecords(owner, project, table.id)).total).toBe(1);
   });
 });

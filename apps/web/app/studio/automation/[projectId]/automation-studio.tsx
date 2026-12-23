@@ -298,7 +298,8 @@ export default function AutomationStudio({
         conditions: draft.conditions,
         actions,
       });
-      const data = creating
+      const isNew = creating || !selectedId;
+      const data = isNew
         ? await api<{ workflow: Workflow }>("/workflows", { method: "POST", body })
         : await api<{ workflow: Workflow }>(`/workflows/${selectedId}`, {
             method: "PATCH",
@@ -306,7 +307,7 @@ export default function AutomationStudio({
           });
       const saved = data.workflow;
       setWorkflows((list) =>
-        creating
+        isNew
           ? [...list, saved]
           : list.map((item) => (item.id === saved.id ? saved : item)),
       );
@@ -391,7 +392,7 @@ export default function AutomationStudio({
     : runs;
 
   return (
-    <div className="db-studio">
+    <div className="db-studio wf-studio">
       <header className="db-header">
         <Link className="db-logo" href="/">
           <img src="/logo-spacecraft.webp" alt="" width={26} height={26} />
@@ -426,11 +427,15 @@ export default function AutomationStudio({
               <li key={workflow.id}>
                 <button
                   type="button"
-                  className={`db-table-item${workflow.id === selectedId ? " db-table-item-active" : ""}`}
+                  className={`db-table-item wf-list-item${workflow.id === selectedId ? " db-table-item-active" : ""}${workflow.enabled ? "" : " wf-list-item-off"}`}
                   onClick={() => select(workflow)}
                 >
-                  <span>
-                    {workflow.enabled ? "●" : "○"} {workflow.name}
+                  <span className="wf-list-name">
+                    <i
+                      className={`wf-list-dot${workflow.enabled ? " wf-list-dot-on" : ""}`}
+                      aria-hidden="true"
+                    />
+                    {workflow.name}
                   </span>
                   <em>{workflow.trigger.type}</em>
                 </button>
@@ -458,8 +463,33 @@ export default function AutomationStudio({
             </p>
           )}
 
+          <div className="wf-stats">
+            <div>
+              <strong>{workflows.length}</strong>
+              <span>Workflows</span>
+            </div>
+            <div>
+              <strong>{workflows.filter((workflow) => workflow.enabled).length}</strong>
+              <span>Active</span>
+            </div>
+            <div>
+              <strong>{runs.filter((run) => run.status === "failed").length}</strong>
+              <span>Failed runs</span>
+            </div>
+            <div>
+              <strong>{runs.length}</strong>
+              <span>Recent runs</span>
+            </div>
+          </div>
+
           <div className="db-main-head">
-            <h1>{creating ? "New workflow" : draft.name}</h1>
+            <div className="wf-main-title">
+              <h1>{creating ? "New workflow" : draft.name}</h1>
+              <p>
+                {draft.trigger.type} trigger · {draft.conditions.length}{" "}
+                condition(s) · {draft.actions.length} action(s)
+              </p>
+            </div>
             {!creating && selectedId && (
               <button
                 type="button"
@@ -1033,7 +1063,7 @@ export default function AutomationStudio({
                 onClick={() => void save()}
                 disabled={busy}
               >
-                {busy ? "Working…" : creating ? "Create workflow" : "Save"}
+                {busy ? "Working…" : creating || !selectedId ? "Create workflow" : "Save"}
               </button>
               {!creating && selectedId && (
                 <button
@@ -1074,9 +1104,12 @@ export default function AutomationStudio({
           </div>
 
           <div className="wf-runs">
-            <p className="db-section-label">
-              Runs {selectedId ? "(this workflow)" : "(all workflows)"}
-            </p>
+            <div className="wf-runs-head">
+              <p className="db-section-label">
+                Runs {selectedId ? "(this workflow)" : "(all workflows)"}
+              </p>
+              <span className="db-count">{selectedRuns.length}</span>
+            </div>
             {selectedRuns.length ? (
               <ul className="wf-run-list">
                 {selectedRuns.slice(0, 20).map((run) => (

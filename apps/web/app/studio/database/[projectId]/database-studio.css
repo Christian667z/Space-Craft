@@ -988,3 +988,27 @@
 .db-error .db-icon-btn {
   margin-left: auto;
 }
+
+/* ---------- Tri & sélection ---------- */
+.db-checkbox-cell {
+  width: 34px;
+  text-align: center;
+}
+
+.db-sort-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  cursor: pointer;
+}
+
+.db-sort-btn:hover {
+  color: var(--db-yellow);
+}

@@ -148,3 +148,116 @@ export async function listAuditLogs(limit = 50): Promise<AuditLog[]> {
     createdAt: row.created_at,
   }));
 }
+
+/** Métriques réelles de la plateforme (aucune valeur simulée). */
+export type AdminStats = {
+  users: number;
+  profiles: number;
+  projects: number;
+  publishedSites: number;
+  deployments: number;
+  templates: {
+    total: number;
+    pending: number;
+    approved: number;
+    rejected: number;
+    draft: number;
+  };
+  purchases: number;
+  transactions: number;
+  revenueCompleted: number;
+  subscriptionsActive: number;
+  payoutsRequested: number;
+  payoutsRequestedAmount: number;
+  auditEvents: number;
+  studio: {
+    tables: number;
+    records: number;
+    backendRoutes: number;
+    appUsers: number;
+    workflows: number;
+  };
+};
+
+export async function getAdminStats(): Promise<AdminStats> {
+  const db = await getDb();
+  const count = async (sql: string): Promise<number> => {
+    const row = await db.get<{ n: number }>(sql);
+    return Number(row?.n ?? 0);
+  };
+  const sum = async (sql: string): Promise<number> => {
+    const row = await db.get<{ s: number | null }>(sql);
+    return Number(row?.s ?? 0);
+  };
+
+  const [
+    users,
+    profiles,
+    projects,
+    publishedSites,
+    deployments,
+    templates,
+    pending,
+    approved,
+    rejected,
+    draft,
+    purchases,
+    transactions,
+    revenueCompleted,
+    subscriptionsActive,
+    payoutsRequested,
+    payoutsRequestedAmount,
+    auditEvents,
+    studioTables,
+    studioRecords,
+    backendRoutes,
+    appUsers,
+    workflows,
+  ] = await Promise.all([
+    count("SELECT COUNT(*) AS n FROM users"),
+    count("SELECT COUNT(*) AS n FROM profiles"),
+    count("SELECT COUNT(*) AS n FROM projects"),
+    count("SELECT COUNT(*) AS n FROM published_sites"),
+    count("SELECT COUNT(*) AS n FROM deployments"),
+    count("SELECT COUNT(*) AS n FROM templates"),
+    count("SELECT COUNT(*) AS n FROM templates WHERE status = 'pending'"),
+    count("SELECT COUNT(*) AS n FROM templates WHERE status = 'approved'"),
+    count("SELECT COUNT(*) AS n FROM templates WHERE status = 'rejected'"),
+    count("SELECT COUNT(*) AS n FROM templates WHERE status = 'draft'"),
+    count("SELECT COUNT(*) AS n FROM purchases"),
+    count("SELECT COUNT(*) AS n FROM transactions"),
+    sum("SELECT SUM(amount) AS s FROM transactions WHERE status = 'completed'"),
+    count("SELECT COUNT(*) AS n FROM subscriptions WHERE status = 'active'"),
+    count("SELECT COUNT(*) AS n FROM payouts WHERE status = 'requested'"),
+    sum("SELECT SUM(amount) AS s FROM payouts WHERE status = 'requested'"),
+    count("SELECT COUNT(*) AS n FROM admin_audit_logs"),
+    count("SELECT COUNT(*) AS n FROM studio_tables"),
+    count("SELECT COUNT(*) AS n FROM studio_records"),
+    count("SELECT COUNT(*) AS n FROM backend_routes"),
+    count("SELECT COUNT(*) AS n FROM app_users"),
+    count("SELECT COUNT(*) AS n FROM automation_workflows"),
+  ]);
+
+  return {
+    users,
+    profiles,
+    projects,
+    publishedSites,
+    deployments,
+    templates: { total: templates, pending, approved, rejected, draft },
+    purchases,
+    transactions,
+    revenueCompleted,
+    subscriptionsActive,
+    payoutsRequested,
+    payoutsRequestedAmount,
+    auditEvents,
+    studio: {
+      tables: studioTables,
+      records: studioRecords,
+      backendRoutes,
+      appUsers,
+      workflows,
+    },
+  };
+}
